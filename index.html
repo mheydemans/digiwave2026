@@ -129,6 +129,14 @@ tbody tr:hover{background:#f8faff}
 .formlink a{font-weight:700;color:var(--brand2);word-break:break-all;text-decoration:none}
 .formlink a:hover{text-decoration:underline}
 .formlink .btn{padding:6px 12px;font-size:13px}
+.qsec{border:1px solid var(--line);border-left:4px solid var(--brand2);border-radius:12px;padding:12px 14px;margin-top:12px}
+.qsec.qs-m{border-left-color:#d32f2f;background:#fffafb}
+.qsec h3{margin:0;font-size:15px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.qs-m h3{color:#b71c1c}
+.qcnt{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:#eef1f6;color:var(--muted)}
+.qcnt.has{background:var(--warn-bg);color:var(--warn)} .qcnt.ok{background:var(--ok-bg);color:var(--ok)}
+.qsrc{font-size:12px;color:var(--muted);margin:2px 0 4px}
+.issues{margin:6px 0 0;padding-left:20px}
 .issues li{margin:6px 0;font-size:13.5px}
 .hidden{display:none!important}
 .err-box{background:var(--bad-bg);color:var(--bad);border-radius:10px;padding:12px 14px;margin-bottom:12px;font-size:13.5px}
@@ -354,7 +362,16 @@ body.vmode #vpage{display:flex}
   <section data-p="kualitas" class="hidden">
     <div class="card">
       <h2>Catatan Kualitas Data</h2>
-      <ul class="issues" id="issues"></ul>
+      <div class="qsec qs-p">
+        <h3>Data Peserta <span class="qcnt" id="qcP"></span></h3>
+        <div class="qsrc">Sumber: Form Konfirmasi Peserta</div>
+        <ul class="issues" id="issues"></ul>
+      </div>
+      <div class="qsec qs-m">
+        <h3>Data Mitra Kerja <span class="qcnt" id="qcM"></span></h3>
+        <div class="qsrc">Sumber: Form Konfirmasi Mitra</div>
+        <ul class="issues" id="issuesM"></ul>
+      </div>
       <p class="note">Catatan ini dihitung otomatis dari data terbaru. Perbaikan dilakukan langsung di Google Sheet sumber.</p>
     </div>
   </section>
@@ -2776,7 +2793,7 @@ function buildMitra(a){
   function col(re,fb){for(var i=0;i<h.length;i++) if(re.test(h[i])) return i; return fb}
   var C={ts:col(/timestamp|waktu/,0),nama:col(/nama/,1),jab:col(/jabatan/,2),ins:col(/instansi|perusahaan|lembaga/,3),wa:col(/whatsapp|\bwa\b|telepon|ponsel|hp/,4)};
   state.mitra=a.slice(1).map(function(r){
-    return {ts:parseTs(clean(r[C.ts])), nama:niceName(clean(r[C.nama])), jab:clean(r[C.jab]), ins:clean(r[C.ins])||'(tanpa instansi)', wa:normWa(r[C.wa])};
+    return {ts:parseTs(clean(r[C.ts])), nama:niceName(clean(r[C.nama])), jab:clean(r[C.jab]), ins:clean(r[C.ins])||'(tanpa instansi)', insRaw:clean(r[C.ins]), wa:normWa(r[C.wa]), waRaw:clean(r[C.wa])};
   }).filter(function(m){return m.nama});
   state.mitraErr=null;
 }
@@ -2941,6 +2958,46 @@ function renderIssues(){
   var unk={}; R.forEach(function(r){if(!known[normSat(r.satker)]) unk[r.satker]=(unk[r.satker]||0)+1});
   var uk=Object.keys(unk); if(uk.length) out.push('<b>Satuan kerja tidak ada di daftar Kantor Pusat/UPT</b> (tidak terhitung di donut unit): '+uk.map(function(s){return esc(s)+' ('+unk[s]+')'}).join(', ')+'.');
   $('issues').innerHTML=out.length?out.map(function(x){return '<li>'+x+'</li>'}).join(''):'<li>Tidak ada catatan. Data bersih 👍</li>';
+  setCnt('qcP',out.length);
+  renderIssuesMitra();
+}
+function setCnt(id,n,err){var e=$(id); e.className='qcnt '+(err?'has':(n?'has':'ok')); e.textContent=err?'gagal dimuat':(n?n+' catatan':'bersih');}
+function normIns(s){return String(s).toLowerCase().replace(/\b(pt|tbk|persero|cv|inc|ltd|co)\b/g,'').replace(/[^a-z0-9]/g,'')}
+function renderIssuesMitra(){
+  var M=state.mitra||[], out=[];
+  if(state.mitraErr && !M.length){ $('issuesM').innerHTML='<li>Data mitra tidak dapat dimuat ('+esc(state.mitraErr)+').</li>'; setCnt('qcM',0,true); return; }
+  // 1) isian ganda: WA sama atau nama sama
+  var byKey={};
+  M.forEach(function(m){
+    var k=m.wa.length>=9?'w:'+m.wa:'n:'+m.nama.toLowerCase().replace(/[^a-z]/g,'');
+    (byKey[k]=byKey[k]||[]).push(m);
+  });
+  var byName={}; M.forEach(function(m){var k=m.nama.toLowerCase().replace(/[^a-z]/g,''); (byName[k]=byName[k]||[]).push(m)});
+  var dupSet=[], seen={};
+  Object.keys(byKey).concat(Object.keys(byName).map(function(k){return '#'+k})).forEach(function(k){
+    var g=k.charAt(0)==='#'?byName[k.slice(1)]:byKey[k]; if(g.length<2) return;
+    var id=g.map(function(m){return M.indexOf(m)}).sort().join(','); if(seen[id]) return; seen[id]=1; dupSet.push(g);
+  });
+  if(dupSet.length) out.push('<b>'+dupSet.length+' kemungkinan isian ganda</b> (nama atau nomor WhatsApp sama): '+dupSet.map(function(g){return esc(g[0].nama)+' ('+g.length+'×)'}).join(', ')+'.');
+  // 2) WA tidak valid
+  var badWa=M.filter(function(m){return !/^08\d{8,11}$/.test(m.wa)});
+  if(badWa.length) out.push('<b>'+badWa.length+' nomor WhatsApp kosong / tidak valid</b> (harus diawali 08 atau +62, 10–13 digit): '+badWa.map(function(m){return esc(m.nama)+' — <span class="mono">'+esc(m.waRaw?(m.wa.length>=8?maskWa(m.wa):m.waRaw):'(kosong)')+'</span>'}).join('; ')+'.');
+  // 3) format WA tidak seragam (tetap terbaca)
+  var fmt=M.filter(function(m){return /^08\d{8,11}$/.test(m.wa) && m.waRaw!==m.wa});
+  if(fmt.length) out.push('<b>'+fmt.length+' nomor WhatsApp ditulis dengan format berbeda</b> (+62, spasi, atau tanda hubung — tetap terbaca otomatis): '+fmt.map(function(m){return esc(m.nama)}).join(', ')+'.');
+  // 4) satu baris berisi lebih dari satu orang
+  var multi=M.filter(function(m){return /\s*\/\s*|\s&\s|\sdan\s/i.test(m.nama)});
+  if(multi.length) out.push('<b>'+multi.length+' isian berisi lebih dari satu nama</b> (jumlah peserta mitra bisa terhitung kurang): '+multi.map(function(m){return esc(m.nama)}).join(', ')+'.');
+  // 5) penulisan instansi berbeda untuk perusahaan yang sama
+  var ins={}; M.forEach(function(m){if(!m.insRaw)return; var k=normIns(m.insRaw); (ins[k]=ins[k]||{})[m.insRaw]=1});
+  var vari=Object.keys(ins).filter(function(k){return Object.keys(ins[k]).length>1});
+  if(vari.length) out.push('<b>'+vari.length+' instansi ditulis dengan nama berbeda</b> (jumlah instansi bisa terhitung lebih): '+vari.map(function(k){return Object.keys(ins[k]).map(function(s){return '"'+esc(s)+'"'}).join(' vs ')}).join('; ')+'.');
+  // 6) kolom kosong
+  var empty=M.filter(function(m){return !m.jab||!m.insRaw});
+  if(empty.length) out.push('<b>'+empty.length+' isian dengan jabatan atau instansi kosong</b>: '+empty.map(function(m){return esc(m.nama)}).join(', ')+'.');
+  if(state.mitraErr) out.push('Data mitra terakhir gagal diperbarui ('+esc(state.mitraErr)+'). Catatan di atas berasal dari data sebelumnya.');
+  $('issuesM').innerHTML=out.length?out.map(function(x){return '<li>'+x+'</li>'}).join(''):'<li>Tidak ada catatan. Data bersih 👍</li>';
+  setCnt('qcM',out.length - (state.mitraErr?1:0), false);
 }
 
 // ---------- LOAD LOOP ----------
