@@ -28,6 +28,27 @@ header.top .wrap{padding-top:0;padding-bottom:0}
 .dot.err{background:#ff8a80;animation:none}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(124,255,178,.6)}70%{box-shadow:0 0 0 8px rgba(124,255,178,0)}100%{box-shadow:0 0 0 0 rgba(124,255,178,0)}}
 .btn{border:0;border-radius:10px;padding:9px 14px;cursor:pointer;font-weight:600;background:var(--brand2);color:#fff;display:inline-flex;gap:6px;align-items:center;justify-content:center}
+.ttl{display:flex;align-items:center;gap:12px;min-width:0}
+.hamb{flex:none;width:42px;height:42px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.14);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;cursor:pointer;padding:0}
+.hamb span{display:block;width:18px;height:2px;border-radius:2px;background:#fff}
+.hamb:hover{background:rgba(255,255,255,.24)}
+.scrim{position:fixed;inset:0;background:rgba(10,20,40,.45);opacity:0;pointer-events:none;transition:opacity .2s;z-index:40}
+.scrim.show{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;left:0;bottom:0;width:min(290px,84vw);background:#fff;z-index:41;transform:translateX(-102%);transition:transform .25s ease;display:flex;flex-direction:column;box-shadow:4px 0 24px rgba(0,0,0,.18);padding-bottom:env(safe-area-inset-bottom);visibility:hidden}
+.drawer.open{transform:none;visibility:visible}
+.d-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:18px 16px;background:linear-gradient(135deg,#0b3d91,#1a73e8);color:#fff}
+.d-head b{display:block;font-size:16px} .d-head small{opacity:.85;font-size:12.5px}
+.d-close{background:rgba(255,255,255,.18);border:0;color:#fff;width:32px;height:32px;border-radius:8px;cursor:pointer;font-size:14px}
+.d-nav{display:flex;flex-direction:column;padding:10px;gap:2px;overflow-y:auto}
+.d-nav button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;background:transparent;padding:12px;border-radius:10px;font-weight:600;font-size:15px;cursor:pointer;color:var(--ink)}
+.d-nav button svg{color:var(--muted);flex:none}
+.d-nav button:hover{background:#f2f5fb}
+.d-nav button.on{background:#e8f0fe;color:var(--brand)} .d-nav button.on svg{color:var(--brand2)}
+.d-nav button.d-mitra{color:#d32f2f} .d-nav button.d-mitra svg{color:#e57373} .d-nav button.d-mitra.on{background:#fde4ea}
+.d-foot{margin-top:auto;padding:14px 16px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+body.noscroll{overflow:hidden}
+.btn.qrbtn{background:#fff;color:var(--brand)}
+.btn.qrbtn:hover{background:#eef3fd}
 .btn.ghost{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35)}
 .btn.light{background:#eef3fd;color:var(--brand)}
 .btn:disabled{opacity:.6;cursor:default}
@@ -75,6 +96,14 @@ nav.tabs button.t-mitra.on{color:#d32f2f;background:#fff}
 .ulist li b{font-variant-numeric:tabular-nums}
 .seeall{margin-top:14px;width:100%;border:1px dashed #c7d2e6;background:#f8faff;color:var(--brand2);font-weight:700;border-radius:10px;padding:9px;cursor:pointer}
 .seeall:hover{background:#eef3fd}
+.pager{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+.pg-info{font-size:13px;color:var(--muted)} .pg-info b{color:var(--ink);font-variant-numeric:tabular-nums}
+.pg-btns{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.pg-btns button{min-width:36px;height:36px;padding:0 8px;border:1px solid var(--line);background:#fff;border-radius:9px;cursor:pointer;font-weight:600;font-variant-numeric:tabular-nums}
+.pg-btns button:hover:not(:disabled):not(.on){background:#eef3fd;border-color:#c7d2e6}
+.pg-btns button.on{background:var(--brand2);border-color:var(--brand2);color:#fff}
+.pg-btns button:disabled{opacity:.4;cursor:default}
+.pg-gap{padding:0 4px;color:var(--muted)}
 .days{display:flex;align-items:flex-end;gap:8px;height:120px;margin-top:18px;padding-top:6px;border-top:1px solid var(--line)}
 .days .d{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:11.5px;color:var(--muted)}
 .days .d i{display:block;width:100%;max-width:44px;background:#c7d7f7;border-radius:6px 6px 2px 2px;min-height:3px}
@@ -141,6 +170,12 @@ body.vmode #vpage{display:flex}
   .bar .nm{grid-column:1/-1;white-space:normal}
   .qrwrap{grid-template-columns:1fr}
   .ulist ul{columns:1}
+  .status{width:100%;gap:6px;flex-wrap:nowrap}
+  .status .btn{padding:8px 10px;font-size:13.5px;white-space:nowrap}
+  .status .pill{padding:6px 8px;font-size:12px}
+  .status .btn.qrbtn{margin-left:auto}
+  .pager{flex-direction:column-reverse;align-items:stretch;text-align:center}
+  .pg-btns{justify-content:center}
   #qrBox{justify-self:center}
   /* tabel jadi kartu */
   .tscroll{max-height:none;border:0}
@@ -160,13 +195,17 @@ body.vmode #vpage{display:flex}
 <header class="top">
   <div class="wrap">
     <div class="brand">
-      <div>
-        <h1>Dashboard Kehadiran Acara Puncak Digiwave 2026</h1>
-        <p>Ditjen Infrastruktur Digital · Sumber: Google Form "Konfirmasi Kehadiran"</p>
+      <div class="ttl">
+        <button class="hamb" id="btnMenu" aria-label="Buka menu" aria-expanded="false" aria-controls="drawer"><span></span><span></span><span></span></button>
+        <div>
+          <h1>Dashboard Kehadiran</h1>
+          <p>Acara Puncak Digiwave 2026</p>
+        </div>
       </div>
       <div class="status">
         <span class="pill"><span class="dot" id="liveDot"></span><span id="liveTxt">Memuat data…</span></span>
         <button class="btn ghost" id="btnRefresh" title="Muat ulang data">↻ Perbarui</button>
+        <button class="btn qrbtn" id="btnQrTop" title="Buka halaman QR Verifikasi"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M3 3h8v8H3V3zm2 2v4h4V5H5zm8-2h8v8h-8V3zm2 2v4h4V5h-4zM3 13h8v8H3v-8zm2 2v4h4v-4H5zm11-2h2v2h-2v-2zm-3 0h2v3h-2v-3zm5 3h3v2h-3v-2zm-5 2h3v3h-3v-3zm5 2h3v1h-3v-1zm1-7h2v3h-2v-3z"/></svg> QR Verifikasi</button>
       </div>
     </div>
     <nav class="tabs" id="tabs">
@@ -178,6 +217,22 @@ body.vmode #vpage{display:flex}
     </nav>
   </div>
 </header>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="Menu" aria-hidden="true">
+  <div class="d-head">
+    <div><b>Dashboard Kehadiran</b><small>Acara Puncak Digiwave 2026</small></div>
+    <button class="d-close" id="btnClose" aria-label="Tutup menu">✕</button>
+  </div>
+  <nav class="d-nav" id="dnav">
+    <button data-t="ringkasan" class=" on"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>Ringkasan</button>
+    <button data-t="peserta" class=""><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5C15 14.17 10.33 13 8 13zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.970 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>Daftar Peserta</button>
+    <button data-t="mitra" class="d-mitra"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 7V3H2v18h20V7H12zM6 19H4v-2h2v2zm0-4H4v-2h2v2zm0-4H4V9h2v2zm0-4H4V5h2v2zm4 12H8v-2h2v2zm0-4H8v-2h2v2zm0-4H8V9h2v2zm0-4H8V5h2v2zm10 12h-8v-2h2v-2h-2v-2h2v-2h-2V9h8v10z"/></svg>Daftar Mitra</button>
+    <button data-t="verifikasi" class=""><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M3 3h8v8H3V3zm2 2v4h4V5H5zm8-2h8v8h-8V3zm2 2v4h4V5h-4zM3 13h8v8H3v-8zm2 2v4h4v-4H5zm11-2h2v2h-2v-2zm-3 0h2v3h-2v-3zm5 3h3v2h-3v-2zm-5 2h3v3h-3v-3zm5 2h3v1h-3v-1zm1-7h2v3h-2v-3z"/></svg>QR Verifikasi</button>
+    <button data-t="kualitas" class=""><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm-1.06 13.54L7.4 12l1.41-1.41 2.12 2.12 4.24-4.24 1.41 1.41-5.64 5.66z"/></svg>Kualitas Data</button>
+  </nav>
+  <div class="d-foot" id="dfoot"></div>
+</aside>
 
 <main class="wrap">
   <div class="err-box hidden" id="errBox"></div>
@@ -239,6 +294,7 @@ body.vmode #vpage{display:flex}
           <tbody id="tbody"></tbody>
         </table>
       </div>
+      <div class="pager" id="pgP" data-key="p"></div>
       <p class="note">NIP disamarkan untuk menjaga privasi. Pada tampilan "peserta unik", isian ganda dengan NIP yang sama digabung menjadi satu baris (data terbaru).</p>
       <div class="formlink"><div class="fl-t">Form Konfirmasi Peserta</div><div class="fl-r"><a href="https://forms.gle/dB3de2T3CDBUH4u66" target="_blank" rel="noopener">https://forms.gle/dB3de2T3CDBUH4u66</a><button type="button" class="btn light fl-copy" data-url="https://forms.gle/dB3de2T3CDBUH4u66">Salin link</button></div></div>
     </div>
@@ -259,6 +315,7 @@ body.vmode #vpage{display:flex}
           <tbody id="mbody"></tbody>
         </table>
       </div>
+      <div class="pager" id="pgM" data-key="m"></div>
       <p class="note">Sumber: Google Form pendaftaran mitra kerja (info tambahan, tidak termasuk QR verifikasi). Nomor WhatsApp disamarkan untuk menjaga privasi.</p>
       <div class="formlink"><div class="fl-t">Form Konfirmasi Mitra</div><div class="fl-r"><a href="https://forms.gle/WdbdPwZ7FcfwcNbZA" target="_blank" rel="noopener">https://forms.gle/WdbdPwZ7FcfwcNbZA</a><button type="button" class="btn light fl-copy" data-url="https://forms.gle/WdbdPwZ7FcfwcNbZA">Salin link</button></div></div>
     </div>
@@ -2723,6 +2780,20 @@ function buildMitra(a){
   }).filter(function(m){return m.nama});
   state.mitraErr=null;
 }
+var PAGE_SIZE=5;
+state.pg={p:1,m:1};
+function paginate(list,key,pagerId){
+  var total=list.length, pages=Math.max(1,Math.ceil(total/PAGE_SIZE));
+  var cur=Math.min(Math.max(1,state.pg[key]||1),pages); state.pg[key]=cur;
+  var start=(cur-1)*PAGE_SIZE, end=Math.min(start+PAGE_SIZE,total), el=$(pagerId);
+  if(total<=PAGE_SIZE){el.innerHTML=total?'<div class="pg-info">Menampilkan '+total+' data</div>':'';return {items:list,start:0}}
+  var nums=[],i; for(i=1;i<=pages;i++){ if(i===1||i===pages||Math.abs(i-cur)<=1) nums.push(i); else if(nums[nums.length-1]!=='…') nums.push('…'); }
+  el.innerHTML='<div class="pg-info">Menampilkan <b>'+(start+1)+'–'+end+'</b> dari <b>'+total+'</b> data</div><div class="pg-btns">'+
+    '<button type="button" data-pg="'+(cur-1)+'"'+(cur===1?' disabled':'')+' aria-label="Sebelumnya">‹</button>'+
+    nums.map(function(n){return n==='…'?'<span class="pg-gap">…</span>':'<button type="button" data-pg="'+n+'"'+(n===cur?' class="on" aria-current="page"':'')+'>'+n+'</button>'}).join('')+
+    '<button type="button" data-pg="'+(cur+1)+'"'+(cur===pages?' disabled':'')+' aria-label="Berikutnya">›</button></div>';
+  return {items:list.slice(start,end),start:start};
+}
 function renderMitra(){
   var M=state.mitra||[];
   $('kMitra').textContent=state.mitraErr&&!M.length?'!':M.length;
@@ -2739,7 +2810,8 @@ function renderMitra(){
   $('cntMitra').textContent=list.length+' dari '+M.length+' peserta · '+insList.length+' instansi';
   $('mErr').classList.toggle('hidden',!state.mitraErr);
   if(state.mitraErr) $('mErr').textContent='Data mitra tidak dapat dimuat ('+state.mitraErr+').'+(M.length?' Menampilkan data terakhir.':'');
-  $('mbody').innerHTML=list.map(function(m,i){
+  var pg=paginate(list,'m','pgM');
+  $('mbody').innerHTML=pg.items.map(function(m,i){i+=pg.start;
     return '<tr><td class="c-no muted">'+(i+1)+'</td><td class="c-nama" data-k="">'+esc(m.nama)+'</td><td data-k="Jabatan">'+esc(m.jab||'—')+'</td><td data-k="Instansi / perusahaan">'+esc(m.ins)+'</td><td data-k="WhatsApp" class="mono">'+esc(maskWa(m.wa))+'</td><td data-k="Waktu isi" class="muted">'+fmtTime(m.ts)+'</td></tr>';
   }).join('') || '<tr><td colspan="6" class="muted" style="text-align:center;padding:24px">'+(M.length?'Tidak ada data yang cocok.':'Belum ada data mitra.')+'</td></tr>';
 }
@@ -2845,7 +2917,8 @@ function renderTable(){
     return true;
   }).slice().sort(function(a,b){return a.satker.localeCompare(b.satker)||a.nama.localeCompare(b.nama)});
   $('cntShown').textContent=list.length+' baris';
-  $('tbody').innerHTML=list.map(function(x,i){
+  var pg=paginate(list,'p','pgP');
+  $('tbody').innerHTML=pg.items.map(function(x,i){i+=pg.start;
     var dup=all? (x.dup?'<span class="tag dup">ganda</span>':'') : (x.dup?'<span class="tag dup">'+x.rows.length+'× isi</span>':'');
     var bad=x.nipValid?'':'<span class="tag bad">NIP?</span>';
     return '<tr><td class="c-no muted">'+(i+1)+'</td><td class="c-nama" data-k="">'+esc(x.nama)+dup+'</td><td data-k="NIP" class="mono">'+esc(x.nipValid?mask(x.nip):(x.nipRaw||'—'))+bad+'</td><td data-k="Satuan kerja">'+esc(x.satker)+'</td><td data-k="Jabatan">'+esc(x.jab||'—')+'</td><td data-k="Kehadiran"><span class="tag '+esc(x.hadir)+'">'+esc(x.hadir)+'</span></td><td data-k="Waktu isi" class="muted">'+fmtTime(x.ts)+'</td></tr>';
@@ -2892,14 +2965,32 @@ function load(){
 
 // ---------- TABS ----------
 function showTab(t){
-  [].forEach.call(document.querySelectorAll('#tabs button'),function(b){b.classList.toggle('on',b.dataset.t===t)});
+  [].forEach.call(document.querySelectorAll('#tabs button, #dnav button'),function(b){b.classList.toggle('on',b.dataset.t===t)});
   [].forEach.call(document.querySelectorAll('section[data-p]'),function(s){s.classList.toggle('hidden',s.dataset.p!==t)});
   if(t==='verifikasi') drawQR();
 }
 $('tabs').addEventListener('click',function(e){var b=e.target.closest('button');if(b)showTab(b.dataset.t)});
-['q','fSatker','fHadir','fView'].forEach(function(id){$(id).addEventListener('input',renderTable)});
-['qm','fIns'].forEach(function(id){$(id).addEventListener('input',renderMitra)});
+['q','fSatker','fHadir','fView'].forEach(function(id){$(id).addEventListener('input',function(){state.pg.p=1;renderTable()})});
+['qm','fIns'].forEach(function(id){$(id).addEventListener('input',function(){state.pg.m=1;renderMitra()})});
+['pgP','pgM'].forEach(function(id){$(id).addEventListener('click',function(e){
+  var b=e.target.closest('button[data-pg]'); if(!b||b.disabled) return;
+  var key=this.dataset.key; state.pg[key]=+b.dataset.pg; (key==='p'?renderTable:renderMitra)();
+  var card=this.closest('.card'), top=card.getBoundingClientRect().top; if(top<0) card.scrollIntoView({behavior:'smooth',block:'start'});
+})});
 $('btnRefresh').addEventListener('click',function(){load().catch(function(){})});
+// ---------- MENU (garis tiga) ----------
+function setMenu(open){
+  $('drawer').classList.toggle('open',open); $('scrim').classList.toggle('show',open);
+  $('drawer').setAttribute('aria-hidden',!open); $('btnMenu').setAttribute('aria-expanded',open);
+  document.body.classList.toggle('noscroll',open);
+  if(open){ $('dfoot').textContent=state.loadedAt?'Data diperbarui '+state.loadedAt.toLocaleTimeString('id-ID'):''; }
+}
+$('btnMenu').addEventListener('click',function(){setMenu(true)});
+$('btnClose').addEventListener('click',function(){setMenu(false)});
+$('scrim').addEventListener('click',function(){setMenu(false)});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&$('drawer').classList.contains('open'))setMenu(false)});
+$('dnav').addEventListener('click',function(e){var b=e.target.closest('button[data-t]');if(!b)return;showTab(b.dataset.t);setMenu(false);window.scrollTo({top:0,behavior:'smooth'})});
+$('btnQrTop').addEventListener('click',function(){showTab('verifikasi'); var s=document.querySelector('section[data-p=verifikasi]'); if(s) s.scrollIntoView({behavior:'smooth',block:'start'})});
 $('barMore').addEventListener('click',function(){state.barAll=!state.barAll; renderAll(); if(!state.barAll) $('barSatker').closest('.card').scrollIntoView({behavior:'smooth',block:'nearest'})});
 [].forEach.call(document.querySelectorAll('.fl-copy'),function(b){b.addEventListener('click',function(){
   var u=b.dataset.url; function ok(){b.textContent='✓ Tersalin';setTimeout(function(){b.textContent='Salin link'},1800)}
