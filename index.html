@@ -82,6 +82,12 @@ tbody tr:hover{background:#f8faff}
 .tscroll{max-height:560px;overflow:auto;border:1px solid var(--line);border-radius:10px}
 .muted{color:var(--muted)}
 .note{font-size:12.5px;color:var(--muted);margin-top:10px}
+.formlink{margin-top:14px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#f8faff}
+.formlink .fl-t{font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:6px}
+.formlink .fl-r{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.formlink a{font-weight:700;color:var(--brand2);word-break:break-all;text-decoration:none}
+.formlink a:hover{text-decoration:underline}
+.formlink .btn{padding:6px 12px;font-size:13px}
 .issues li{margin:6px 0;font-size:13.5px}
 .hidden{display:none!important}
 .err-box{background:var(--bad-bg);color:var(--bad);border-radius:10px;padding:12px 14px;margin-bottom:12px;font-size:13.5px}
@@ -208,6 +214,7 @@ body.vmode #vpage{display:flex}
         </table>
       </div>
       <p class="note">NIP disamarkan untuk menjaga privasi. Pada tampilan "peserta unik", isian ganda dengan NIP yang sama digabung menjadi satu baris (data terbaru).</p>
+      <div class="formlink"><div class="fl-t">Form Konfirmasi Peserta</div><div class="fl-r"><a href="https://forms.gle/dB3de2T3CDBUH4u66" target="_blank" rel="noopener">https://forms.gle/dB3de2T3CDBUH4u66</a><button type="button" class="btn light fl-copy" data-url="https://forms.gle/dB3de2T3CDBUH4u66">Salin link</button></div></div>
     </div>
   </section>
 
@@ -227,6 +234,7 @@ body.vmode #vpage{display:flex}
         </table>
       </div>
       <p class="note">Sumber: Google Form pendaftaran mitra kerja (info tambahan, tidak termasuk QR verifikasi). Nomor WhatsApp disamarkan untuk menjaga privasi.</p>
+      <div class="formlink"><div class="fl-t">Form Konfirmasi Mitra</div><div class="fl-r"><a href="https://forms.gle/WdbdPwZ7FcfwcNbZA" target="_blank" rel="noopener">https://forms.gle/WdbdPwZ7FcfwcNbZA</a><button type="button" class="btn light fl-copy" data-url="https://forms.gle/WdbdPwZ7FcfwcNbZA">Salin link</button></div></div>
     </div>
   </section>
 
@@ -2836,6 +2844,11 @@ $('tabs').addEventListener('click',function(e){var b=e.target.closest('button');
 ['q','fSatker','fHadir','fView'].forEach(function(id){$(id).addEventListener('input',renderTable)});
 ['qm','fIns'].forEach(function(id){$(id).addEventListener('input',renderMitra)});
 $('btnRefresh').addEventListener('click',function(){load().catch(function(){})});
+[].forEach.call(document.querySelectorAll('.fl-copy'),function(b){b.addEventListener('click',function(){
+  var u=b.dataset.url; function ok(){b.textContent='✓ Tersalin';setTimeout(function(){b.textContent='Salin link'},1800)}
+  if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(u).then(ok,fb)}else fb();
+  function fb(){var ta=document.createElement('textarea');ta.value=u;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');ok()}catch(e){prompt('Salin link:',u)}document.body.removeChild(ta)}
+})});
 
 // ---------- QR ----------
 function defaultVUrl(){return location.href.split('#')[0].replace(/[?&]mode=verifikasi/i,'')+'#verifikasi'}
