@@ -39,11 +39,15 @@ main.wrap{margin-top:-44px}
 .card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:16px}
 .card h2{font-size:15px;margin:0 0 12px;font-weight:700}
 .card h2 small{font-weight:500;color:var(--muted);font-size:12.5px;margin-left:6px}
-.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:12px}
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:12px}
 .kpi{padding:14px 16px}
 .kpi .lab{font-size:12.5px;color:var(--muted);font-weight:600}
 .kpi .val{font-size:clamp(24px,5vw,32px);font-weight:750;letter-spacing:-.02em;margin-top:2px;font-variant-numeric:tabular-nums}
 .kpi .sub{font-size:12px;color:var(--muted)}
+.kpi.mitra{background:#fde4ea;border:1px solid #f8c6d3}
+.kpi.mitra .val{color:#c2185b} .kpi.mitra .lab,.kpi.mitra .sub{color:#8e3b55}
+nav.tabs button.t-mitra{color:#ffb3b3}
+nav.tabs button.t-mitra.on{color:#d32f2f;background:#fff}
 .kpi.off .val{color:var(--off)} .kpi.on .val{color:var(--on)} .kpi.dup .val{color:var(--warn)}
 .grid2{display:grid;grid-template-columns:1.5fr 1fr;gap:12px;margin-bottom:12px}
 .bars{display:flex;flex-direction:column;gap:9px}
@@ -115,7 +119,6 @@ body.vmode #vpage{display:flex}
 @media (max-width:640px){
   .wrap{padding:12px}
   .kpis{grid-template-columns:repeat(2,1fr);gap:10px}
-  .kpis .kpi:first-child{grid-column:1/-1}
   .bar{grid-template-columns:1fr 34px;gap:4px 8px}
   .bar .nm{grid-column:1/-1;white-space:normal}
   .qrwrap{grid-template-columns:1fr}
@@ -150,6 +153,7 @@ body.vmode #vpage{display:flex}
     <nav class="tabs" id="tabs">
       <button data-t="ringkasan" class="on">Ringkasan</button>
       <button data-t="peserta">Daftar Peserta</button>
+      <button data-t="mitra" class="t-mitra">Daftar Mitra</button>
       <button data-t="verifikasi">QR Verifikasi</button>
       <button data-t="kualitas">Kualitas Data</button>
     </nav>
@@ -167,6 +171,7 @@ body.vmode #vpage{display:flex}
       <div class="card kpi on"><div class="lab">Hadir Online</div><div class="val" id="kOn">–</div><div class="sub" id="kOnSub">&nbsp;</div></div>
       <div class="card kpi"><div class="lab">Satuan Kerja</div><div class="val" id="kSatker">–</div><div class="sub">yang mengonfirmasi</div></div>
       <div class="card kpi dup"><div class="lab">Isian Ganda</div><div class="val" id="kDup">–</div><div class="sub">respons duplikat</div></div>
+      <div class="card kpi mitra"><div class="lab">Mitra Kerja</div><div class="val" id="kMitra">–</div><div class="sub">peserta</div></div>
     </div>
     <div class="grid2">
       <div class="card">
@@ -203,6 +208,25 @@ body.vmode #vpage{display:flex}
         </table>
       </div>
       <p class="note">NIP disamarkan untuk menjaga privasi. Pada tampilan "peserta unik", isian ganda dengan NIP yang sama digabung menjadi satu baris (data terbaru).</p>
+    </div>
+  </section>
+
+  <!-- MITRA -->
+  <section data-p="mitra" class="hidden">
+    <div class="card">
+      <h2>Daftar Mitra Kerja <small id="cntMitra"></small></h2>
+      <div class="err-box hidden" id="mErr"></div>
+      <div class="toolbar">
+        <input id="qm" type="search" placeholder="Cari nama, jabatan, atau instansi…">
+        <select id="fIns"><option value="">Semua instansi / perusahaan</option></select>
+      </div>
+      <div class="tscroll">
+        <table>
+          <thead><tr><th>#</th><th>Nama</th><th>Jabatan</th><th>Instansi / Perusahaan</th><th>WhatsApp</th><th>Waktu Isi</th></tr></thead>
+          <tbody id="mbody"></tbody>
+        </table>
+      </div>
+      <p class="note">Sumber: Google Form pendaftaran mitra kerja (info tambahan, tidak termasuk QR verifikasi). Nomor WhatsApp disamarkan untuk menjaga privasi.</p>
     </div>
   </section>
 
@@ -2567,11 +2591,13 @@ var qrcode = function() {
 // ===== KONFIGURASI =====
 var SHEET_ID = '11uyg53RsbUQqK-bgdVyq8e8flY898r07yi82ooB-HsY';
 var GID = '285352326';
+var MITRA_SHEET_ID = '1NGtIN89bHyVUo7xG1pTENzwLWsj-NaN_HI9jUziOu5M'; // data Mitra Kerja (info tambahan)
+var MITRA_GID = '';            // kosong = sheet pertama
 var REFRESH_SEC = 60;
-var SOURCES = [
-  'https://docs.google.com/spreadsheets/d/'+SHEET_ID+'/export?format=csv&gid='+GID,
-  'https://docs.google.com/spreadsheets/d/'+SHEET_ID+'/gviz/tq?tqx=out:csv&gid='+GID
-];
+function sources(id,gid){var g=gid?'&gid='+gid:'';return [
+  'https://docs.google.com/spreadsheets/d/'+id+'/export?format=csv'+g,
+  'https://docs.google.com/spreadsheets/d/'+id+'/gviz/tq?tqx=out:csv'+g
+]}
 // =======================
 
 var $ = function(id){return document.getElementById(id)};
@@ -2609,8 +2635,8 @@ function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&am
 function mask(n){return n.length>=10? n.slice(0,4)+'•'.repeat(n.length-8)+n.slice(-4) : (n||'—')}
 function fmtTime(d){return d? d.toLocaleString('id-ID',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}) : '—'}
 
-function fetchCSV(){
-  var bust='&_='+Date.now(), idx=0;
+function fetchCSV(id,gid){
+  var SOURCES=sources(id,gid), bust='&_='+Date.now(), idx=0;
   function attempt(){
     return fetch(SOURCES[idx]+bust,{cache:'no-store'}).then(function(r){
       if(!r.ok) throw new Error('HTTP '+r.status);
@@ -2624,7 +2650,7 @@ function fetchCSV(){
 }
 // Jalur 2: JSONP Google Visualization — tetap jalan saat file dibuka langsung dari folder (file://)
 var jsonpSeq=0;
-function fetchJSONP(){
+function fetchJSONP(id,gid){
   return new Promise(function(resolve,reject){
     var name='__gvizCb'+(++jsonpSeq)+'_'+Date.now(), s=document.createElement('script'), done=false;
     function cleanup(){done=true;try{delete window[name]}catch(e){window[name]=undefined} if(s.parentNode)s.parentNode.removeChild(s)}
@@ -2637,14 +2663,48 @@ function fetchJSONP(){
       resolve([head].concat(rows));
     };
     s.onerror=function(){clearTimeout(timer);cleanup();reject(new Error('Tidak dapat terhubung ke Google'))};
-    s.src='https://docs.google.com/spreadsheets/d/'+SHEET_ID+'/gviz/tq?tqx=responseHandler:'+name+'&gid='+GID+'&headers=1&_='+Date.now();
+    s.src='https://docs.google.com/spreadsheets/d/'+id+'/gviz/tq?tqx=responseHandler:'+name+(gid?'&gid='+gid:'')+'&headers=1&_='+Date.now();
     document.head.appendChild(s);
   });
 }
 var preferJSONP = location.protocol==='file:' || location.origin==='null';
-function fetchData(){
-  if(preferJSONP) return fetchJSONP().catch(function(){return fetchCSV()});
-  return fetchCSV().catch(function(){preferJSONP=true;return fetchJSONP()});
+function fetchData(id,gid){
+  if(preferJSONP) return fetchJSONP(id,gid).catch(function(){return fetchCSV(id,gid)});
+  return fetchCSV(id,gid).catch(function(){preferJSONP=true;return fetchJSONP(id,gid)});
+}
+
+// ---------- DATA MITRA ----------
+function normWa(s){var d=String(s||'').replace(/\D/g,''); if(d.indexOf('62')===0) d='0'+d.slice(2); else if(d.charAt(0)==='8') d='0'+d; return d}
+function maskWa(d){return d.length>=8? d.slice(0,4)+'•'.repeat(d.length-7)+d.slice(-3) : (d||'—')}
+function buildMitra(a){
+  if(!a||!a.length) {state.mitra=[];return}
+  var h=a[0].map(function(x){return clean(x).toLowerCase()});
+  function col(re,fb){for(var i=0;i<h.length;i++) if(re.test(h[i])) return i; return fb}
+  var C={ts:col(/timestamp|waktu/,0),nama:col(/nama/,1),jab:col(/jabatan/,2),ins:col(/instansi|perusahaan|lembaga/,3),wa:col(/whatsapp|\bwa\b|telepon|ponsel|hp/,4)};
+  state.mitra=a.slice(1).map(function(r){
+    return {ts:parseTs(clean(r[C.ts])), nama:niceName(clean(r[C.nama])), jab:clean(r[C.jab]), ins:clean(r[C.ins])||'(tanpa instansi)', wa:normWa(r[C.wa])};
+  }).filter(function(m){return m.nama});
+  state.mitraErr=null;
+}
+function renderMitra(){
+  var M=state.mitra||[];
+  $('kMitra').textContent=state.mitraErr&&!M.length?'!':M.length;
+  var fi=$('fIns'), cur=fi.value, ins={};
+  M.forEach(function(m){ins[m.ins]=1});
+  var insList=Object.keys(ins).sort(function(a,b){return a.localeCompare(b)});
+  fi.innerHTML='<option value="">Semua instansi / perusahaan</option>'+insList.map(function(s){return '<option'+(s===cur?' selected':'')+'>'+esc(s)+'</option>'}).join('');
+  var q=$('qm').value.toLowerCase().trim(), f=fi.value;
+  var list=M.filter(function(m){
+    if(f&&m.ins!==f) return false;
+    if(q && (m.nama+' '+m.jab+' '+m.ins).toLowerCase().indexOf(q)<0) return false;
+    return true;
+  }).slice().sort(function(a,b){return a.ins.localeCompare(b.ins)||a.nama.localeCompare(b.nama)});
+  $('cntMitra').textContent=list.length+' dari '+M.length+' peserta · '+insList.length+' instansi';
+  $('mErr').classList.toggle('hidden',!state.mitraErr);
+  if(state.mitraErr) $('mErr').textContent='Data mitra tidak dapat dimuat ('+state.mitraErr+').'+(M.length?' Menampilkan data terakhir.':'');
+  $('mbody').innerHTML=list.map(function(m,i){
+    return '<tr><td class="c-no muted">'+(i+1)+'</td><td class="c-nama" data-k="">'+esc(m.nama)+'</td><td data-k="Jabatan">'+esc(m.jab||'—')+'</td><td data-k="Instansi / perusahaan">'+esc(m.ins)+'</td><td data-k="WhatsApp" class="mono">'+esc(maskWa(m.wa))+'</td><td data-k="Waktu isi" class="muted">'+fmtTime(m.ts)+'</td></tr>';
+  }).join('') || '<tr><td colspan="6" class="muted" style="text-align:center;padding:24px">'+(M.length?'Tidak ada data yang cocok.':'Belum ada data mitra.')+'</td></tr>';
 }
 
 function build(a){
@@ -2711,7 +2771,7 @@ function renderAll(){
   // filter satker
   var fs=$('fSatker'), cur=fs.value;
   fs.innerHTML='<option value="">Semua satuan kerja</option>'+sats.map(function(s){return '<option'+(s===cur?' selected':'')+'>'+esc(s)+'</option>'}).join('');
-  renderTable(); renderIssues();
+  renderTable(); renderIssues(); renderMitra();
   $('lastTxt').textContent=state.loadedAt.toLocaleTimeString('id-ID');
 }
 function shortSat(s){return s.replace(/Balmon SFR dan Infrastruktur Digital/i,'Balmon').replace(/Loka Monitor SFR dan Infrastruktur Digital/i,'Loka Monitor').replace(/Balai Besar Pengujian Perangkat Telekomunikasi dan Digital/i,'BBPPTD').replace(/Sekretariat Direktorat Jenderal Infrastruktur Digital/i,'Setditjen Infradigi').replace(/Direktorat Strategi dan Kebijakan Infrastruktur Digital/i,'Dit. Strategi & Kebijakan Infradigi')}
@@ -2751,8 +2811,11 @@ var loading=false;
 function load(){
   if(loading) return Promise.resolve(); loading=true;
   $('btnRefresh').disabled=true; $('liveTxt').textContent='Memperbarui…';
-  return fetchData().then(function(t){
-    build(t); $('errBox').classList.add('hidden');
+  var pm = isV? Promise.resolve() : fetchData(MITRA_SHEET_ID,MITRA_GID).then(buildMitra).catch(function(e){state.mitraErr=e.message});
+  return fetchData(SHEET_ID,GID).then(function(t){
+    build(t); return pm;
+  }).then(function(){
+    $('errBox').classList.add('hidden');
     $('liveDot').classList.remove('err'); $('liveTxt').textContent='Live · '+state.loadedAt.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
     if(!isV) renderAll();
   }).catch(function(e){
@@ -2771,6 +2834,7 @@ function showTab(t){
 }
 $('tabs').addEventListener('click',function(e){var b=e.target.closest('button');if(b)showTab(b.dataset.t)});
 ['q','fSatker','fHadir','fView'].forEach(function(id){$(id).addEventListener('input',renderTable)});
+['qm','fIns'].forEach(function(id){$(id).addEventListener('input',renderMitra)});
 $('btnRefresh').addEventListener('click',function(){load().catch(function(){})});
 
 // ---------- QR ----------
