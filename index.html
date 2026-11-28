@@ -73,6 +73,8 @@ nav.tabs button.t-mitra.on{color:#d32f2f;background:#fff}
 .ulist ul{margin:8px 0 0;padding:0;list-style:none;columns:2;column-gap:18px}
 .ulist li{font-size:13px;padding:3px 0;break-inside:avoid;display:flex;justify-content:space-between;gap:8px}
 .ulist li b{font-variant-numeric:tabular-nums}
+.seeall{margin-top:14px;width:100%;border:1px dashed #c7d2e6;background:#f8faff;color:var(--brand2);font-weight:700;border-radius:10px;padding:9px;cursor:pointer}
+.seeall:hover{background:#eef3fd}
 .days{display:flex;align-items:flex-end;gap:8px;height:120px;margin-top:18px;padding-top:6px;border-top:1px solid var(--line)}
 .days .d{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:11.5px;color:var(--muted)}
 .days .d i{display:block;width:100%;max-width:44px;background:#c7d7f7;border-radius:6px 6px 2px 2px;min-height:3px}
@@ -192,9 +194,10 @@ body.vmode #vpage{display:flex}
     </div>
     <div class="grid2">
       <div class="card">
-        <h2>Peserta per Satuan Kerja <small>orang unik</small></h2>
+        <h2>Peserta per Satuan Kerja <small id="barSub">orang unik</small></h2>
         <div class="legend"><span style="--c:var(--off)">Offline</span><span style="--c:var(--on)">Online</span></div>
         <div class="bars" id="barSatker"></div>
+        <button type="button" class="seeall hidden" id="barMore"></button>
       </div>
       <div class="card">
         <h2>Komposisi Kehadiran</h2>
@@ -2785,7 +2788,11 @@ function renderAll(){
   $('kSatker').textContent=sats.length; $('kDup').textContent=dupResp;
 
   var max=sats.length?bySat[sats[0]].n:1;
-  $('barSatker').innerHTML=sats.map(function(s){var b=bySat[s];
+  var TOPN=5, showAll=state.barAll && sats.length>TOPN;
+  $('barSub').textContent=sats.length>TOPN&&!showAll?'Top '+TOPN+' dari '+sats.length+' satker · orang unik':'orang unik';
+  $('barMore').classList.toggle('hidden',sats.length<=TOPN);
+  $('barMore').textContent=showAll?'Tampilkan Top '+TOPN+' ▴':'Lihat semua ('+sats.length+' satker) ▾';
+  $('barSatker').innerHTML=(showAll?sats:sats.slice(0,TOPN)).map(function(s){var b=bySat[s];
     return '<div class="bar" title="'+esc(s)+': '+b.o+' offline, '+b.l+' online"><div class="nm">'+esc(shortSat(s))+'</div><div class="tr"><i class="o" style="width:'+(b.o/max*100)+'%"></i><i class="n" style="width:'+(b.l/max*100)+'%"></i></div><div class="ct">'+b.n+'</div></div>';
   }).join('') || '<p class="muted">Belum ada data.</p>';
 
@@ -2893,6 +2900,7 @@ $('tabs').addEventListener('click',function(e){var b=e.target.closest('button');
 ['q','fSatker','fHadir','fView'].forEach(function(id){$(id).addEventListener('input',renderTable)});
 ['qm','fIns'].forEach(function(id){$(id).addEventListener('input',renderMitra)});
 $('btnRefresh').addEventListener('click',function(){load().catch(function(){})});
+$('barMore').addEventListener('click',function(){state.barAll=!state.barAll; renderAll(); if(!state.barAll) $('barSatker').closest('.card').scrollIntoView({behavior:'smooth',block:'nearest'})});
 [].forEach.call(document.querySelectorAll('.fl-copy'),function(b){b.addEventListener('click',function(){
   var u=b.dataset.url; function ok(){b.textContent='✓ Tersalin';setTimeout(function(){b.textContent='Salin link'},1800)}
   if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(u).then(ok,fb)}else fb();
