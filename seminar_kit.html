@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Seminar Kit · Digiwave 2026</title>
+<meta name="robots" content="noindex">
+<style>
+:root{
+  --brand:#0b3d91; --brand2:#1a73e8; --bg:#f4f6fa; --card:#fff; --ink:#152033; --muted:#5b6678; --line:#e3e7ef;
+  --ok:#0f8a4b; --ok-bg:#e6f6ee; --bad:#c62828; --bad-bg:#fdecec; --warn:#b26a00; --warn-bg:#fff4e0;
+  --bar:#257de0; --grid:#e9edf3;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45}
+button,input,select{font:inherit}
+.hidden{display:none!important}
+/* ---- top bar ---- */
+.top{background:linear-gradient(120deg,#0b3d91 0%,#1456c4 60%,#1a73e8 100%);color:#fff;padding:14px 20px 0;position:relative;overflow:hidden}
+.top::after{content:"";position:absolute;right:-60px;top:-40px;width:420px;height:180px;border-radius:50%;border:2px solid rgba(255,255,255,.12);box-shadow:0 0 0 26px rgba(255,255,255,.05),0 0 0 54px rgba(255,255,255,.03)}
+.top-in{max-width:1200px;margin:0 auto;position:relative;z-index:1}
+.brandrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{width:40px;height:40px;border-radius:10px;background:rgba(255,255,255,.15);display:grid;place-items:center;flex:none}
+.brandrow h1{font-size:19px;margin:0;font-weight:700;letter-spacing:.2px}
+.brandrow .sub{font-size:13px;opacity:.85}
+.who{margin-left:auto;font-size:13px;display:flex;gap:10px;align-items:center}
+.who button{background:rgba(255,255,255,.15);border:0;color:#fff;border-radius:8px;padding:5px 10px;cursor:pointer}
+.tabs{display:flex;gap:4px;margin-top:12px}
+.tabs a{color:#fff;text-decoration:none;padding:9px 16px;border-radius:10px 10px 0 0;font-weight:600;font-size:14px;opacity:.8}
+.tabs a.on{background:var(--bg);color:var(--brand);opacity:1}
+.wrap{max-width:1200px;margin:0 auto;padding:18px 20px 40px}
+.demo{background:var(--warn-bg);color:var(--warn);border:1px solid #f3d9a8;border-radius:10px;padding:8px 12px;font-size:13px;margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.card h2{font-size:15px;margin:0 0 2px}
+.card .note{font-size:12.5px;color:var(--muted);margin:0 0 12px}
+/* ---- dashboard ---- */
+.kpis{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:12px;margin-bottom:12px}
+.kpi .lbl{font-size:13px;color:var(--muted);font-weight:600}
+.kpi .val{font-size:34px;font-weight:800;letter-spacing:-.5px;font-variant-numeric:tabular-nums;line-height:1.15;margin-top:4px}
+.kpi .val small{font-size:15px;color:var(--muted);font-weight:600;letter-spacing:0}
+.kpi.hero{background:linear-gradient(135deg,#0b3d91,#1a73e8);color:#fff;border:0}
+.kpi.hero .lbl{color:rgba(255,255,255,.85)}
+.kpi.hero .val{font-size:56px}
+.kpi.hero .val small{color:rgba(255,255,255,.8)}
+.prog{height:8px;border-radius:99px;background:rgba(255,255,255,.25);margin-top:10px;overflow:hidden}
+.prog i{display:block;height:100%;background:#fff;border-radius:99px;transition:width .6s}
+.kpi .foot{font-size:12.5px;color:var(--muted);margin-top:4px}
+.kpi.hero .foot{color:rgba(255,255,255,.85)}
+.grid2{display:grid;grid-template-columns:1.25fr 1fr;gap:12px;margin-bottom:12px}
+.chart{position:relative}
+.chart svg{display:block;width:100%;height:auto}
+.chart .ax{fill:var(--muted);font-size:11px}
+.chart .vl{fill:var(--ink);font-size:12px;font-weight:700}
+.empty{color:var(--muted);font-size:13.5px;padding:30px 0;text-align:center}
+.tip{position:absolute;pointer-events:none;background:#152033;color:#fff;font-size:12.5px;padding:6px 9px;border-radius:7px;white-space:nowrap;transform:translate(-50%,-100%);margin-top:-8px;opacity:0;transition:opacity .1s}
+.hbar{display:grid;grid-template-columns:minmax(110px,40%) 1fr 34px;gap:8px;align-items:center;padding:5px 0;font-size:13.5px}
+.hbar .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hbar .tr{height:14px;background:var(--grid);border-radius:4px;overflow:hidden}
+.hbar .tr i{display:block;height:100%;background:var(--bar);border-radius:0 4px 4px 0;transition:width .5s}
+.hbar .n{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.linkbtn{background:none;border:0;color:var(--brand2);cursor:pointer;padding:6px 0 0;font-weight:600;font-size:13px}
+table.rec{width:100%;border-collapse:collapse;font-size:13.5px}
+table.rec th{text-align:left;color:var(--muted);font-weight:600;font-size:12px;border-bottom:1px solid var(--line);padding:6px 8px}
+table.rec td{padding:8px;border-bottom:1px solid #f0f2f6}
+table.rec td.t{font-variant-numeric:tabular-nums;color:var(--muted);width:60px}
+table.rec tr.new td{animation:flash 2.5s}
+@keyframes flash{0%{background:#e6f6ee}100%{background:transparent}}
+.status{font-size:12.5px;color:var(--muted);display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block}
+.dot.err{background:var(--bad)}
+/* ---- form meja kit ---- */
+.kitwrap{max-width:720px;margin:0 auto}
+.f{margin-bottom:14px}
+.f label{display:block;font-weight:600;font-size:14px;margin-bottom:5px}
+.f label .req{color:var(--bad)}
+.f label .opt{color:var(--muted);font-weight:400;font-size:12.5px}
+.f input{width:100%;padding:12px 13px;border:1.5px solid #cfd6e2;border-radius:10px;background:#fff;font-size:16px;color:var(--ink)}
+.f input:focus{outline:none;border-color:var(--brand2);box-shadow:0 0 0 3px rgba(26,115,232,.15)}
+.f input:disabled{background:#f2f4f8;color:#9aa3b2}
+.f .hint{font-size:12.5px;color:var(--muted);margin-top:4px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.idstat{margin-top:8px;border-radius:10px;padding:10px 12px;font-size:14px;display:none}
+.idstat.show{display:block}
+.idstat.ok{background:var(--ok-bg);color:var(--ok)}
+.idstat.chk{background:#eef3fb;color:var(--brand)}
+.idstat.bad{background:var(--bad-bg);color:var(--bad);border:1.5px solid #f2b8b8}
+.idstat.bad b.big{display:block;font-size:17px;margin-bottom:2px}
+.idstat.err{background:var(--warn-bg);color:var(--warn)}
+.sigbox{position:relative;border:1.5px dashed #9fb0cc;border-radius:12px;background:#fbfcff;aspect-ratio:5/2;touch-action:none;overflow:hidden}
+.sigbox.has{border-style:solid;border-color:#cfd6e2}
+.sigbox canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none}
+.sigbox .ph{position:absolute;inset:0;display:grid;place-items:center;color:#9fb0cc;font-size:15px;pointer-events:none}
+.sigbox .base{position:absolute;left:8%;right:8%;bottom:22%;border-bottom:1px solid #dde3ee;pointer-events:none}
+.sigbar{display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:12.5px;color:var(--muted)}
+.btn{border:0;border-radius:11px;padding:13px 18px;font-weight:700;cursor:pointer;font-size:16px}
+.btn.pri{background:var(--brand);color:#fff;width:100%}
+.btn.pri:disabled{background:#9aa9c6;cursor:not-allowed}
+.btn.sec{background:#eef1f6;color:var(--ink);padding:7px 12px;font-size:13.5px}
+.mini{display:flex;gap:14px;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap}
+.mini .cnt{font-size:14px;color:var(--muted)}
+.mini .cnt b{font-size:20px;color:var(--brand)}
+.msg{border-radius:10px;padding:10px 12px;font-size:14px;margin-top:12px}
+.msg.bad{background:var(--bad-bg);color:var(--bad)}
+/* overlay */
+.ov{position:fixed;inset:0;background:rgba(10,20,40,.55);display:grid;place-items:center;z-index:50;padding:20px}
+.ovc{background:#fff;border-radius:18px;padding:28px 26px;max-width:440px;width:100%;text-align:center}
+.ovc .ic{width:76px;height:76px;border-radius:50%;margin:0 auto 12px;display:grid;place-items:center}
+.ovc.ok .ic{background:var(--ok-bg);color:var(--ok)}
+.ovc.bad .ic{background:var(--bad-bg);color:var(--bad)}
+.ovc h3{margin:0 0 6px;font-size:22px}
+.ovc .no{font-size:15px;color:var(--muted);margin-bottom:4px}
+.ovc .no b{font-size:28px;color:var(--ink)}
+.ovc p{margin:6px 0 18px;color:var(--muted)}
+.ovc .bar{height:4px;background:#eef1f6;border-radius:9px;overflow:hidden;margin-top:14px}
+.ovc .bar i{display:block;height:100%;background:var(--ok);width:100%}
+@media (max-width:900px){.kpis{grid-template-columns:1fr 1fr}.kpi.hero{grid-column:1/-1}.grid2{grid-template-columns:1fr}}
+@media (max-width:560px){.row2{grid-template-columns:1fr}.kpi.hero .val{font-size:46px}.kpi .val{font-size:28px}.wrap{padding:14px 12px 30px}table.rec th:nth-child(4),table.rec td:nth-child(4){display:none}.brandrow h1{font-size:17px}.who{margin-left:0;width:100%}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <div class="brandrow">
+      <div class="logo" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M2 12c2.5-4 5-4 7.5 0s5 4 7.5 0 3.5-3 5-2"/><path d="M2 17c2.5-4 5-4 7.5 0s5 4 7.5 0 3.5-3 5-2" opacity=".55"/><path d="M2 7c2.5-4 5-4 7.5 0s5 4 7.5 0 3.5-3 5-2" opacity=".55"/></svg>
+      </div>
+      <div>
+        <h1 id="tJudul">Seminar Kit · Digiwave 2026</h1>
+        <div class="sub" id="tSub">Pencatatan penerimaan seminar kit</div>
+      </div>
+      <div class="who hidden" id="who"><span id="whoName"></span><button id="btnOut" type="button">Keluar</button></div>
+    </div>
+    <nav class="tabs">
+      <a href="#dashboard" data-v="dash">Dashboard</a>
+      <a href="#kit" data-v="kit">Meja Seminar Kit</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="demo hidden" id="demo"><b>Mode demo</b> — <code>API_URL</code> belum diisi. Data hanya contoh dan tidak tersimpan. PIN demo: <b>123456</b>.</div>
+
+  <!-- ================= DASHBOARD ================= -->
+  <section id="vDash">
+    <div class="kpis">
+      <div class="card kpi hero">
+        <div class="lbl">Total Penerima Seminar Kit</div>
+        <div class="val"><span id="kTotal">–</span> <small id="kTarget"></small></div>
+        <div class="prog hidden" id="kProgW"><i id="kProg" style="width:0"></i></div>
+        <div class="foot" id="kPct">Dihitung dari NIP/NIK/ID unik</div>
+      </div>
+      <div class="card kpi"><div class="lbl">Sisa Kit</div><div class="val" id="kSisa">–</div><div class="foot" id="kSisaF">Atur TARGET_KIT untuk menampilkan</div></div>
+      <div class="card kpi"><div class="lbl">Percobaan Dobel Ditolak</div><div class="val" id="kTolak">–</div><div class="foot">Kit tidak diberikan dua kali</div></div>
+      <div class="card kpi"><div class="lbl">Penerima Terakhir</div><div class="val" id="kLast">–</div><div class="foot" id="kLastN">&nbsp;</div></div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <h2>Penerimaan per Jam</h2>
+        <p class="note" id="jamNote">Jumlah penerima seminar kit tiap jam</p>
+        <div class="chart" id="chJam"></div>
+      </div>
+      <div class="card">
+        <h2>Per Unit Kerja / Instansi</h2>
+        <p class="note">Jumlah penerima per unit, terbanyak di atas</p>
+        <div id="chUnit"></div>
+        <button class="linkbtn hidden" id="btnUnitAll" type="button"></button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Penerima Terbaru</h2>
+      <p class="note">NIP/NIK/ID disamarkan</p>
+      <div style="overflow-x:auto"><table class="rec"><thead><tr><th>Jam</th><th>Nama</th><th>Unit Kerja / Instansi</th><th>NIP/NIK/ID</th></tr></thead><tbody id="tRec"></tbody></table></div>
+    </div>
+    <div class="status"><span class="dot" id="sDot"></span><span id="sTxt">Memuat…</span><span>· Pembaruan otomatis tiap 30 detik</span><button class="btn sec" id="btnRef" type="button">↻ Perbarui</button></div>
+  </section>
+
+  <!-- ================= MEJA SEMINAR KIT ================= -->
+  <section id="vKit" class="hidden">
+    <div class="kitwrap">
+      <!-- login petugas -->
+      <form class="card" id="fLogin" autocomplete="off">
+        <h2>Masuk Petugas Meja Seminar Kit</h2>
+        <p class="note">Form penerimaan hanya bisa dibuka oleh petugas dengan PIN.</p>
+        <div class="f"><label for="lPetugas">Nama Petugas <span class="req">*</span></label><input id="lPetugas" required maxlength="60"></div>
+        <div class="f"><label for="lPin">PIN Petugas <span class="req">*</span></label><input id="lPin" type="password" inputmode="numeric" required maxlength="20"></div>
+        <button class="btn pri" id="btnLogin" type="submit">Masuk</button>
+        <div class="msg bad hidden" id="lMsg"></div>
+      </form>
+
+      <!-- form penerima -->
+      <form class="card hidden" id="fKit" autocomplete="off" novalidate>
+        <div class="mini">
+          <div><h2 style="margin:0">Penerimaan Seminar Kit</h2><span class="note" style="margin:0">Isi data peserta, lalu minta tanda tangan.</span></div>
+          <div class="cnt">Total diterima: <b id="mTotal">–</b></div>
+        </div>
+
+        <div class="f">
+          <label for="iId">NIP / NIK / ID Peserta <span class="req">*</span></label>
+          <input id="iId" inputmode="text" maxlength="30" placeholder="Contoh: 198501012010011001" autocapitalize="characters">
+          <div class="hint" id="idHint">Dipakai untuk mencegah seminar kit diambil dua kali. Spasi dan tanda baca diabaikan.</div>
+          <div class="idstat" id="idStat"></div>
+        </div>
+        <fieldset id="grp" style="border:0;padding:0;margin:0">
+          <div class="f"><label for="iNama">Nama Lengkap <span class="req">*</span></label><input id="iNama" maxlength="100" autocapitalize="words"></div>
+          <div class="f"><label for="iUnit">Unit Kerja / Instansi <span class="req">*</span></label><input id="iUnit" maxlength="100" list="dlUnit"><datalist id="dlUnit"></datalist></div>
+          <div class="row2">
+            <div class="f"><label for="iJab">Jabatan <span class="opt">(opsional)</span></label><input id="iJab" maxlength="80"></div>
+            <div class="f"><label for="iHp">No. HP <span class="opt">(opsional)</span></label><input id="iHp" type="tel" inputmode="tel" maxlength="20" placeholder="08…"></div>
+          </div>
+          <div class="f">
+            <label>Tanda Tangan Peserta <span class="req">*</span></label>
+            <div class="sigbox" id="sigBox"><div class="base"></div><div class="ph" id="sigPh">Tanda tangan di sini</div><canvas id="sig"></canvas></div>
+            <div class="sigbar"><span>Dengan bertanda tangan, peserta menyatakan telah menerima seminar kit.</span><button class="btn sec" id="btnClr" type="button">Ulangi</button></div>
+          </div>
+        </fieldset>
+        <button class="btn pri" id="btnSave" type="submit">Simpan &amp; Serahkan Kit</button>
+        <div class="msg bad hidden" id="kMsg"></div>
+      </form>
+    </div>
+  </section>
+</main>
+
+<div class="ov hidden" id="ov"><div class="ovc" id="ovc"></div></div>
+
+<script>
+/* =====================================================================
+   KONFIGURASI — isi API_URL dengan URL Web App Google Apps Script
+   (lihat README). Kosongkan untuk mode demo.
+   ===================================================================== */
+var API_URL = 'https://script.google.com/macros/s/AKfycby1c-2jwvZlCuVbLGSTY_sDdG8WGUdci8IuNBDdqe8HvcQicaWi8n-XVs4FHZPB2iRDlg/exec';
+var JUDUL   = 'Seminar Kit · Digiwave 2026';
+var SUBJUDUL = 'Pencatatan penerimaan seminar kit';
+var REFRESH_DETIK = 30;
+/* ===================================================================== */
+
+(function(){
+'use strict';
+var $ = function(id){ return document.getElementById(id); };
+var DEMO = !API_URL;
+var S = { petugas:'', pin:'', units:[], stats:null, prevTop:null, unitAll:false, idState:null, checkSeq:0, sent:{} };
+$('tJudul').textContent = JUDUL; $('tSub').textContent = SUBJUDUL; document.title = JUDUL;
+if (DEMO) $('demo').classList.remove('hidden');
+
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+function normId(s){ return String(s||'').toUpperCase().replace(/[^0-9A-Z]/g,''); }
+function pad2(n){ return (n<10?'0':'')+n; }
+function hhmm(t){ var d=new Date(t); return pad2(d.getHours())+'.'+pad2(d.getMinutes()); }
+function nf(n){ return Number(n||0).toLocaleString('id-ID'); }
+function ss(k,v){ try{ if(v===undefined) return sessionStorage.getItem(k); if(v===null) sessionStorage.removeItem(k); else sessionStorage.setItem(k,v);}catch(e){return null;} }
+
+/* ---------------- API ---------------- */
+function withTimeout(p,ms){ return Promise.race([p,new Promise(function(_,rej){setTimeout(function(){rej(new Error('Waktu habis, periksa koneksi internet'));},ms);})]); }
+function apiGet(action){
+  if (DEMO) return Promise.resolve(Demo.stats());
+  return withTimeout(fetch(API_URL+'?action='+action+'&_='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}),20000);
+}
+function apiPost(body){
+  body.pin = S.pin; body.petugas = S.petugas;
+  if (DEMO) return new Promise(function(res){ setTimeout(function(){ res(Demo.post(body)); }, 350); });
+  return withTimeout(fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)}).then(function(r){return r.json();}),40000);
+}
+
+/* ---------------- Mode demo (data contoh di memori) ---------------- */
+var Demo = (function(){
+  var units = ['Dit. Penataan Spektrum','Dit. Pengendalian','Sekretariat Ditjen','Dit. Infrastruktur Digital','Balmon Kelas I Jakarta','Dit. Telekomunikasi','Mitra Industri'];
+  var nm = ['Andi Saputra','Budi Santoso','Citra Lestari','Dewi Anggraini','Eko Prasetyo','Fajar Nugroho','Gita Permata','Hendra Wijaya','Indah Sari','Joko Susilo','Kartika Putri','Lukman Hakim','Maya Rahma','Nanda Pratama','Oki Setiawan','Putri Ayu','Rizky Ramadhan','Sinta Dewi','Teguh Firmansyah','Umar Fauzi'];
+  var rows=[], tolak=2, base=new Date(); base.setHours(7,25,0,0);
+  for (var i=0;i<38;i++){ var t=base.getTime()+Math.round(Math.pow(i/38,1.25)*4.2*3600e3);
+    rows.push({t:t,id:'1985'+pad2(i)+'0120100110'+pad2(i),nama:nm[i%nm.length],unit:units[(i*5+i%3)%units.length],petugas:'Demo'}); }
+  function find(id){ for(var i=0;i<rows.length;i++) if(rows[i].id===id) return rows[i]; return null; }
+  function info(r){ var d=new Date(r.t); return {nama:r.nama,unit:r.unit,waktu:pad2(d.getDate())+'/'+pad2(d.getMonth()+1)+' '+pad2(d.getHours())+':'+pad2(d.getMinutes()),petugas:r.petugas}; }
+  return {
+    stats:function(){ var pu={},pj={}; rows.forEach(function(r){pu[r.unit]=(pu[r.unit]||0)+1; var h=pad2(new Date(r.t).getHours()); pj[h]=(pj[h]||0)+1;});
+      var srt=rows.slice().sort(function(a,b){return b.t-a.t;});
+      return {ok:true,total:rows.length,target:150,ditolak:tolak,hari:'',perJam:pj,
+        perUnit:Object.keys(pu).map(function(k){return{unit:k,n:pu[k]};}).sort(function(a,b){return b.n-a.n;}),
+        terbaru:srt.slice(0,12).map(function(r){return{t:r.t,nama:r.nama,unit:r.unit,id:r.id.slice(0,4)+'••••'+r.id.slice(-3)};}),updated:Date.now()}; },
+    post:function(b){
+      if (String(b.pin)!=='123456') return {ok:false,auth:false,error:'PIN petugas salah.'};
+      if (b.action==='login') return {ok:true,units:units.slice().sort(),target:150};
+      var id=normId(b.action==='check'?b.id:(b.data||{}).id), r=find(id);
+      if (b.action==='check') return r?{ok:true,exists:true,id:id,info:info(r)}:{ok:true,exists:false,id:id};
+      if (r){ tolak++; return {ok:false,dup:true,id:id,info:info(r)}; }
+      rows.push({t:Date.now(),id:id,nama:b.data.nama,unit:b.data.unit,petugas:b.petugas});
+      return {ok:true,no:rows.length,waktu:hhmm(Date.now()),id:id,nama:b.data.nama};
+    }
+  };
+})();
+
+/* ---------------- Routing ---------------- */
+var wakeLock=null;
+function route(){
+  var v = location.hash==='#kit' ? 'kit' : 'dash';
+  $('vDash').classList.toggle('hidden', v!=='dash');
+  $('vKit').classList.toggle('hidden', v!=='kit');
+  [].forEach.call(document.querySelectorAll('.tabs a'),function(a){ a.classList.toggle('on', a.getAttribute('data-v')===v); });
+  if (v==='dash') loadStats(); else { sigResize(); keepAwake(); }
+}
+function keepAwake(){ try{ if('wakeLock' in navigator && !wakeLock) navigator.wakeLock.request('screen').then(function(w){wakeLock=w; w.addEventListener('release',function(){wakeLock=null;});}).catch(function(){}); }catch(e){} }
+document.addEventListener('visibilitychange',function(){ if(!document.hidden && location.hash==='#kit') keepAwake(); });
+window.addEventListener('hashchange', route);
+
+/* ================= DASHBOARD ================= */
+var tip = document.createElement('div'); tip.className='tip';
+function loadStats(){
+  return apiGet('stats').then(function(d){
+    if (!d || !d.ok) throw new Error((d&&d.error)||'Respons tidak valid');
+    S.stats = d; renderDash(d);
+    $('sDot').className='dot'; $('sTxt').textContent='Diperbarui '+new Date().toLocaleTimeString('id-ID');
+    $('mTotal').textContent = nf(d.total);
+  }).catch(function(e){ $('sDot').className='dot err'; $('sTxt').textContent='Gagal memuat: '+e.message; });
+}
+function renderDash(d){
+  $('kTotal').textContent = nf(d.total);
+  if (d.target>0){
+    var pct=Math.min(100,Math.round(d.total/d.target*100));
+    $('kTarget').textContent='/ '+nf(d.target); $('kProgW').classList.remove('hidden'); $('kProg').style.width=pct+'%';
+    $('kPct').textContent=pct+'% dari target · dihitung dari NIP/NIK/ID unik';
+    var sisa=Math.max(0,d.target-d.total); $('kSisa').textContent=nf(sisa); $('kSisaF').textContent='dari stok '+nf(d.target)+' kit';
+  } else { $('kTarget').textContent=''; $('kProgW').classList.add('hidden'); $('kSisa').textContent='–'; }
+  $('kTolak').textContent = nf(d.ditolak);
+  if (d.terbaru && d.terbaru.length){ $('kLast').textContent=hhmm(d.terbaru[0].t); $('kLastN').textContent=d.terbaru[0].nama; }
+  else { $('kLast').textContent='–'; $('kLastN').innerHTML='&nbsp;'; }
+  renderJam(d); renderUnit(d); renderRec(d);
+}
+function renderJam(d){
+  var el=$('chJam'), keys=Object.keys(d.perJam||{}).sort();
+  if (d.hari){ var p=d.hari.split('-'); $('jamNote').textContent='Jumlah penerima tiap jam · '+p[2]+'/'+p[1]+'/'+p[0]; }
+  if (!keys.length){ el.innerHTML='<div class="empty">Belum ada data</div>'; return; }
+  var h0=+keys[0], h1=+keys[keys.length-1], hrs=[]; for(var h=h0;h<=h1;h++) hrs.push(h);
+  if (hrs.length<4){ while(hrs.length<4) hrs.push(hrs[hrs.length-1]+1); }
+  var vals=hrs.map(function(h){return d.perJam[pad2(h)]||0;}), max=Math.max.apply(null,vals);
+  var nice=max<=5?5:max<=10?10:Math.ceil(max/10)*10, W=560,H=230,L=34,R=8,T=18,B=28, pw=W-L-R, ph=H-T-B;
+  var bw=pw/hrs.length, bwi=Math.min(54,bw*0.62), peak=vals.indexOf(max);
+  var s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Grafik penerimaan per jam">';
+  for (var g=0; g<=5; g++){ var y=T+ph-ph*g/5, v=Math.round(nice*g/5);
+    s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'" stroke="'+(g?'#e9edf3':'#c9d1de')+'"/><text class="ax" x="'+(L-6)+'" y="'+(y+4)+'" text-anchor="end">'+v+'</text>'; }
+  hrs.forEach(function(h,i){
+    var v=vals[i], bh=v?Math.max(3,ph*v/nice):0, x=L+bw*i+(bw-bwi)/2, y=T+ph-bh, r=Math.min(4,bh);
+    if (v) s+='<path d="M'+x+' '+(T+ph)+'V'+(y+r)+'Q'+x+' '+y+' '+(x+r)+' '+y+'H'+(x+bwi-r)+'Q'+(x+bwi)+' '+y+' '+(x+bwi)+' '+(y+r)+'V'+(T+ph)+'Z" fill="#257de0"/>';
+    if (v && (i===peak || i===vals.length-1)) s+='<text class="vl" x="'+(x+bwi/2)+'" y="'+(y-5)+'" text-anchor="middle">'+v+'</text>';
+    s+='<text class="ax" x="'+(x+bwi/2)+'" y="'+(H-9)+'" text-anchor="middle">'+pad2(h)+'.00</text>';
+    s+='<rect class="hit" x="'+(L+bw*i)+'" y="'+T+'" width="'+bw+'" height="'+ph+'" fill="transparent" data-i="'+i+'"/>';
+  });
+  s+='</svg>'; el.innerHTML=s; el.appendChild(tip);
+  [].forEach.call(el.querySelectorAll('.hit'),function(r){
+    r.addEventListener('mousemove',function(ev){ var i=+r.getAttribute('data-i'), box=el.getBoundingClientRect();
+      tip.innerHTML='<b>'+pad2(hrs[i])+'.00–'+pad2(hrs[i])+'.59</b> · '+vals[i]+' penerima'; tip.style.left=(ev.clientX-box.left)+'px'; tip.style.top=(ev.clientY-box.top)+'px'; tip.style.opacity=1; });
+    r.addEventListener('mouseleave',function(){ tip.style.opacity=0; });
+  });
+}
+function renderUnit(d){
+  var list=d.perUnit||[], el=$('chUnit'), btn=$('btnUnitAll');
+  if (!list.length){ el.innerHTML='<div class="empty">Belum ada data</div>'; btn.classList.add('hidden'); return; }
+  var max=list[0].n, show=S.unitAll?list:list.slice(0,8);
+  el.innerHTML=show.map(function(u){ return '<div class="hbar" title="'+esc(u.unit)+': '+u.n+' penerima"><span class="nm">'+esc(u.unit)+'</span><span class="tr"><i style="width:'+(u.n/max*100)+'%"></i></span><span class="n">'+u.n+'</span></div>'; }).join('');
+  btn.classList.toggle('hidden', list.length<=8); btn.textContent = S.unitAll ? 'Tampilkan 8 teratas' : 'Lihat semua ('+list.length+' unit)';
+}
+$('btnUnitAll').onclick=function(){ S.unitAll=!S.unitAll; if(S.stats) renderUnit(S.stats); };
+function renderRec(d){
+  var top=d.terbaru&&d.terbaru[0]?d.terbaru[0].t:null, prev=S.prevTop;
+  $('tRec').innerHTML = (d.terbaru||[]).length ? d.terbaru.map(function(r){
+    return '<tr class="'+(prev&&r.t>prev?'new':'')+'"><td class="t">'+hhmm(r.t)+'</td><td>'+esc(r.nama)+'</td><td>'+esc(r.unit)+'</td><td>'+esc(r.id)+'</td></tr>'; }).join('')
+    : '<tr><td colspan="4" class="empty">Belum ada penerima</td></tr>';
+  S.prevTop=top;
+}
+$('btnRef').onclick=loadStats;
+setInterval(function(){ if(!document.hidden) loadStats(); }, REFRESH_DETIK*1000);
+
+/* ================= LOGIN PETUGAS ================= */
+function setLogged(on){
+  $('fLogin').classList.toggle('hidden',on); $('fKit').classList.toggle('hidden',!on);
+  $('who').classList.toggle('hidden',!on); $('whoName').textContent = on ? 'Petugas: '+S.petugas : '';
+  if (on){ $('dlUnit').innerHTML=S.units.map(function(u){return '<option value="'+esc(u)+'">';}).join(''); resetForm(); sigResize(); }
+}
+$('fLogin').onsubmit=function(e){
+  e.preventDefault(); var b=$('btnLogin'); $('lMsg').classList.add('hidden');
+  S.petugas=$('lPetugas').value.trim(); S.pin=$('lPin').value.trim(); if(!S.petugas||!S.pin) return;
+  b.disabled=true; b.textContent='Memeriksa…';
+  apiPost({action:'login'}).then(function(d){
+    if (!d.ok) throw new Error(d.error||'Gagal masuk');
+    S.units=d.units||[]; ss('sk_petugas',S.petugas); ss('sk_pin',S.pin); setLogged(true); loadStats();
+  }).catch(function(e){ $('lMsg').textContent=e.message; $('lMsg').classList.remove('hidden'); })
+  .then(function(){ b.disabled=false; b.textContent='Masuk'; });
+};
+$('btnOut').onclick=function(){ ss('sk_pin',null); S.pin=''; $('lPin').value=''; setLogged(false); };
+
+/* ================= TANDA TANGAN ================= */
+var cv=$('sig'), cx=cv.getContext('2d'), sig={down:false,has:false,last:null,mid:null};
+function sigResize(){
+  var r=cv.getBoundingClientRect(); if(!r.width) return; var dpr=window.devicePixelRatio||1;
+  var w=Math.round(r.width*dpr), h=Math.round(r.height*dpr); if (cv.width===w && cv.height===h) return;
+  cv.width=w; cv.height=h; cx.setTransform(dpr,0,0,dpr,0,0); cx.lineCap='round'; cx.lineJoin='round'; cx.strokeStyle='#0d1b3e';
+  sigClear();
+}
+function sigClear(){ cx.save(); cx.setTransform(1,0,0,1,0,0); cx.clearRect(0,0,cv.width,cv.height); cx.restore(); sig.has=false; $('sigPh').classList.remove('hidden'); $('sigBox').classList.remove('has'); }
+function pt(e){ var r=cv.getBoundingClientRect(); return {x:e.clientX-r.left,y:e.clientY-r.top,p:e.pressure||0.5}; }
+cv.addEventListener('pointerdown',function(e){ if(cv.dataset.off) return; e.preventDefault(); cv.setPointerCapture(e.pointerId); sig.down=true; var p=pt(e); sig.last=p; sig.mid=p;
+  cx.beginPath(); cx.arc(p.x,p.y,1.3,0,Math.PI*2); cx.fillStyle='#0d1b3e'; cx.fill(); markSig(); });
+cv.addEventListener('pointermove',function(e){ if(!sig.down) return; e.preventDefault(); var p=pt(e), m={x:(sig.last.x+p.x)/2,y:(sig.last.y+p.y)/2};
+  var w = e.pointerType==='pen' ? 1.2+p.p*2.4 : 2.6;
+  cx.lineWidth=w; cx.beginPath(); cx.moveTo(sig.mid.x,sig.mid.y); cx.quadraticCurveTo(sig.last.x,sig.last.y,m.x,m.y); cx.stroke(); sig.last=p; sig.mid=m; });
+['pointerup','pointercancel','pointerleave'].forEach(function(t){ cv.addEventListener(t,function(){ sig.down=false; }); });
+function markSig(){ if(!sig.has){ sig.has=true; $('sigPh').classList.add('hidden'); $('sigBox').classList.add('has'); } }
+$('btnClr').onclick=sigClear;
+window.addEventListener('resize',function(){ if(!sig.has) sigResize(); });
+function sigData(){ var o=document.createElement('canvas'); o.width=600; o.height=240; var c=o.getContext('2d'); c.fillStyle='#fff'; c.fillRect(0,0,600,240); c.drawImage(cv,0,0,600,240); return o.toDataURL('image/png'); }
+
+/* ================= FORM PENERIMA ================= */
+var tId=null;
+function setGroup(on){ $('grp').disabled=!on; cv.dataset.off = on?'':'1'; $('btnSave').disabled=!on; }
+function idStat(cls,html){ var el=$('idStat'); el.className='idstat'+(cls?' show '+cls:''); el.innerHTML=html||''; }
+function idKind(id){ if(/^\d{18}$/.test(id)) return 'terbaca sebagai NIP (18 digit)'; if(/^\d{16}$/.test(id)) return 'terbaca sebagai NIK (16 digit)'; return 'ID lain ('+id.length+' karakter)'; }
+function dupHtml(i){ return '<b class="big">✕ SUDAH MENERIMA SEMINAR KIT</b>'+esc(i.nama)+(i.unit?' — '+esc(i.unit):'')+'<br>Diterima pada <b>'+esc(i.waktu)+'</b>'+(i.petugas?' (petugas: '+esc(i.petugas)+')':'')+'.<br><b>Jangan berikan kit lagi.</b>'; }
+function checkId(){
+  var id=normId($('iId').value); S.idState=null; S.lastChecked=id;
+  if (id.length<4){ idStat(''); setGroup(true); return; }
+  if (S.sent[id]){ S.idState='dup'; idStat('bad',dupHtml(S.sent[id])); setGroup(false); return; }
+  var seq=++S.checkSeq; idStat('chk','Memeriksa '+esc(id)+'…');
+  apiPost({action:'check',id:id}).then(function(d){
+    if (seq!==S.checkSeq) return;
+    if (!d.ok){ if(d.auth===false){ forceRelogin(d.error); return; } throw new Error(d.error); }
+    if (d.exists){ S.idState='dup'; idStat('bad',dupHtml(d.info)); setGroup(false); }
+    else { S.idState='new'; idStat('ok','✓ Belum tercatat — silakan lanjut. <span style="opacity:.8">('+idKind(id)+')</span>'); setGroup(true); }
+  }).catch(function(e){ if(seq!==S.checkSeq) return; S.idState='err'; idStat('err','Tidak bisa memeriksa ('+esc(e.message)+'). Pengecekan dobel tetap dilakukan saat menyimpan.'); setGroup(true); });
+}
+$('iId').addEventListener('input',function(){ clearTimeout(tId); tId=setTimeout(checkId,550); });
+$('iId').addEventListener('blur',function(){ clearTimeout(tId); if(normId($('iId').value)!==(S.lastChecked||'')) checkId(); });
+$('iId').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); $('iNama').focus(); } });
+
+function forceRelogin(msg){ ss('sk_pin',null); S.pin=''; setLogged(false); $('lMsg').textContent=msg||'Silakan masuk kembali.'; $('lMsg').classList.remove('hidden'); }
+function kMsg(t){ var el=$('kMsg'); if(!t){el.classList.add('hidden');return;} el.textContent=t; el.classList.remove('hidden'); }
+function resetForm(){ ['iId','iNama','iUnit','iJab','iHp'].forEach(function(k){$(k).value='';}); S.idState=null; S.lastChecked=''; idStat(''); setGroup(true); sigClear(); kMsg(''); setTimeout(function(){ if(location.hash==='#kit') $('iId').focus(); },50); }
+
+$('fKit').onsubmit=function(e){
+  e.preventDefault(); kMsg('');
+  var id=normId($('iId').value), nama=$('iNama').value.trim(), unit=$('iUnit').value.trim();
+  if (id.length<4) return kMsg('NIP / NIK / ID wajib diisi (minimal 4 karakter).'), $('iId').focus();
+  if (S.idState==='dup') return kMsg('Peserta ini sudah menerima seminar kit.');
+  if (!nama) return kMsg('Nama lengkap wajib diisi.'), $('iNama').focus();
+  if (!unit) return kMsg('Unit kerja / instansi wajib diisi.'), $('iUnit').focus();
+  if (!sig.has) return kMsg('Tanda tangan peserta belum ada.');
+  var b=$('btnSave'); b.disabled=true; b.textContent='Menyimpan…';
+  apiPost({action:'submit',data:{id:id,nama:nama,unit:unit,jabatan:$('iJab').value.trim(),hp:$('iHp').value.trim()},ttd:sigData(),ua:navigator.userAgent.slice(0,150)})
+  .then(function(d){
+    if (d.ok){ S.sent[id]={nama:nama,unit:unit,waktu:'hari ini '+d.waktu,petugas:S.petugas}; if(S.units.indexOf(unit)<0){S.units.push(unit); $('dlUnit').insertAdjacentHTML('beforeend','<option value="'+esc(unit)+'">');}
+      showOk(d); loadStats(); return; }
+    if (d.dup){ S.sent[id]=d.info; showDup(d); loadStats(); return; }
+    if (d.auth===false) return forceRelogin(d.error);
+    throw new Error(d.error||'Gagal menyimpan');
+  }).catch(function(e){ kMsg('Data BELUM tersimpan: '+e.message+'. Periksa koneksi lalu tekan Simpan lagi.'); })
+  .then(function(){ b.textContent='Simpan & Serahkan Kit'; if(S.idState!=='dup') b.disabled=false; });
+};
+
+var ovT=null;
+function closeOv(){ clearTimeout(ovT); $('ov').classList.add('hidden'); resetForm(); }
+function showOk(d){
+  $('ovc').className='ovc ok';
+  $('ovc').innerHTML='<div class="ic"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h3>Tercatat!</h3><div class="no">Penerima ke-<b>'+nf(d.no)+'</b></div><p>Silakan serahkan seminar kit kepada <b>'+esc(d.nama)+'</b>.</p><button class="btn pri" id="ovBtn" type="button">Peserta Berikutnya</button><div class="bar"><i id="ovBar"></i></div>';
+  $('ov').classList.remove('hidden'); $('ovBtn').onclick=closeOv; $('ovBtn').focus();
+  var bar=$('ovBar'); bar.style.transition='none'; bar.style.width='100%'; requestAnimationFrame(function(){ requestAnimationFrame(function(){ bar.style.transition='width 5s linear'; bar.style.width='0%'; }); });
+  ovT=setTimeout(closeOv,5000);
+}
+function showDup(d){
+  $('ovc').className='ovc bad';
+  $('ovc').innerHTML='<div class="ic"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></div><h3>Sudah Pernah Menerima</h3><p>'+dupHtml(d.info).replace('<b class="big">✕ SUDAH MENERIMA SEMINAR KIT</b>','')+'</p><button class="btn pri" id="ovBtn" type="button">Tutup</button>';
+  $('ov').classList.remove('hidden'); $('ovBtn').onclick=closeOv;
+}
+
+/* ---------------- start ---------------- */
+S.petugas=ss('sk_petugas')||''; S.pin=ss('sk_pin')||''; $('lPetugas').value=S.petugas;
+if (S.pin){ apiPost({action:'login'}).then(function(d){ if(d.ok){ S.units=d.units||[]; setLogged(true); } else forceRelogin(d.error); }).catch(function(){ setLogged(true); }); }
+route();
+})();
+</script>
+</body>
+</html>
