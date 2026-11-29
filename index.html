@@ -62,6 +62,13 @@ main.wrap{margin-top:-44px}
 .card h2 small{font-weight:500;color:var(--muted);font-size:12.5px;margin-left:6px}
 .kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:12px}
 .kpi{padding:14px 16px}
+.kpi[data-go]{cursor:pointer;transition:transform .15s ease,box-shadow .15s ease;position:relative;-webkit-tap-highlight-color:transparent;user-select:none}
+.kpi[data-go]::after{content:"›";position:absolute;top:10px;right:14px;font-size:20px;line-height:1;color:#b8c2d3;transition:transform .15s,color .15s}
+.kpi[data-go]:hover{transform:translateY(-2px);box-shadow:0 4px 14px rgba(16,24,40,.12)}
+.kpi[data-go]:hover::after{color:var(--brand2);transform:translateX(2px)}
+.kpi[data-go]:active{transform:scale(.97)}
+.kpi[data-go]:focus-visible{outline:3px solid #9cc0ff;outline-offset:2px}
+.kpi.mitra[data-go]::after{color:#e7a3b8}
 .kpi .lab{font-size:12.5px;color:var(--muted);font-weight:600}
 .kpi .val{font-size:clamp(24px,5vw,32px);font-weight:750;letter-spacing:-.02em;margin-top:2px;font-variant-numeric:tabular-nums}
 .kpi .sub{font-size:12px;color:var(--muted)}
@@ -94,6 +101,8 @@ nav.tabs button.t-mitra.on{color:#d32f2f;background:#fff}
 .ulist ul{margin:8px 0 0;padding:0;list-style:none;columns:2;column-gap:18px}
 .ulist li{font-size:13px;padding:3px 0;break-inside:avoid;display:flex;justify-content:space-between;gap:8px}
 .ulist li b{font-variant-numeric:tabular-nums}
+.stack{display:flex;flex-direction:column;gap:12px;min-width:0}
+.bar .tr i.m{background:#e0457b}
 .seeall{margin-top:14px;width:100%;border:1px dashed #c7d2e6;background:#f8faff;color:var(--brand2);font-weight:700;border-radius:10px;padding:9px;cursor:pointer}
 .seeall:hover{background:#eef3fd}
 .pager{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
@@ -108,6 +117,10 @@ nav.tabs button.t-mitra.on{color:#d32f2f;background:#fff}
 .days .d{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:11.5px;color:var(--muted)}
 .days .d i{display:block;width:100%;max-width:44px;background:#c7d7f7;border-radius:6px 6px 2px 2px;min-height:3px}
 .days .d b{color:var(--ink);font-size:12px}
+.days.m{margin-top:14px}
+.days.m .d i{background:#f48fb1}
+.days .d.z{color:#b8bfcc}
+.days .empty{margin:auto;font-size:13px;color:#8e3b55}
 .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 .toolbar input,.toolbar select{border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:#fff;min-width:0}
 .toolbar input{flex:2 1 220px} .toolbar select{flex:1 1 160px}
@@ -218,7 +231,7 @@ body.vmode #vpage{display:flex}
     </div>
     <nav class="tabs" id="tabs">
       <button data-t="ringkasan" class="on">Ringkasan</button>
-      <button data-t="peserta">Daftar Peserta</button>
+      <button data-t="peserta">Daftar Hadir</button>
       <button data-t="mitra" class="t-mitra">Daftar Mitra</button>
       <button data-t="verifikasi">QR Verifikasi</button>
       <button data-t="kualitas">Kualitas Data</button>
@@ -234,7 +247,7 @@ body.vmode #vpage{display:flex}
   </div>
   <nav class="d-nav" id="dnav">
     <button data-t="ringkasan" class=" on"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>Ringkasan</button>
-    <button data-t="peserta" class=""><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5C15 14.17 10.33 13 8 13zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.970 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>Daftar Peserta</button>
+    <button data-t="peserta" class=""><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5C15 14.17 10.33 13 8 13zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.970 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>Daftar Hadir</button>
     <button data-t="mitra" class="d-mitra"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 7V3H2v18h20V7H12zM6 19H4v-2h2v2zm0-4H4v-2h2v2zm0-4H4V9h2v2zm0-4H4V5h2v2zm4 12H8v-2h2v2zm0-4H8v-2h2v2zm0-4H8V9h2v2zm0-4H8V5h2v2zm10 12h-8v-2h2v-2h-2v-2h2v-2h-2V9h8v10z"/></svg>Daftar Mitra</button>
     <button data-t="verifikasi" class=""><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M3 3h8v8H3V3zm2 2v4h4V5H5zm8-2h8v8h-8V3zm2 2v4h4V5h-4zM3 13h8v8H3v-8zm2 2v4h4v-4H5zm11-2h2v2h-2v-2zm-3 0h2v3h-2v-3zm5 3h3v2h-3v-2zm-5 2h3v3h-3v-3zm5 2h3v1h-3v-1zm1-7h2v3h-2v-3z"/></svg>QR Verifikasi</button>
     <button data-t="kualitas" class=""><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm-1.06 13.54L7.4 12l1.41-1.41 2.12 2.12 4.24-4.24 1.41 1.41-5.64 5.66z"/></svg>Kualitas Data</button>
@@ -248,19 +261,27 @@ body.vmode #vpage{display:flex}
   <!-- RINGKASAN -->
   <section data-p="ringkasan">
     <div class="kpis">
-      <div class="card kpi"><div class="lab">Peserta (unik)</div><div class="val" id="kUnik">–</div><div class="sub" id="kUnikSub">&nbsp;</div></div>
-      <div class="card kpi off"><div class="lab">Hadir Offline</div><div class="val" id="kOff">–</div><div class="sub" id="kOffSub">&nbsp;</div></div>
-      <div class="card kpi on"><div class="lab">Hadir Online</div><div class="val" id="kOn">–</div><div class="sub" id="kOnSub">&nbsp;</div></div>
-      <div class="card kpi"><div class="lab">Satuan Kerja</div><div class="val" id="kSatker">–</div><div class="sub">yang mengonfirmasi</div></div>
-      <div class="card kpi dup"><div class="lab">Isian Ganda</div><div class="val" id="kDup">–</div><div class="sub">respons duplikat</div></div>
-      <div class="card kpi mitra"><div class="lab">Mitra Kerja</div><div class="val" id="kMitra">–</div><div class="sub">peserta</div></div>
+      <div class="card kpi" data-go="all" role="button" tabindex="0" title="Lihat Daftar Hadir"><div class="lab">Hadir (unik)</div><div class="val" id="kUnik">–</div><div class="sub" id="kUnikSub">&nbsp;</div></div>
+      <div class="card kpi off" data-go="off" role="button" tabindex="0" title="Lihat yang hadir offline"><div class="lab">Hadir Offline</div><div class="val" id="kOff">–</div><div class="sub" id="kOffSub">&nbsp;</div></div>
+      <div class="card kpi on" data-go="on" role="button" tabindex="0" title="Lihat yang hadir online"><div class="lab">Hadir Online</div><div class="val" id="kOn">–</div><div class="sub" id="kOnSub">&nbsp;</div></div>
+      <div class="card kpi" data-go="satker" role="button" tabindex="0" title="Lihat semua satuan kerja"><div class="lab">Satuan Kerja</div><div class="val" id="kSatker">–</div><div class="sub">yang mengonfirmasi</div></div>
+      <div class="card kpi dup" data-go="dup" role="button" tabindex="0" title="Lihat catatan kualitas data"><div class="lab">Isian Ganda</div><div class="val" id="kDup">–</div><div class="sub">respons duplikat</div></div>
+      <div class="card kpi mitra" data-go="mitra" role="button" tabindex="0" title="Lihat Daftar Mitra"><div class="lab">Mitra Kerja</div><div class="val" id="kMitra">–</div><div class="sub">hadir</div></div>
     </div>
     <div class="grid2">
+      <div class="stack">
       <div class="card">
-        <h2>Peserta per Satuan Kerja <small id="barSub">orang unik</small></h2>
+        <h2>Hadir per Satuan Kerja <small id="barSub">orang unik</small></h2>
         <div class="legend"><span style="--c:var(--off)">Offline</span><span style="--c:var(--on)">Online</span></div>
         <div class="bars" id="barSatker"></div>
         <button type="button" class="seeall hidden" id="barMore"></button>
+      </div>
+      <div class="card">
+        <h2>Mitra per PT/Instansi <small id="barSubM">orang</small></h2>
+        <div class="legend"><span style="--c:#e0457b">Mitra kerja</span></div>
+        <div class="bars" id="barMitra"></div>
+        <button type="button" class="seeall hidden" id="barMoreM"></button>
+      </div>
       </div>
       <div class="card">
         <h2>Komposisi Kehadiran</h2>
@@ -270,6 +291,7 @@ body.vmode #vpage{display:flex}
         </div>
         <h2 style="margin-top:22px">Respons Masuk per Hari</h2>
         <div class="days" id="days"></div>
+        <div class="days m" id="daysM" title="Respons mitra masuk per hari"></div>
       </div>
     </div>
     <div class="grid2 units">
@@ -289,12 +311,12 @@ body.vmode #vpage{display:flex}
   <!-- PESERTA -->
   <section data-p="peserta" class="hidden">
     <div class="card">
-      <h2>Daftar Peserta <small id="cntShown"></small></h2>
+      <h2>Daftar Hadir <small id="cntShown"></small></h2>
       <div class="toolbar">
         <input id="q" type="search" placeholder="Cari nama, jabatan, atau NIP…">
         <select id="fSatker"><option value="">Semua satuan kerja</option></select>
         <select id="fHadir"><option value="">Semua kehadiran</option><option>Offline</option><option>Online</option></select>
-        <select id="fView"><option value="unik">Tampilkan: peserta unik</option><option value="semua">Tampilkan: semua respons</option></select>
+        <select id="fView"><option value="unik">Tampilkan: hadir unik</option><option value="semua">Tampilkan: semua respons</option></select>
       </div>
       <div class="tscroll">
         <table>
@@ -303,8 +325,8 @@ body.vmode #vpage{display:flex}
         </table>
       </div>
       <div class="pager" id="pgP" data-key="p"></div>
-      <p class="note">NIP disamarkan untuk menjaga privasi. Pada tampilan "peserta unik", isian ganda dengan NIP yang sama digabung menjadi satu baris (data terbaru).</p>
-      <div class="formlink"><div class="fl-t">Form Konfirmasi Peserta</div><div class="fl-r"><a href="https://forms.gle/dB3de2T3CDBUH4u66" target="_blank" rel="noopener">https://forms.gle/dB3de2T3CDBUH4u66</a><button type="button" class="btn light fl-copy" data-url="https://forms.gle/dB3de2T3CDBUH4u66">Salin link</button></div></div>
+      <p class="note">NIP disamarkan untuk menjaga privasi. Pada tampilan "hadir unik", isian ganda dengan NIP yang sama digabung menjadi satu baris (data terbaru).</p>
+      <div class="formlink"><div class="fl-t">Form Konfirmasi Hadir</div><div class="fl-r"><a href="https://forms.gle/dB3de2T3CDBUH4u66" target="_blank" rel="noopener">https://forms.gle/dB3de2T3CDBUH4u66</a><button type="button" class="btn light fl-copy" data-url="https://forms.gle/dB3de2T3CDBUH4u66">Salin link</button></div></div>
     </div>
   </section>
 
@@ -363,8 +385,8 @@ body.vmode #vpage{display:flex}
     <div class="card">
       <h2>Catatan Kualitas Data</h2>
       <div class="qsec qs-p">
-        <h3>Data Peserta <span class="qcnt" id="qcP"></span></h3>
-        <div class="qsrc">Sumber: Form Konfirmasi Peserta</div>
+        <h3>Data Hadir <span class="qcnt" id="qcP"></span></h3>
+        <div class="qsrc">Sumber: Form Konfirmasi Hadir</div>
         <ul class="issues" id="issues"></ul>
       </div>
       <div class="qsec qs-m">
@@ -2811,6 +2833,35 @@ function paginate(list,key,pagerId){
     '<button type="button" data-pg="'+(cur+1)+'"'+(cur===pages?' disabled':'')+' aria-label="Berikutnya">›</button></div>';
   return {items:list.slice(start,end),start:start};
 }
+// Grafik per hari: hadir & mitra memakai sumbu tanggal yang sama agar sejajar
+function dayCount(list){var o={}; list.forEach(function(r){if(!r.ts)return; var k=r.ts.getFullYear()+'-'+String(r.ts.getMonth()+1).padStart(2,'0')+'-'+String(r.ts.getDate()).padStart(2,'0'); o[k]=(o[k]||0)+1}); return o}
+function renderDays(){
+  var a=dayCount(state.rows||[]), b=dayCount(state.mitra||[]), all={};
+  Object.keys(a).concat(Object.keys(b)).forEach(function(k){all[k]=1});
+  var dk=Object.keys(all).sort();
+  function draw(cnt,el){
+    var mx=Math.max.apply(null,dk.map(function(k){return cnt[k]||0}).concat([1]));
+    el.innerHTML=dk.map(function(k){var n=cnt[k]||0, d=new Date(k+'T00:00:00');
+      return '<div class="d'+(n?'':' z')+'">'+(n?'<b>'+n+'</b><i style="height:'+(n/mx*80)+'%"></i>':'')+d.toLocaleDateString('id-ID',{day:'numeric',month:'short'})+'</div>'}).join('');
+  }
+  draw(a,$('days'));
+  if(Object.keys(b).length) draw(b,$('daysM'));
+  else $('daysM').innerHTML='<div class="empty">'+(state.mitraErr?'Data mitra tidak dapat dimuat.':'Belum ada data mitra.')+'</div>';
+}
+function renderBarMitra(){
+  renderDays();
+  var M=state.mitra||[], g={}, TOPN=5;
+  M.forEach(function(m){ if(!m.insRaw) return; var k=normIns(m.insRaw)||m.insRaw; if(!g[k]) g[k]={n:0,names:{}}; g[k].n++; g[k].names[m.insRaw]=(g[k].names[m.insRaw]||0)+1; });
+  var keys=Object.keys(g).map(function(k){var nm=Object.keys(g[k].names).sort(function(a,b){return g[k].names[b]-g[k].names[a]||b.length-a.length})[0]; return {k:k,label:nm,n:g[k].n,vars:Object.keys(g[k].names)}})
+    .sort(function(a,b){return b.n-a.n||a.label.localeCompare(b.label)});
+  var showAll=state.barAllM && keys.length>TOPN, max=keys.length?keys[0].n:1;
+  $('barSubM').textContent=keys.length>TOPN&&!showAll?'Top '+TOPN+' dari '+keys.length+' instansi · orang':'orang';
+  $('barMoreM').classList.toggle('hidden',keys.length<=TOPN);
+  $('barMoreM').textContent=showAll?'Tampilkan Top '+TOPN+' ▴':'Lihat semua ('+keys.length+' instansi) ▾';
+  $('barMitra').innerHTML=(showAll?keys:keys.slice(0,TOPN)).map(function(x){
+    return '<div class="bar" title="'+esc(x.vars.join(' / '))+': '+x.n+' orang"><div class="nm">'+esc(x.label)+'</div><div class="tr"><i class="m" style="width:'+(x.n/max*100)+'%"></i></div><div class="ct">'+x.n+'</div></div>';
+  }).join('') || '<p class="muted">'+(state.mitraErr?'Data mitra tidak dapat dimuat.':'Belum ada data mitra.')+'</p>';
+}
 function renderMitra(){
   var M=state.mitra||[];
   $('kMitra').textContent=state.mitraErr&&!M.length?'!':M.length;
@@ -2824,7 +2875,7 @@ function renderMitra(){
     if(q && (m.nama+' '+m.jab+' '+m.ins).toLowerCase().indexOf(q)<0) return false;
     return true;
   }).slice().sort(function(a,b){return a.ins.localeCompare(b.ins)||a.nama.localeCompare(b.nama)});
-  $('cntMitra').textContent=list.length+' dari '+M.length+' peserta · '+insList.length+' instansi';
+  $('cntMitra').textContent=list.length+' dari '+M.length+' hadir · '+insList.length+' instansi';
   $('mErr').classList.toggle('hidden',!state.mitraErr);
   if(state.mitraErr) $('mErr').textContent='Data mitra tidak dapat dimuat ('+state.mitraErr+').'+(M.length?' Menampilkan data terakhir.':'');
   var pg=paginate(list,'m','pgM');
@@ -2872,8 +2923,8 @@ function renderAll(){
   var bySat={}; P.forEach(function(p){(bySat[p.satker]=bySat[p.satker]||{n:0,o:0,l:0}).n++; if(p.hadir==='Offline')bySat[p.satker].o++; else bySat[p.satker].l++;});
   var sats=Object.keys(bySat).sort(function(a,b){return bySat[b].n-bySat[a].n||a.localeCompare(b)});
   $('kUnik').textContent=P.length; $('kUnikSub').textContent='dari '+R.length+' respons formulir';
-  $('kOff').textContent=off; $('kOffSub').textContent=P.length?Math.round(off/P.length*100)+'% peserta':'';
-  $('kOn').textContent=on; $('kOnSub').textContent=P.length?Math.round(on/P.length*100)+'% peserta':'';
+  $('kOff').textContent=off; $('kOffSub').textContent=P.length?Math.round(off/P.length*100)+'% hadir':'';
+  $('kOn').textContent=on; $('kOnSub').textContent=P.length?Math.round(on/P.length*100)+'% hadir':'';
   $('kSatker').textContent=sats.length; $('kDup').textContent=dupResp;
 
   var max=sats.length?bySat[sats[0]].n:1;
@@ -2890,7 +2941,7 @@ function renderAll(){
   $('donut').innerHTML='<circle cx="21" cy="21" r="'+r+'" fill="none" stroke="#eef1f6" stroke-width="6"/>'+
     (on?'<circle cx="21" cy="21" r="'+r+'" fill="none" stroke="var(--on)" stroke-width="6" stroke-dasharray="'+(100-pOff)+' '+pOff+'" stroke-dashoffset="'+(25-pOff)+'"/>':'')+
     (off?'<circle cx="21" cy="21" r="'+r+'" fill="none" stroke="var(--off)" stroke-width="6" stroke-dasharray="'+pOff+' '+(100-pOff)+'" stroke-dashoffset="25"/>':'')+
-    '<text x="21" y="21" text-anchor="middle" font-size="8" font-weight="800" fill="#152033">'+(off+on)+'</text><text x="21" y="27" text-anchor="middle" font-size="3.4" fill="#5b6678">peserta</text>';
+    '<text x="21" y="21" text-anchor="middle" font-size="8" font-weight="800" fill="#152033">'+(off+on)+'</text><text x="21" y="27" text-anchor="middle" font-size="3.4" fill="#5b6678">hadir</text>';
   $('donutInfo').innerHTML='<div><span class="tag Offline">Offline</span> <b>'+off+'</b> orang ('+Math.round(off/tot*100)+'%)</div><div><span class="tag Online">Online</span> <b>'+on+'</b> orang ('+Math.round(on/tot*100)+'%)</div>';
 
   // donut unit Kantor Pusat & UPT
@@ -2899,14 +2950,12 @@ function renderAll(){
   renderUnits('cardUpt',UNIT_UPT,satN,'UPT');
 
   // per hari
-  var days={}; R.forEach(function(r){if(!r.ts)return; var k=r.ts.getFullYear()+'-'+String(r.ts.getMonth()+1).padStart(2,'0')+'-'+String(r.ts.getDate()).padStart(2,'0'); days[k]=(days[k]||0)+1});
-  var dk=Object.keys(days).sort(), dmax=Math.max.apply(null,dk.map(function(k){return days[k]}).concat([1]));
-  $('days').innerHTML=dk.map(function(k){var d=new Date(k+'T00:00:00');return '<div class="d"><b>'+days[k]+'</b><i style="height:'+(days[k]/dmax*80)+'%"></i>'+d.toLocaleDateString('id-ID',{day:'numeric',month:'short'})+'</div>'}).join('');
+  renderDays();
 
   // filter satker
   var fs=$('fSatker'), cur=fs.value;
   fs.innerHTML='<option value="">Semua satuan kerja</option>'+sats.map(function(s){return '<option'+(s===cur?' selected':'')+'>'+esc(s)+'</option>'}).join('');
-  renderTable(); renderIssues(); renderMitra();
+  renderTable(); renderIssues(); renderMitra(); renderBarMitra();
   $('lastTxt').textContent=state.loadedAt.toLocaleTimeString('id-ID');
 }
 function normSat(s){return String(s).toLowerCase().replace(/[^a-z0-9]/g,'')}
@@ -2917,7 +2966,7 @@ function renderUnits(cardId,list,satN,lbl){
   card.querySelector('.dn').innerHTML='<circle cx="21" cy="21" r="'+r+'" fill="none" stroke="#e6e9ef" stroke-width="6"/>'+
     (sudah.length?'<circle cx="21" cy="21" r="'+r+'" fill="none" stroke="var(--ok)" stroke-width="6" stroke-dasharray="'+pS+' '+(100-pS)+'" stroke-dashoffset="25"/>':'')+
     '<text x="21" y="21.5" text-anchor="middle" font-size="7.5" font-weight="800" fill="#152033">'+sudah.length+'/'+T+'</text><text x="21" y="27" text-anchor="middle" font-size="3.4" fill="#5b6678">'+lbl+'</text>';
-  card.querySelector('.info').innerHTML='<div><span class="tag ok">Sudah</span> <b>'+sudah.length+'</b> '+lbl+' ('+Math.round(pS)+'%)</div><div><span class="tag no">Belum</span> <b>'+belum.length+'</b> '+lbl+'</div><div class="muted" style="font-size:12.5px">'+pes+' peserta terkonfirmasi</div>';
+  card.querySelector('.info').innerHTML='<div><span class="tag ok">Sudah</span> <b>'+sudah.length+'</b> '+lbl+' ('+Math.round(pS)+'%)</div><div><span class="tag no">Belum</span> <b>'+belum.length+'</b> '+lbl+'</div><div class="muted" style="font-size:12.5px">'+pes+' hadir terkonfirmasi</div>';
   sudah.sort(function(a,b){return b.n-a.n||a.u.localeCompare(b.u)});
   var open=card.querySelectorAll('details'), wasOpen=[open[0]&&open[0].open, open[1]&&open[1].open];
   card.querySelector('.ulist').innerHTML=
@@ -3048,6 +3097,26 @@ $('scrim').addEventListener('click',function(){setMenu(false)});
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&$('drawer').classList.contains('open'))setMenu(false)});
 $('dnav').addEventListener('click',function(e){var b=e.target.closest('button[data-t]');if(!b)return;showTab(b.dataset.t);setMenu(false);window.scrollTo({top:0,behavior:'smooth'})});
 $('btnQrTop').addEventListener('click',function(){showTab('verifikasi'); var s=document.querySelector('section[data-p=verifikasi]'); if(s) s.scrollIntoView({behavior:'smooth',block:'start'})});
+// ---------- KOTAK KPI BISA DIKLIK ----------
+function scrollToEl(el){ if(el) setTimeout(function(){el.scrollIntoView({behavior:'smooth',block:'start'})},50); }
+function kpiGo(go){
+  if(go==='all'||go==='off'||go==='on'){
+    $('q').value=''; $('fSatker').value=''; $('fView').value='unik';
+    $('fHadir').value= go==='off'?'Offline':(go==='on'?'Online':'');
+    state.pg.p=1; renderTable(); showTab('peserta'); window.scrollTo({top:0,behavior:'smooth'});
+  } else if(go==='satker'){
+    state.barAll=true; renderAll(); scrollToEl($('barSatker').closest('.card'));
+  } else if(go==='dup'){
+    showTab('kualitas'); scrollToEl(document.querySelector('.qsec.qs-p'));
+  } else if(go==='mitra'){
+    $('qm').value=''; $('fIns').value=''; state.pg.m=1; renderMitra(); showTab('mitra'); window.scrollTo({top:0,behavior:'smooth'});
+  }
+}
+[].forEach.call(document.querySelectorAll('.kpi[data-go]'),function(k){
+  k.addEventListener('click',function(){kpiGo(k.dataset.go)});
+  k.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();kpiGo(k.dataset.go)}});
+});
+$('barMoreM').addEventListener('click',function(){state.barAllM=!state.barAllM; renderBarMitra(); if(!state.barAllM) $('barMitra').closest('.card').scrollIntoView({behavior:'smooth',block:'nearest'})});
 $('barMore').addEventListener('click',function(){state.barAll=!state.barAll; renderAll(); if(!state.barAll) $('barSatker').closest('.card').scrollIntoView({behavior:'smooth',block:'nearest'})});
 [].forEach.call(document.querySelectorAll('.fl-copy'),function(b){b.addEventListener('click',function(){
   var u=b.dataset.url; function ok(){b.textContent='✓ Tersalin';setTimeout(function(){b.textContent='Salin link'},1800)}
