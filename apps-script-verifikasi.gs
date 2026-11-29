@@ -12,6 +12,8 @@
  *  - action=log     : kirim isi log verifikasi untuk halaman "Log Regis" di dashboard.
  *  - action=auth    : cek password reset (dikirim sebagai hash SHA-256, bukan teks asli).
  *  - action=reset   : pindahkan isi log ke tab arsip lalu kosongkan log (butuh password).
+ *  - action=status  : status registrasi (Buka/Tutup) dari tab "Pengaturan".
+ *  - action=setreg  : buka / tutup registrasi (butuh password). Saat Tutup, verifikasi ditolak & tidak dicatat.
  *
  * PASSWORD RESET disimpan di Project Settings → Script Properties dengan nama RESET_PASSWORD
  * (tidak ditulis di kode ini).
@@ -22,6 +24,7 @@ const PESERTA_ID  = '11uyg53RsbUQqK-bgdVyq8e8flY898r07yi82ooB-HsY'; // Sheet has
 const PESERTA_GID = 285352326;                                       // Tab "Form responses 1"
 const MITRA_ID    = '1NGtIN89bHyVUo7xG1pTENzwLWsj-NaN_HI9jUziOu5M'; // Sheet hasil Form Konfirmasi Mitra (tab pertama)
 const LOG_SHEET   = 'Log Verifikasi';                                 // Nama tab log (dibuat otomatis)
+const SET_SHEET   = 'Pengaturan';                                    // Tab status registrasi (dibuat otomatis)
 const TZ          = 'Asia/Jakarta';
 // =======================
 
@@ -33,6 +36,7 @@ const TZ          = 'Asia/Jakarta';
  */
 function setup() {
   logSheet_();
+  setSheet_();
   const n = pesertaRows_().length;
   Logger.log('Setup OK. Tab "' + LOG_SHEET + '" siap. Data konfirmasi terbaca: ' + n + ' baris.');
 }
@@ -46,6 +50,8 @@ function doGet(e) {
     else if (p.action === 'log') out = log_();
     else if (p.action === 'auth') out = checkPwd_(p.h);
     else if (p.action === 'reset') out = reset_(p);
+    else if (p.action === 'status') out = { ok: true, open: regOpen_() };
+    else if (p.action === 'setreg') out = setReg_(p);
     else out = { ok: true, msg: 'API verifikasi Digiwave 2026 aktif' };
   } catch (err) {
     out = { ok: false, error: String(err) };
@@ -110,6 +116,7 @@ function logSheet_() {
 }
 
 function verify_(p) {
+  if (!regOpen_()) return { ok: true, status: 'closed' };   // registrasi belum dibuka: tolak & tidak dicatat
   const raw = String(p.nip || '');
   const mitra = isWa_(raw);
   const nip = norm_(raw);
@@ -240,4 +247,28 @@ function reset_(p) {
   } finally {
     lock.releaseLock();
   }
+}
+
+// ---------- BUKA / TUTUP REGISTRASI ----------
+function setSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(SET_SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(SET_SHEET);
+    sh.getRange(1, 1, 2, 2).setValues([['Registrasi', 'Diubah'], ['Tutup', new Date()]]);
+    sh.getRange('1:1').setFontWeight('bold');
+  }
+  return sh;
+}
+
+function regOpen_() {
+  return String(setSheet_().getRange(2, 1).getValue()).trim().toLowerCase() === 'buka';
+}
+
+function setReg_(p) {
+  const c = checkPwd_(p.h);
+  if (!c.ok) return c;
+  const open = String(p.open) === '1';
+  setSheet_().getRange(2, 1, 1, 2).setValues([[open ? 'Buka' : 'Tutup', new Date()]]);
+  return { ok: true, open: open };
 }

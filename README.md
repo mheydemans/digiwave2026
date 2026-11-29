@@ -41,7 +41,7 @@ Di **Daftar Hadir**, **Daftar Mitra**, dan **Log Regis** ada tombol **Lihat PDF*
 Alur di lokasi acara:
 
 1. Peserta men-scan QR di meja registrasi, lalu terbuka halaman verifikasi.
-2. Peserta memasukkan **NIP**. Spasi atau tanda baca diabaikan otomatis.
+2. Peserta memasukkan **NIP** (pegawai) atau **nomor WhatsApp** (mitra kerja). Sistem mengenali otomatis dari formatnya: 18 digit = NIP, diawali 08 / +62 = WhatsApp. Spasi atau tanda baca diabaikan.
 3. Sistem memeriksa data Google Form terbaru:
 
 | Kondisi | Pesan |
@@ -49,6 +49,8 @@ Alur di lokasi acara:
 | NIP tidak ditemukan | ⚠️ *Anda belum melakukan konfirmasi kehadiran pada tautan berikut: https://forms.gle/dB3de2T3CDBUH4u66* |
 | NIP ditemukan, minimal **satu** isian berstatus **Offline** | ✅ *Anda terdaftar offline - silahkan masuk* |
 | NIP ditemukan, semua isian berstatus **Online** | ❌ *Anda terdaftar online - ditolak masuk* |
+| Nomor WhatsApp ditemukan di Form Konfirmasi Mitra | ✅ *Anda terdaftar sebagai Mitra Kerja - silahkan masuk* |
+| Nomor WhatsApp tidak ditemukan | ⚠️ *Anda belum melakukan konfirmasi kehadiran pada tautan berikut: https://forms.gle/WdbdPwZ7FcfwcNbZA* |
 
 > Jika peserta mengisi formulir lebih dari sekali, cukup satu isian berstatus Offline untuk dinyatakan boleh masuk.
 
@@ -59,6 +61,7 @@ Jika `LOG_API_URL` diisi (URL Web App Google Apps Script dari file `apps-script-
 - Scan ulang tetap dicatat. Peserta melihat info *"Verifikasi ke-2 · pertama disetujui pukul 08.15"*.
 - Halaman **Log Regis** menampilkan riwayat verifikasi (per orang atau semua percobaan), lengkap dengan tanda verifikasi berulang, filter hasil, dan pencarian. Bisa dibuka dari kotak **Log Regis** di Ringkasan.
 - Dashboard menampilkan kotak **Sudah Registrasi** (X dari Y hadir offline), filter status registrasi di Daftar Hadir, dan tanda ✓ jam registrasi.
+- Registrasi mitra dicatat dengan kategori **Mitra**. Di log, nomor WhatsApp disimpan **tersamar** beserta **kode hash** untuk pencocokan, sehingga nomor asli tidak terbaca dari Sheet log. Daftar Mitra menampilkan tanda ✓ registrasi dan filter status registrasi. Log Regis punya filter kategori.
 - **Reset Log** (hanya di menu garis tiga): mengosongkan log setelah password benar. Password dicek oleh Apps Script dan disimpan di *Script Properties* (`RESET_PASSWORD`), tidak ditulis di HTML maupun kode. Isi log lama dipindah ke tab `Arsip …`, dan akses dikunci 10 menit setelah 5 kali password salah.
 - Jika script tidak terjangkau, verifikasi tetap berjalan (di HP), dengan keterangan "hasil belum tercatat".
 
