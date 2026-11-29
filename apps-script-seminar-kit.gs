@@ -15,7 +15,7 @@
  *  POST peserta (butuh kode acara k):
  *       self_check {id} · self_submit {data,ttd} · self_status {id}
  *  POST petugas (butuh PIN):
- *       login · check {id} · submit {data,ttd} · serah {id} · queue
+ *       login · check {id} · submit {data,ttd} · serah {id} · queue · pdf (semua data + No. HP + TTD)
  *
  * Script Properties (Project Settings → Script Properties):
  *  PIN_PETUGAS   : PIN petugas (WAJIB)
@@ -91,6 +91,7 @@ function doPost(e) {
       else if (a === 'submit') out = save_(b, 'Petugas');
       else if (a === 'serah') out = serah_(b);
       else if (a === 'queue') out = queue_();
+      else if (a === 'pdf') out = pdf_();
       else out = { ok: false, error: 'Aksi tidak dikenal' };
     }
   } catch (err) { out = { ok: false, error: String(err) }; }
@@ -298,8 +299,41 @@ function save_(b, sumber) {
     sh.getRange(row, C.ttd).setValue(SpreadsheetApp.newCellImage().setSourceUrl(ttd).setAltTextTitle('TTD ' + nama).build());
     sh.setRowHeight(row, 70);
   } catch (err) { sh.getRange(row, C.ttd).setValue('(lihat File TTD)'); }
+  try { if (ttd.length < 95000) CacheService.getScriptCache().put('ttd_' + id, ttd, 21600); } catch (e) {}   // percepat unduh PDF
   clearStats_();
   return { ok: true, id: id, nama: nama, antrean: antre, status: mandiri ? MENUNGGU : DISERAHKAN, no: no, waktu: fmt_(now, 'HH:mm') };
+}
+
+/** Data untuk PDF Daftar Penerima (petugas): semua baris, urut no. antrean, termasuk No. HP & TTD (base64). */
+function pdf_() {
+  const sh = sheetPenerima_(), n = sh.getLastRow() - 1, out = [];
+  if (n > 0) {
+    sh.getRange(2, 1, n, HEAD.length).getValues().forEach(function (v) {
+      const id = String(v[C.id - 1] || '').trim(); if (!id) return;
+      const st = statusOf_(v[C.status - 1]);
+      const serah = v[C.serah - 1] instanceof Date ? v[C.serah - 1] : (st === DISERAHKAN && v[0] instanceof Date ? v[0] : null);
+      out.push({ antrean: Number(v[C.antre - 1]) || 0, id: id, nama: String(v[C.nama - 1]), unit: String(v[C.unit - 1]),
+                 jab: String(v[C.jab - 1] || ''), hp: String(v[C.hp - 1] || ''), petugas: String(v[C.petugas - 1] || ''),
+                 status: st, serah: serah ? serah.getTime() : null, file: String(v[C.file - 1] || '') });
+    });
+    const cache = CacheService.getScriptCache();
+    const got = cache.getAll(out.map(function (x) { return 'ttd_' + x.id; }));
+    out.forEach(function (x) {
+      let d = got['ttd_' + x.id];
+      if (!d) {
+        const m = /\/d\/([\w-]{20,})/.exec(x.file) || /[?&]id=([\w-]{20,})/.exec(x.file);
+        if (m) {
+          try {
+            d = 'data:image/png;base64,' + Utilities.base64Encode(DriveApp.getFileById(m[1]).getBlob().getBytes());
+            if (d.length < 95000) cache.put('ttd_' + x.id, d, 21600);
+          } catch (e) { d = ''; }
+        }
+      }
+      x.ttd = d || ''; delete x.file;
+    });
+  }
+  out.sort(function (a, b) { return (a.antrean || 1e9) - (b.antrean || 1e9); });
+  return { ok: true, list: out };
 }
 
 function clearStats_() { CacheService.getScriptCache().remove('stats'); }
@@ -331,6 +365,6 @@ function stats_() {
     terbaru: list.slice(0, 12).map(function (x) { return { t: x.t, nama: x.nama, unit: x.unit, id: x.id }; }),
     updated: Date.now()
   };
-  cache.put('stats', JSON.stringify(out), 15);
+  try { cache.put('stats', JSON.stringify(out), 15); } catch (e) {}   // batas cache 100 KB; jika lebih, lewati cache
   return out;
 }
