@@ -113,4 +113,4 @@ var FORM_URL = 'https://forms.gle/dB3de2T3CDBUH4u66';           // tautan Google
 
 ---
 
-© 2026 Direktorat Jenderal Infrastruktur Digital
+© 2026 | Michael Heydemans | Tim DITI Direktorat Jenderal Infrastruktur Digital
