@@ -103,6 +103,14 @@ nav.tabs button.t-mitra.on{color:#d32f2f;background:#fff}
 .ulist li b{font-variant-numeric:tabular-nums}
 .stack{display:flex;flex-direction:column;gap:12px;min-width:0}
 .bar .tr i.m{background:#e0457b}
+.bar.clk{cursor:pointer;border-radius:8px;padding:3px 6px;margin:-3px -6px;transition:background .15s}
+.bar.clk:hover{background:#f2f6fd} .bar.clk:active{background:#e6eefc}
+#barMitra .bar.clk:hover{background:#fdf0f4} #barMitra .bar.clk:active{background:#fbe1ea}
+.bar.clk:hover .nm{color:var(--brand2)} #barMitra .bar.clk:hover .nm{color:#c2185b}
+.days .d.clk{cursor:pointer;border-radius:8px;transition:background .15s}
+.days .d.clk:hover{background:#f2f6fd} .days.m .d.clk:hover{background:#fdf0f4}
+.days .d.clk:active i{filter:brightness(.92)}
+.bar.clk:focus-visible,.days .d.clk:focus-visible{outline:3px solid #9cc0ff;outline-offset:1px}
 .seeall{margin-top:14px;width:100%;border:1px dashed #c7d2e6;background:#f8faff;color:var(--brand2);font-weight:700;border-radius:10px;padding:9px;cursor:pointer}
 .seeall:hover{background:#eef3fd}
 .pager{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
@@ -316,6 +324,7 @@ body.vmode #vpage{display:flex}
         <input id="q" type="search" placeholder="Cari nama, jabatan, atau NIP…">
         <select id="fSatker"><option value="">Semua satuan kerja</option></select>
         <select id="fHadir"><option value="">Semua kehadiran</option><option>Offline</option><option>Online</option></select>
+        <select id="fTgl"><option value="">Semua tanggal respons</option></select>
         <select id="fView"><option value="unik">Tampilkan: hadir unik</option><option value="semua">Tampilkan: semua respons</option></select>
       </div>
       <div class="tscroll">
@@ -338,6 +347,7 @@ body.vmode #vpage{display:flex}
       <div class="toolbar">
         <input id="qm" type="search" placeholder="Cari nama, jabatan, atau instansi…">
         <select id="fIns"><option value="">Semua instansi / perusahaan</option></select>
+        <select id="fTglM"><option value="">Semua tanggal respons</option></select>
       </div>
       <div class="tscroll">
         <table>
@@ -2833,6 +2843,14 @@ function paginate(list,key,pagerId){
     '<button type="button" data-pg="'+(cur+1)+'"'+(cur===pages?' disabled':'')+' aria-label="Berikutnya">›</button></div>';
   return {items:list.slice(start,end),start:start};
 }
+function dkey(ts){return ts? ts.getFullYear()+'-'+String(ts.getMonth()+1).padStart(2,'0')+'-'+String(ts.getDate()).padStart(2,'0') : ''}
+function dlabel(k){return new Date(k+'T00:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})}
+function fillDateSelect(sel,list){
+  var cur=sel.value, c={}; list.forEach(function(r){var k=dkey(r.ts); if(k) c[k]=(c[k]||0)+1});
+  var ks=Object.keys(c).sort();
+  sel.innerHTML='<option value="">Semua tanggal respons</option>'+ks.map(function(k){return '<option value="'+k+'"'+(k===cur?' selected':'')+'>'+dlabel(k)+' ('+c[k]+')</option>'}).join('');
+  if(cur && !c[cur]) sel.value='';
+}
 // Grafik per hari: hadir & mitra memakai sumbu tanggal yang sama agar sejajar
 function dayCount(list){var o={}; list.forEach(function(r){if(!r.ts)return; var k=r.ts.getFullYear()+'-'+String(r.ts.getMonth()+1).padStart(2,'0')+'-'+String(r.ts.getDate()).padStart(2,'0'); o[k]=(o[k]||0)+1}); return o}
 function renderDays(){
@@ -2842,7 +2860,7 @@ function renderDays(){
   function draw(cnt,el){
     var mx=Math.max.apply(null,dk.map(function(k){return cnt[k]||0}).concat([1]));
     el.innerHTML=dk.map(function(k){var n=cnt[k]||0, d=new Date(k+'T00:00:00');
-      return '<div class="d'+(n?'':' z')+'">'+(n?'<b>'+n+'</b><i style="height:'+(n/mx*80)+'%"></i>':'')+d.toLocaleDateString('id-ID',{day:'numeric',month:'short'})+'</div>'}).join('');
+      return '<div class="d'+(n?' clk':' z')+'"'+(n?' data-day="'+k+'" role="button" tabindex="0" title="Lihat '+n+' respons tanggal '+dlabel(k)+'"':'')+'>'+(n?'<b>'+n+'</b><i style="height:'+(n/mx*80)+'%"></i>':'')+d.toLocaleDateString('id-ID',{day:'numeric',month:'short'})+'</div>'}).join('');
   }
   draw(a,$('days'));
   if(Object.keys(b).length) draw(b,$('daysM'));
@@ -2859,19 +2877,23 @@ function renderBarMitra(){
   $('barMoreM').classList.toggle('hidden',keys.length<=TOPN);
   $('barMoreM').textContent=showAll?'Tampilkan Top '+TOPN+' ▴':'Lihat semua ('+keys.length+' instansi) ▾';
   $('barMitra').innerHTML=(showAll?keys:keys.slice(0,TOPN)).map(function(x){
-    return '<div class="bar" title="'+esc(x.vars.join(' / '))+': '+x.n+' orang"><div class="nm">'+esc(x.label)+'</div><div class="tr"><i class="m" style="width:'+(x.n/max*100)+'%"></i></div><div class="ct">'+x.n+'</div></div>';
+    return '<div class="bar clk" data-ins="'+esc(x.k)+'" role="button" tabindex="0" title="'+esc(x.vars.join(' / '))+': '+x.n+' orang — klik untuk lihat daftar"><div class="nm">'+esc(x.label)+'</div><div class="tr"><i class="m" style="width:'+(x.n/max*100)+'%"></i></div><div class="ct">'+x.n+'</div></div>';
   }).join('') || '<p class="muted">'+(state.mitraErr?'Data mitra tidak dapat dimuat.':'Belum ada data mitra.')+'</p>';
 }
+function insKey(m){return m.insRaw? (normIns(m.insRaw)||m.insRaw) : '__kosong'}
 function renderMitra(){
   var M=state.mitra||[];
   $('kMitra').textContent=state.mitraErr&&!M.length?'!':M.length;
-  var fi=$('fIns'), cur=fi.value, ins={};
-  M.forEach(function(m){ins[m.ins]=1});
-  var insList=Object.keys(ins).sort(function(a,b){return a.localeCompare(b)});
-  fi.innerHTML='<option value="">Semua instansi / perusahaan</option>'+insList.map(function(s){return '<option'+(s===cur?' selected':'')+'>'+esc(s)+'</option>'}).join('');
-  var q=$('qm').value.toLowerCase().trim(), f=fi.value;
+  var fi=$('fIns'), cur=fi.value, grp={};
+  M.forEach(function(m){var k=insKey(m); if(!grp[k]) grp[k]={}; grp[k][m.ins]=(grp[k][m.ins]||0)+1});
+  var insList=Object.keys(grp).map(function(k){var nm=Object.keys(grp[k]).sort(function(a,b){return grp[k][b]-grp[k][a]||b.length-a.length})[0]; return {k:k,label:nm}}).sort(function(a,b){return a.label.localeCompare(b.label)});
+  fi.innerHTML='<option value="">Semua instansi / perusahaan</option>'+insList.map(function(x){return '<option value="'+esc(x.k)+'"'+(x.k===cur?' selected':'')+'>'+esc(x.label)+'</option>'}).join('');
+  if(cur && !grp[cur]) fi.value='';
+  fillDateSelect($('fTglM'),M);
+  var q=$('qm').value.toLowerCase().trim(), f=fi.value, ft=$('fTglM').value;
   var list=M.filter(function(m){
-    if(f&&m.ins!==f) return false;
+    if(f&&insKey(m)!==f) return false;
+    if(ft&&dkey(m.ts)!==ft) return false;
     if(q && (m.nama+' '+m.jab+' '+m.ins).toLowerCase().indexOf(q)<0) return false;
     return true;
   }).slice().sort(function(a,b){return a.ins.localeCompare(b.ins)||a.nama.localeCompare(b.nama)});
@@ -2933,7 +2955,7 @@ function renderAll(){
   $('barMore').classList.toggle('hidden',sats.length<=TOPN);
   $('barMore').textContent=showAll?'Tampilkan Top '+TOPN+' ▴':'Lihat semua ('+sats.length+' satker) ▾';
   $('barSatker').innerHTML=(showAll?sats:sats.slice(0,TOPN)).map(function(s){var b=bySat[s];
-    return '<div class="bar" title="'+esc(s)+': '+b.o+' offline, '+b.l+' online"><div class="nm">'+esc(shortSat(s))+'</div><div class="tr"><i class="o" style="width:'+(b.o/max*100)+'%"></i><i class="n" style="width:'+(b.l/max*100)+'%"></i></div><div class="ct">'+b.n+'</div></div>';
+    return '<div class="bar clk" data-sat="'+esc(s)+'" role="button" tabindex="0" title="'+esc(s)+': '+b.o+' offline, '+b.l+' online — klik untuk lihat daftar"><div class="nm">'+esc(shortSat(s))+'</div><div class="tr"><i class="o" style="width:'+(b.o/max*100)+'%"></i><i class="n" style="width:'+(b.l/max*100)+'%"></i></div><div class="ct">'+b.n+'</div></div>';
   }).join('') || '<p class="muted">Belum ada data.</p>';
 
   // donut
@@ -2955,6 +2977,7 @@ function renderAll(){
   // filter satker
   var fs=$('fSatker'), cur=fs.value;
   fs.innerHTML='<option value="">Semua satuan kerja</option>'+sats.map(function(s){return '<option'+(s===cur?' selected':'')+'>'+esc(s)+'</option>'}).join('');
+  fillDateSelect($('fTgl'),state.rows);
   renderTable(); renderIssues(); renderMitra(); renderBarMitra();
   $('lastTxt').textContent=state.loadedAt.toLocaleTimeString('id-ID');
 }
@@ -2976,9 +2999,10 @@ function renderUnits(cardId,list,satN,lbl){
 function shortSat(s){return s.replace(/Balmon SFR dan Infrastruktur Digital/i,'Balmon').replace(/Loka Monitor SFR dan Infrastruktur Digital/i,'Loka Monitor').replace(/Balai Besar Pengujian Perangkat Telekomunikasi dan Digital/i,'BBPPTD').replace(/Sekretariat Direktorat Jenderal Infrastruktur Digital/i,'Setditjen Infradigi').replace(/Direktorat Strategi dan Kebijakan Infrastruktur Digital/i,'Dit. Strategi & Kebijakan Infradigi').replace(/Direktorat Penataan Spektrum Frekuensi Radio, Orbit Satelit, dan Standardisasi Infrastruktur Digital/i,'Dit. Penataan SFR, Orbit Satelit & Standardisasi').replace(/^Direktorat (Akselerasi|Layanan|Pengendalian) Infrastruktur Digital$/i,'Dit. $1 Infradigi')}
 
 function renderTable(){
-  var q=$('q').value.toLowerCase().trim(), fs=$('fSatker').value, fh=$('fHadir').value, all=$('fView').value==='semua';
+  var q=$('q').value.toLowerCase().trim(), fs=$('fSatker').value, fh=$('fHadir').value, ft=$('fTgl').value, all=$('fView').value==='semua';
   var list=(all?state.rows:state.people).filter(function(x){
     if(fs&&x.satker!==fs)return false; if(fh&&x.hadir!==fh)return false;
+    if(ft){ if(all){ if(dkey(x.ts)!==ft) return false } else if(!x.rows.some(function(r){return dkey(r.ts)===ft})) return false }
     if(q){var qn=q.replace(/\s/g,''); if((x.nama+' '+x.jab+' '+x.satker).toLowerCase().indexOf(q)<0 && !(qn.length>=4&&/^\d+$/.test(qn)&&x.nip.indexOf(qn)>=0)) return false}
     return true;
   }).slice().sort(function(a,b){return a.satker.localeCompare(b.satker)||a.nama.localeCompare(b.nama)});
@@ -3076,8 +3100,8 @@ function showTab(t){
   if(t==='verifikasi') drawQR();
 }
 $('tabs').addEventListener('click',function(e){var b=e.target.closest('button');if(b)showTab(b.dataset.t)});
-['q','fSatker','fHadir','fView'].forEach(function(id){$(id).addEventListener('input',function(){state.pg.p=1;renderTable()})});
-['qm','fIns'].forEach(function(id){$(id).addEventListener('input',function(){state.pg.m=1;renderMitra()})});
+['q','fSatker','fHadir','fTgl','fView'].forEach(function(id){$(id).addEventListener('input',function(){state.pg.p=1;renderTable()})});
+['qm','fIns','fTglM'].forEach(function(id){$(id).addEventListener('input',function(){state.pg.m=1;renderMitra()})});
 ['pgP','pgM'].forEach(function(id){$(id).addEventListener('click',function(e){
   var b=e.target.closest('button[data-pg]'); if(!b||b.disabled) return;
   var key=this.dataset.key; state.pg[key]=+b.dataset.pg; (key==='p'?renderTable:renderMitra)();
@@ -3097,11 +3121,31 @@ $('scrim').addEventListener('click',function(){setMenu(false)});
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&$('drawer').classList.contains('open'))setMenu(false)});
 $('dnav').addEventListener('click',function(e){var b=e.target.closest('button[data-t]');if(!b)return;showTab(b.dataset.t);setMenu(false);window.scrollTo({top:0,behavior:'smooth'})});
 $('btnQrTop').addEventListener('click',function(){showTab('verifikasi'); var s=document.querySelector('section[data-p=verifikasi]'); if(s) s.scrollIntoView({behavior:'smooth',block:'start'})});
+// ---------- GRAFIK BISA DIKLIK ----------
+function openHadir(o){
+  $('q').value=''; $('fHadir').value=''; $('fSatker').value=o.sat||''; $('fTgl').value=o.day||'';
+  $('fView').value=o.day?'semua':'unik'; // per tanggal = per respons, agar jumlahnya sama dengan grafik
+  state.pg.p=1; renderTable(); showTab('peserta'); window.scrollTo({top:0,behavior:'smooth'});
+}
+function openMitra(o){
+  $('qm').value=''; $('fIns').value=o.ins||''; $('fTglM').value=o.day||'';
+  state.pg.m=1; renderMitra(); showTab('mitra'); window.scrollTo({top:0,behavior:'smooth'});
+}
+function bindClick(id,sel,fn){
+  var el=$(id);
+  el.addEventListener('click',function(e){var b=e.target.closest(sel); if(b&&el.contains(b)) fn(b)});
+  el.addEventListener('keydown',function(e){if(e.key!=='Enter'&&e.key!==' ')return; var b=e.target.closest(sel); if(b){e.preventDefault();fn(b)}});
+}
+bindClick('barSatker','.bar.clk',function(b){openHadir({sat:b.dataset.sat})});
+bindClick('barMitra','.bar.clk',function(b){openMitra({ins:b.dataset.ins})});
+bindClick('days','.d.clk',function(b){openHadir({day:b.dataset.day})});
+bindClick('daysM','.d.clk',function(b){openMitra({day:b.dataset.day})});
+
 // ---------- KOTAK KPI BISA DIKLIK ----------
 function scrollToEl(el){ if(el) setTimeout(function(){el.scrollIntoView({behavior:'smooth',block:'start'})},50); }
 function kpiGo(go){
   if(go==='all'||go==='off'||go==='on'){
-    $('q').value=''; $('fSatker').value=''; $('fView').value='unik';
+    $('q').value=''; $('fSatker').value=''; $('fTgl').value=''; $('fView').value='unik';
     $('fHadir').value= go==='off'?'Offline':(go==='on'?'Online':'');
     state.pg.p=1; renderTable(); showTab('peserta'); window.scrollTo({top:0,behavior:'smooth'});
   } else if(go==='satker'){
@@ -3109,7 +3153,7 @@ function kpiGo(go){
   } else if(go==='dup'){
     showTab('kualitas'); scrollToEl(document.querySelector('.qsec.qs-p'));
   } else if(go==='mitra'){
-    $('qm').value=''; $('fIns').value=''; state.pg.m=1; renderMitra(); showTab('mitra'); window.scrollTo({top:0,behavior:'smooth'});
+    $('qm').value=''; $('fIns').value=''; $('fTglM').value=''; state.pg.m=1; renderMitra(); showTab('mitra'); window.scrollTo({top:0,behavior:'smooth'});
   }
 }
 [].forEach.call(document.querySelectorAll('.kpi[data-go]'),function(k){
