@@ -97,6 +97,12 @@ main.wrap{margin-top:-44px}
 #qrFull.hidden{display:none}
 #qrFullCv{image-rendering:pixelated;display:block}
 #qrFullClose{position:fixed;top:max(10px,env(safe-area-inset-top));right:12px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(11,31,68,.08);color:#0b1f44;font-size:18px;cursor:pointer}
+.livewrap{display:flex;flex-direction:column;align-items:center;gap:4px}
+.regst{background:#fff;color:#5b6678;border-radius:999px;padding:2px 10px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.regst b.on{color:#0f8a4b} .regst b.off{color:#c62828}
+.btn.ok{background:var(--ok)} .btn.ok:hover{background:#0b6e3b}
+.result.closed{background:#fdecec} .result.closed .ic{background:#c62828} .result.closed .msg{color:#c62828}
+.vcard.locked input,.vcard.locked #vbtn{opacity:.5;pointer-events:none}
 .tag.rep{background:var(--warn-bg);color:var(--warn);margin-left:4px}
 .tag.cek{background:var(--ok-bg);color:var(--ok);margin-left:4px}
 .logst{font-size:13px;margin:10px 0 4px;padding:8px 12px;border-radius:10px}
@@ -272,7 +278,10 @@ body.vmode #vpage{display:flex}
         </div>
       </div>
       <div class="status">
-        <span class="pill"><span class="dot" id="liveDot"></span><span id="liveTxt">Memuat data…</span></span>
+        <div class="livewrap">
+          <span class="pill"><span class="dot" id="liveDot"></span><span id="liveTxt">Memuat data…</span></span>
+          <span class="regst hidden" id="regSt">Registrasi <b>–</b></span>
+        </div>
         <button class="btn ghost" id="btnRefresh" title="Muat ulang data">↻ Perbarui</button>
         <button class="btn qrbtn" id="btnQrTop" title="Tampilkan QR verifikasi layar penuh"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M3 3h8v8H3V3zm2 2v4h4V5H5zm8-2h8v8h-8V3zm2 2v4h4V5h-4zM3 13h8v8H3v-8zm2 2v4h4v-4H5zm11-2h2v2h-2v-2zm-3 0h2v3h-2v-3zm5 3h3v2h-3v-2zm-5 2h3v3h-3v-3zm5 2h3v1h-3v-1zm1-7h2v3h-2v-3z"/></svg> QR Verifikasi</button>
       </div>
@@ -301,6 +310,7 @@ body.vmode #vpage{display:flex}
     <button data-t="verifikasi" class=""><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M3 3h8v8H3V3zm2 2v4h4V5H5zm8-2h8v8h-8V3zm2 2v4h4V5h-4zM3 13h8v8H3v-8zm2 2v4h4v-4H5zm11-2h2v2h-2v-2zm-3 0h2v3h-2v-3zm5 3h3v2h-3v-2zm-5 2h3v3h-3v-3zm5 2h3v1h-3v-1zm1-7h2v3h-2v-3z"/></svg>QR Verifikasi</button>
     <button data-t="log" class="d-log hidden"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></svg>Log Regis</button>
     <button data-t="kualitas" class=""><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm-1.06 13.54L7.4 12l1.41-1.41 2.12 2.12 4.24-4.24 1.41 1.41-5.64 5.66z"/></svg>Kualitas Data</button>
+    <button data-t="regctl" class="d-reg hidden"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 17a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm6-9h-1V6A5 5 0 0 0 7 6h2a3 3 0 0 1 6 0v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm0 12H6V10h12v10z"/></svg><span id="dRegLbl">Buka / Tutup Registrasi</span></button>
     <button data-t="reset" class="d-reset hidden"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/></svg>Reset Log</button>
   </nav>
   <div class="d-foot" id="dfoot"></div>
@@ -469,6 +479,21 @@ body.vmode #vpage{display:flex}
       </div>
       <div class="pager" id="pgL" data-key="l"></div>
       <p class="note">Sumber: Google Sheet "Log Verifikasi Digiwave 2026" (hasil scan QR), diperbarui otomatis setiap 60 detik. Pada tampilan "per orang", verifikasi berulang dengan NIP yang sama digabung dan diberi tanda jumlahnya.</p>
+    </div>
+  </section>
+
+  <!-- BUKA / TUTUP REGISTRASI (hanya dari menu garis tiga) -->
+  <section data-p="regctl" class="hidden">
+    <div class="card rcard">
+      <h2 id="gTitle">Buka / Tutup Registrasi</h2>
+      <div class="rinfo" id="gInfo">Status registrasi: <b>–</b></div>
+      <p class="muted" style="margin-top:0">Saat registrasi <b>Tutup</b>, peserta yang scan QR akan melihat pesan "Registrasi belum dibuka" dan hasilnya tidak dicatat.</p>
+      <form id="gAuth" autocomplete="off">
+        <div class="field"><label for="gPwd">Password</label><input id="gPwd" type="password" autocomplete="current-password" required></div>
+        <button class="btn" id="gAuthBtn" type="submit">Masuk</button>
+      </form>
+      <div id="gStep2" class="hidden"><button class="btn" id="gBtn" type="button">Buka</button></div>
+      <div class="rmsg hidden" id="gMsg"></div>
     </div>
   </section>
 
@@ -3259,6 +3284,7 @@ var REFRESH_SEC = 60;
 // Google Sheet log verifikasi (dibaca langsung, akses Viewer). Penulisan tetap lewat LOG_API_URL.
 var LOG_SHEET_ID = '1puDx_c6esQT04rgcn8URENB4PKCy0BLlDZpzco99l00';
 var LOG_SHEET_NAME = 'Log Verifikasi';
+var REG_SHEET_NAME = 'Pengaturan';       // tab status Buka/Tutup registrasi (di Sheet log)
 var LOG_API_URL = 'https://script.google.com/macros/s/AKfycbx23QdQLIl6XbHgncvFndnbRvNfjGxwv_QOrqEHRd1pxqoIDZ6avuQ83w_oImZwMLWL/exec';
 // Daftar unit untuk donut Kantor Pusat & UPT
 var UNIT_PUSAT = ["Sekretariat Direktorat Jenderal Infrastruktur Digital","Direktorat Akselerasi Infrastruktur Digital","Direktorat Layanan Infrastruktur Digital","Direktorat Penataan Spektrum Frekuensi Radio, Orbit Satelit, dan Standardisasi Infrastruktur Digital","Direktorat Pengendalian Infrastruktur Digital","Direktorat Strategi dan Kebijakan Infrastruktur Digital","Balai Besar Pengujian Perangkat Telekomunikasi dan Digital"];
@@ -3365,6 +3391,32 @@ function applyLog(rows){
   var m={}, mm={}; rows.slice().sort(function(a,b){return (a.t||0)-(b.t||0)}).forEach(function(r){ if(r.hasil!=='Disetujui') return;
     if(r.kat==='Mitra'){ if(r.kode && mm[r.kode]===undefined) mm[r.kode]=r.t||0 } else if(r.nip && m[r.nip]===undefined) m[r.nip]=r.t||0 });
   state.checkin=m; state.checkinM=mm; state.ciErr=null;
+}
+state.regOpen=null; state.regAt=null;
+function loadReg(){
+  if(!LOG_SHEET_ID && !LOG_API_URL) return Promise.resolve();
+  var viaApi=function(){ if(!LOG_API_URL) return; return jsonpGet(LOG_API_URL+'?action=status').then(function(d){ if(d&&d.ok&&typeof d.open==='boolean') state.regOpen=d.open }).catch(function(){}) };
+  if(!LOG_SHEET_ID) return viaApi();
+  return fetchData(LOG_SHEET_ID,REG_SHEET_NAME).then(function(a){
+    if(a&&a.length>1&&clean(a[0][0]).toLowerCase()==='registrasi'){ state.regOpen=clean(a[1][0]).toLowerCase()==='buka'; var d=parseTs(clean(a[1][1])); state.regAt=d?d.getTime():null; }
+    else return viaApi();
+  }).catch(viaApi);
+}
+function renderReg(){
+  var known=state.regOpen!==null, open=state.regOpen===true, ctl=!!LOG_API_URL;
+  $('regSt').classList.toggle('hidden',!known);
+  $('regSt').innerHTML='Registrasi <b class="'+(open?'on':'off')+'">'+(open?'Buka':'Tutup')+'</b>';
+  [].forEach.call(document.querySelectorAll('[data-t=regctl]'),function(b){b.classList.toggle('hidden',!ctl)});
+  $('dRegLbl').textContent= !known?'Buka / Tutup Registrasi':(open?'Tutup Registrasi':'Buka Registrasi');
+  $('gTitle').textContent= !known?'Buka / Tutup Registrasi':(open?'Tutup Registrasi':'Buka Registrasi');
+  $('gInfo').innerHTML='Status registrasi saat ini: <b style="color:'+(open?'var(--ok)':'var(--bad)')+'">'+(known?(open?'Buka':'Tutup'):'belum diketahui')+'</b>'+(state.regAt?' <span class="muted">(diubah '+fmtFull(state.regAt)+')</span>':'');
+  var b=$('gBtn'); b.textContent=open?'Tutup':'Buka'; b.className='btn '+(open?'danger':'ok');
+  // halaman verifikasi
+  var lock=state.regOpen===false, vc=document.querySelector('.vcard');
+  if(vc){ vc.classList.toggle('locked',lock);
+    if(lock) showResult({k:'closed',msg:'Registrasi belum dibuka',note:'Silakan scan kembali saat registrasi dibuka oleh panitia.'});
+    else if($('vres').className.indexOf('closed')>=0) $('vres').className='result';
+  }
 }
 function loadCheckin(){
   if(LOG_SHEET_ID) return fetchData(LOG_SHEET_ID,LOG_SHEET_NAME).then(function(a){applyLog(buildLog(a))}).catch(function(e){
@@ -3726,12 +3778,14 @@ function load(){
   $('btnRefresh').disabled=true; $('liveTxt').textContent='Memperbarui…';
   var pm = isV? Promise.resolve() : fetchData(MITRA_SHEET_ID,MITRA_GID).then(buildMitra).catch(function(e){state.mitraErr=e.message});
   var pc = isV? Promise.resolve() : loadCheckin();
+  var pr = loadReg();
   return fetchData(SHEET_ID,GID).then(function(t){
-    build(t); return Promise.all([pm,pc]);
+    build(t); return Promise.all([pm,pc,pr]);
   }).then(function(){
     $('errBox').classList.add('hidden');
     $('liveDot').classList.remove('err'); $('liveTxt').textContent='Live · '+state.loadedAt.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
     if(!isV) renderAll();
+    renderReg();
   }).catch(function(e){
     $('liveDot').classList.add('err'); $('liveTxt').textContent='Gagal memuat';
     $('errBox').innerHTML='Data tidak dapat dimuat ('+esc(e.message)+'). Pastikan Google Sheet dibagikan "Siapa saja yang memiliki link – Viewer" dan perangkat terhubung internet.'+(state.rows.length?' Menampilkan data terakhir.':'');
@@ -3742,7 +3796,8 @@ function load(){
 
 // ---------- TABS ----------
 function showTab(t){
-  if(t==='reset' || state.rHash) resetAuthUI(); // selalu minta password lagi saat masuk halaman Reset
+  if(t==='reset' || state.rHash) resetAuthUI();
+  if(t==='regctl' || state.gHash) resetRegUI(); // selalu minta password lagi saat masuk halaman Reset
   [].forEach.call(document.querySelectorAll('#tabs button, #dnav button'),function(b){b.classList.toggle('on',b.dataset.t===t)});
   [].forEach.call(document.querySelectorAll('section[data-p]'),function(s){s.classList.toggle('hidden',s.dataset.p!==t)});
   if(t==='verifikasi') drawQR();
@@ -3909,6 +3964,30 @@ function makePdf(kind){
   try{ makePdf(b.dataset.pdf) }catch(e){ alert('Gagal membuat PDF: '+e.message) }
 })});
 
+// ---------- BUKA / TUTUP REGISTRASI ----------
+function gMsg(cls,html){var m=$('gMsg'); if(!cls){m.className='rmsg hidden';return} m.className='rmsg '+cls; m.innerHTML=html;}
+function resetRegUI(){state.gHash=null; $('gPwd').value=''; $('gAuth').classList.remove('hidden'); $('gStep2').classList.add('hidden'); gMsg('');}
+$('gAuth').addEventListener('submit',function(e){
+  e.preventDefault(); var b=$('gAuthBtn'); b.disabled=true; b.textContent='Memeriksa…'; gMsg('');
+  sha256Hex($('gPwd').value).then(function(h){
+    return jsonpGet(LOG_API_URL+'?action=auth&h='+h,15000).then(function(d){
+      if(!d||!d.ok) throw new Error((d&&d.error)||'Password salah.');
+      state.gHash=h; $('gPwd').value=''; $('gAuth').classList.add('hidden'); $('gStep2').classList.remove('hidden'); renderReg();
+    });
+  }).catch(function(err){ gMsg('no',esc(err.message==='Tidak dapat terhubung'?'Tidak dapat terhubung ke script. Pastikan versi script terbaru sudah di-deploy.':err.message)); })
+  .finally(function(){b.disabled=false;b.textContent='Masuk'});
+});
+$('gBtn').addEventListener('click',function(){
+  var b=$('gBtn'), toOpen=state.regOpen!==true; b.disabled=true; b.textContent=toOpen?'Membuka…':'Menutup…';
+  jsonpGet(LOG_API_URL+'?action=setreg&open='+(toOpen?1:0)+'&h='+state.gHash,20000).then(function(d){
+    if(!d||!d.ok) throw new Error((d&&d.error)||'Gagal mengubah status.');
+    state.regOpen=!!d.open; state.regAt=Date.now(); renderReg();
+    $('gStep2').classList.add('hidden'); state.gHash=null;
+    gMsg('ok', d.open? '✓ Registrasi <b>dibuka</b>. Peserta sekarang bisa verifikasi lewat QR.' : '✓ Registrasi <b>ditutup</b>. Scan QR akan menampilkan "Registrasi belum dibuka".');
+  }).catch(function(err){ gMsg('no',esc(err.message)); })
+  .finally(function(){b.disabled=false; renderReg()});
+});
+
 // ---------- KOTAK KPI BISA DIKLIK ----------
 function scrollToEl(el){ if(el) setTimeout(function(){el.scrollIntoView({behavior:'smooth',block:'start'})},50); }
 function kpiGo(go){
@@ -4042,13 +4121,14 @@ function verify(nipIn){
 }
 function showResult(r){
   var k=r.k||(r.ok?'ok':'no');
-  $('vres').className='result show '+k; $('vic').textContent={ok:'\u2713',no:'\u2715',warn:'!'}[k]; $('vmsg').textContent=r.msg; $('vwho').innerHTML=r.note;
+  $('vres').className='result show '+k; $('vic').textContent={ok:'\u2713',no:'\u2715',warn:'!',closed:'\u2715'}[k]; $('vmsg').textContent=r.msg; $('vwho').innerHTML=r.note;
 }
 $('vform').addEventListener('submit',function(e){
   e.preventDefault(); var v=$('vnip').value; if(normNip(v).length<5){showResult({ok:false,msg:'NIP tidak valid',note:'Masukkan NIP Anda (angka).'});return}
   $('vbtn').disabled=true; $('vbtn').textContent='Memeriksa…';
   function done(){$('vbtn').disabled=false;$('vbtn').textContent='Verifikasi'}
   function local(extra){
+    if(state.regOpen===false){ renderReg(); return Promise.resolve(); }
     var pre = isWaInput(v) && !(state.mitra&&state.mitra.length) ? fetchData(MITRA_SHEET_ID,MITRA_GID).then(buildMitra).catch(function(){}) : Promise.resolve();
     return pre.then(load).then(function(){var r=verify(v); if(extra) r.note+=extra; showResult(r)}).catch(function(){
       if(state.rows.length){var r=verify(v); if(extra) r.note+=extra; showResult(r)} else showResult({ok:false,msg:'Gagal memeriksa',note:'Koneksi ke data bermasalah. Silakan coba lagi atau hubungi petugas registrasi.'});
@@ -4059,6 +4139,7 @@ $('vform').addEventListener('submit',function(e){
     if(!d||!d.ok) throw new Error((d&&d.error)||'gagal');
     var who='<b>'+esc(d.nama||'')+'</b><br>'+esc(d.satker||'');
     var again=d.ke>1?'<div class="again">Verifikasi ke-'+d.ke+(d.firstOk?' · pertama disetujui pukul '+esc(d.firstOk):'')+'</div>':'';
+    if(d.status==='closed'){ state.regOpen=false; renderReg(); return; }
     var r= d.kategori==='Mitra'? (d.status==='ok'? {k:'ok',msg:'Anda terdaftar sebagai Mitra Kerja - silahkan masuk',note:who+again}
                                    : {k:'warn',msg:'Anda belum melakukan konfirmasi kehadiran pada tautan berikut:',note:formLink(FORM_MITRA_URL)+again})
          : d.status==='ok'? {k:'ok',msg:'Anda terdaftar offline - silahkan masuk',note:who+again}
