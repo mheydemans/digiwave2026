@@ -65,6 +65,27 @@ table.rec th{text-align:left;color:var(--muted);font-weight:600;font-size:12px;b
 table.rec td{padding:8px;border-bottom:1px solid #f0f2f6}
 table.rec td.t{font-variant-numeric:tabular-nums;color:var(--muted);width:60px}
 table.rec tr.new td{animation:flash 2.5s}
+table.rec td.k{color:var(--muted);font-variant-numeric:tabular-nums;width:46px}
+table.rec mark{background:#fff3b0;color:inherit;border-radius:3px;padding:0 1px}
+.dtool{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.dtool .search{margin:0;flex:1 1 260px;padding:10px 12px;font-size:15px}
+.dtool select,#dSize{padding:9px 10px;border:1.5px solid #cfd6e2;border-radius:10px;background:#fff;font-size:14px;max-width:220px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font-size:12.5px;border-radius:99px;padding:4px 10px;background:#eef1f6;color:var(--ink);font-weight:600}
+.chip.ok{background:var(--ok-bg);color:var(--ok)} .chip.wait{background:var(--warn-bg);color:var(--warn)}
+.bdg{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:2px 9px;white-space:nowrap}
+.bdg.ok{background:var(--ok-bg);color:var(--ok)} .bdg.wait{background:var(--warn-bg);color:var(--warn)}
+table.dt td{vertical-align:top} table.dt td .sm{display:block;font-size:12px;color:var(--muted)}
+table.dt td.no{font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums;width:48px}
+table.dt td.nw{white-space:nowrap;font-variant-numeric:tabular-nums}
+.warnbox{background:var(--warn-bg);color:var(--warn);border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.5}
+@media (max-width:760px){table.dt .o{display:none}}
+.pager{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;font-size:13px;color:var(--muted)}
+.pager .pg{display:flex;gap:4px;flex-wrap:wrap}
+.pager button{min-width:34px;height:34px;border:1px solid var(--line);background:#fff;border-radius:8px;cursor:pointer;font-weight:600;color:var(--ink);padding:0 9px}
+.pager button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.pager button:disabled{opacity:.4;cursor:default}
+.pager .gap{padding:0 4px;line-height:34px}
 @keyframes flash{0%{background:#e6f6ee}100%{background:transparent}}
 .status{font-size:12.5px;color:var(--muted);display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block}
@@ -156,7 +177,7 @@ table.rec tr.new td{animation:flash 2.5s}
 .ovc .bar{height:4px;background:#eef1f6;border-radius:9px;overflow:hidden;margin-top:14px}
 .ovc .bar i{display:block;height:100%;background:var(--ok);width:100%}
 @media (max-width:1000px){.kpis{grid-template-columns:1fr 1fr}.kpi.hero{grid-column:1/-1}.grid2{grid-template-columns:1fr}}
-@media (max-width:560px){.row2{grid-template-columns:1fr}.kpi.hero .val{font-size:46px}.kpi .val{font-size:28px}.wrap{padding:14px 12px 30px}.brandrow h1{font-size:17px}.who{margin-left:0;width:100%}table.rec th:nth-child(4),table.rec td:nth-child(4){display:none}.q{grid-template-columns:52px 1fr}.q .btn{grid-column:1/-1}}
+@media (max-width:560px){.row2{grid-template-columns:1fr}.kpi.hero .val{font-size:46px}.kpi .val{font-size:28px}.wrap{padding:14px 12px 30px}.brandrow h1{font-size:17px}.who{margin-left:0;width:100%}table.rec:not(.dt) th:nth-child(4),table.rec:not(.dt) td:nth-child(4){display:none}.q{grid-template-columns:52px 1fr}.q .btn{grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -174,6 +195,7 @@ table.rec tr.new td{animation:flash 2.5s}
     </div>
     <nav class="tabs" id="tabs">
       <a href="#dashboard" data-v="dash">Dashboard</a>
+      <a href="#daftar" data-v="daftar">Daftar Penerima</a>
       <a href="#kit" data-v="kit">Meja Seminar Kit</a>
     </nav>
   </div>
@@ -210,11 +232,41 @@ table.rec tr.new td{animation:flash 2.5s}
       </div>
     </div>
     <div class="card">
-      <h2>Penerima Terbaru</h2>
-      <p class="note">NIP/NIK/ID disamarkan</p>
+      <div class="mini" style="margin-bottom:6px"><div><h2>Penerima Terbaru</h2><p class="note" style="margin:0">NIP/NIK/ID disamarkan</p></div><a class="linkbtn" href="#daftar" style="text-decoration:none">Lihat semua di Daftar Penerima →</a></div>
       <div style="overflow-x:auto"><table class="rec"><thead><tr><th>Jam</th><th>Nama</th><th>Unit Kerja / Instansi</th><th>NIP/NIK/ID</th></tr></thead><tbody id="tRec"></tbody></table></div>
     </div>
     <div class="status"><span class="dot" id="sDot"></span><span id="sTxt">Memuat…</span><span>· Pembaruan otomatis tiap 30 detik</span><button class="btn sec" id="btnRef" type="button">↻ Perbarui</button></div>
+  </section>
+
+  <!-- ================= DAFTAR PENERIMA ================= -->
+  <section id="vDaftar" class="hidden">
+    <div class="card">
+      <div class="mini">
+        <div><h2>Daftar Penerima Seminar Kit</h2><p class="note" style="margin:0" id="dSrc">Sumber: Google Sheet</p></div>
+        <div class="chips" id="dChips"></div>
+      </div>
+      <div class="dtool">
+        <input class="search" id="dSearch" type="search" placeholder="Cari nama, unit, NIP/NIK/ID, atau no. antrean…" autocomplete="off">
+        <select id="dStatus" aria-label="Status"><option value="">Semua status</option><option value="Diserahkan">Diserahkan</option><option value="Menunggu">Menunggu</option></select>
+        <select id="dUnit" aria-label="Unit kerja"><option value="">Semua unit</option></select>
+        <select id="dSumber" aria-label="Sumber"><option value="">Semua sumber</option><option value="Mandiri">Mandiri (HP peserta)</option><option value="Petugas">Input petugas</option></select>
+        <select id="dTgl" aria-label="Tanggal"><option value="">Semua tanggal</option></select>
+        <select id="dSort" aria-label="Urutan"><option value="baru">Terbaru</option><option value="lama">Terlama</option><option value="nama">Nama A–Z</option><option value="antre">No. antrean</option></select>
+      </div>
+      <div style="overflow-x:auto"><table class="rec dt"><thead><tr><th>No.</th><th>Nama</th><th>Unit Kerja / Instansi</th><th class="o">NIP/NIK/ID</th><th>Status</th><th class="o">Daftar</th><th>Diserahkan</th><th class="o">Petugas</th><th class="o">Sumber</th></tr></thead><tbody id="dBody"><tr><td colspan="9" class="empty">Memuat…</td></tr></tbody></table></div>
+      <div class="pager">
+        <span id="dInfo"></span>
+        <div class="pg" id="dPg"></div>
+      </div>
+      <div class="status" style="justify-content:space-between">
+        <span><span class="dot" id="dDot"></span> <span id="dTxt"></span> · otomatis tiap 60 detik</span>
+        <span style="display:flex;gap:8px;align-items:center">
+          <select id="dSize" aria-label="Baris per halaman"><option value="25">25 / halaman</option><option value="50">50 / halaman</option><option value="100">100 / halaman</option><option value="10">10 / halaman</option></select>
+          <button class="btn sec" id="dCsv" type="button">⤓ Unduh CSV</button>
+          <button class="btn sec" id="dRef" type="button">↻ Perbarui</button>
+        </span>
+      </div>
+    </div>
   </section>
 
   <!-- ================= MEJA SEMINAR KIT (PETUGAS) ================= -->
@@ -2657,6 +2709,9 @@ var API_URL = 'https://script.google.com/macros/s/AKfycby1c-2jwvZlCuVbLGSTY_sDdG
 var JUDUL   = 'Seminar Kit · Digiwave 2026';
 var SUBJUDUL = 'Pencatatan penerimaan seminar kit';
 var REFRESH_DETIK = 30;
+/* Sumber menu "Daftar Penerima": link Google Sheet (dibagikan "Siapa saja yang memiliki link" → Viewer) */
+var SHEET_URL = 'https://docs.google.com/spreadsheets/d/10hCET-8hk6ExSwq6ZYMSsWfxtVbt2_pvCEKQI5t4DIU/edit?usp=sharing';
+var SHEET_TAB = 'Penerima';
 /* ===================================================================== */
 
 (function(){
@@ -2702,6 +2757,7 @@ var Demo = (function(){
   function info(r){ return {nama:r.nama,unit:r.unit,status:r.status,antrean:r.antre,daftar:f(r.t),waktu:r.serah?f(r.serah):'',petugas:r.petugas}; }
   function done(){ return rows.filter(function(r){return r.status==='Diserahkan';}).length; }
   return {
+    rows:function(){ return rows.map(function(r){ return {id:r.id,nama:r.nama,unit:r.unit,jab:'',petugas:r.petugas,status:r.status,sumber:r.petugas?'Petugas':'Mandiri',antre:r.antre,daftar:r.t,serah:r.serah}; }); },
     stats:function(){ var pu={},pj={},dl=rows.filter(function(r){return r.status==='Diserahkan';});
       dl.forEach(function(r){pu[r.unit]=(pu[r.unit]||0)+1; var h=pad2(new Date(r.serah).getHours()); pj[h]=(pj[h]||0)+1;});
       var srt=dl.slice().sort(function(a,b){return b.serah-a.serah;});
@@ -2734,9 +2790,10 @@ var params=new URLSearchParams(location.search);
 S.k = (params.get('k')||ls('sk_k')||'').toUpperCase(); if (params.get('k')) ls('sk_k',S.k);
 var wakeLock=null, view='';
 function route(){
-  var h=location.hash; view = h==='#kit'?'kit' : h==='#isi'?'isi' : 'dash';
+  var h=location.hash; view = h==='#kit'?'kit' : h==='#isi'?'isi' : h==='#daftar'?'daftar' : 'dash';
   $('vDash').classList.toggle('hidden', view!=='dash');
   $('vKit').classList.toggle('hidden', view!=='kit');
+  $('vDaftar').classList.toggle('hidden', view!=='daftar');
   $('vIsi').classList.toggle('hidden', view!=='isi');
   $('tabs').classList.toggle('hidden', view==='isi'); $('top').classList.toggle('solo', view==='isi');
   [].forEach.call(document.querySelectorAll('.tabs a'),function(a){ a.classList.toggle('on', a.getAttribute('data-v')===view); });
@@ -2744,6 +2801,7 @@ function route(){
   if (view==='isi'){ $('tSub').textContent='Isi data penerimaan seminar kit'; initSelf(); }
   else $('tSub').textContent=SUBJUDUL;
   if (view==='dash') loadStats();
+  if (view==='daftar') loadDaftar();
   if (view==='kit'){ keepAwake(); if(S.pin) showSub(S.sub); }
 }
 function keepAwake(){ try{ if('wakeLock' in navigator && !wakeLock) navigator.wakeLock.request('screen').then(function(w){wakeLock=w; w.addEventListener('release',function(){wakeLock=null;});}).catch(function(){}); }catch(e){} }
@@ -2808,12 +2866,149 @@ function renderUnit(d){
 }
 $('btnUnitAll').onclick=function(){ S.unitAll=!S.unitAll; if(S.stats) renderUnit(S.stats); };
 function renderRec(d){
-  var top=d.terbaru&&d.terbaru[0]?d.terbaru[0].t:null, prev=S.prevTop;
-  $('tRec').innerHTML=(d.terbaru||[]).length ? d.terbaru.map(function(r){
+  var top=d.terbaru&&d.terbaru[0]?d.terbaru[0].t:null, prev=S.prevTop, list=(d.terbaru||[]).slice(0,8);
+  $('tRec').innerHTML=list.length ? list.map(function(r){
     return '<tr class="'+(prev&&r.t>prev?'new':'')+'"><td class="t">'+hhmm(r.t)+'</td><td>'+esc(r.nama)+'</td><td>'+esc(r.unit)+'</td><td>'+esc(r.id)+'</td></tr>'; }).join('')
     : '<tr><td colspan="4" class="empty">Belum ada penerima</td></tr>';
   S.prevTop=top;
 }
+
+/* ================= DAFTAR PENERIMA (baca Google Sheet) ================= */
+var D={rows:null,q:'',status:'',unit:'',sumber:'',tgl:'',sort:'baru',page:1,size:25,busy:false,at:0};
+function sheetRef(){
+  var u=String(SHEET_URL||'').trim(), m=/\/d\/([a-zA-Z0-9_-]{20,})/.exec(u)||/^([a-zA-Z0-9_-]{20,})$/.exec(u);
+  if (!m) return null; var g=/[#&?]gid=(\d+)/.exec(u); return {id:m[1], gid:g?g[1]:''};
+}
+function parseCSV(text){
+  var rows=[],row=[],f='',q=false,i=0,c; text=text.replace(/^﻿/,'');
+  for(;i<text.length;i++){ c=text[i];
+    if(q){ if(c==='"'){ if(text[i+1]==='"'){f+='"';i++;} else q=false; } else f+=c; }
+    else if(c==='"') q=true; else if(c===','){row.push(f);f='';}
+    else if(c==='\n'||c==='\r'){ if(c==='\r'&&text[i+1]==='\n') i++; row.push(f);rows.push(row);row=[];f=''; } else f+=c; }
+  if(f!==''||row.length){row.push(f);rows.push(row);}
+  return rows.filter(function(r){return r.some(function(x){return String(x).trim()!=='';});});
+}
+function sheetParam(ref){ return SHEET_TAB ? '&sheet='+encodeURIComponent(SHEET_TAB) : (ref.gid?'&gid='+ref.gid:''); }
+function fetchSheetCSV(ref){
+  var url='https://docs.google.com/spreadsheets/d/'+ref.id+'/gviz/tq?tqx=out:csv'+sheetParam(ref)+'&_='+Date.now();
+  return withTimeout(fetch(url,{cache:'no-store'}).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.text(); })
+    .then(function(x){ if(/^\s*</.test(x)) throw new Error('Sheet belum dibagikan sebagai Viewer'); return parseCSV(x); }),20000);
+}
+var jpSeq=0;
+function fetchSheetJSONP(ref){   // cadangan: tetap jalan walau fetch diblokir (mis. dibuka dari file://)
+  return new Promise(function(resolve,reject){
+    var name='__gv'+(++jpSeq)+'_'+Date.now(), sc=document.createElement('script'), done=false;
+    function clean(){ done=true; try{delete window[name];}catch(e){window[name]=undefined;} if(sc.parentNode) sc.parentNode.removeChild(sc); }
+    var tm=setTimeout(function(){ if(!done){ clean(); reject(new Error('Waktu habis menghubungi Google')); } },20000);
+    window[name]=function(d){ clearTimeout(tm); clean();
+      if(!d||d.status!=='ok'||!d.table){ reject(new Error((d&&d.errors&&d.errors[0]&&(d.errors[0].detailed_message||d.errors[0].message))||'Sheet tidak dapat diakses')); return; }
+      var head=d.table.cols.map(function(c){return c.label||c.id;});
+      resolve([head].concat(d.table.rows.map(function(r){ return d.table.cols.map(function(c,i){ var x=r.c[i]; if(!x) return ''; return (x.f!=null && c.type!=='string')?String(x.f):(x.v==null?'':String(x.v)); }); })));
+    };
+    sc.onerror=function(){ clearTimeout(tm); clean(); reject(new Error('Tidak dapat terhubung ke Google')); };
+    sc.src='https://docs.google.com/spreadsheets/d/'+ref.id+'/gviz/tq?tqx=responseHandler:'+name+sheetParam(ref)+'&headers=1&_='+Date.now();
+    document.head.appendChild(sc);
+  });
+}
+function parseTs(s){
+  s=String(s||'').trim(); if(!s) return null;
+  var g=/^Date\((\d+),(\d+),(\d+)(?:,(\d+),(\d+),?(\d+)?)?/.exec(s); if(g) return new Date(+g[1],+g[2],+g[3],+(g[4]||0),+(g[5]||0),+(g[6]||0));
+  var m=/(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?)?/.exec(s);
+  if(m) return new Date(+m[3],+m[2]-1,+m[1],+(m[4]||0),+(m[5]||0),+(m[6]||0));
+  var d=new Date(s); return isNaN(d)?null:d;
+}
+function buildRows(a){
+  if(!a||a.length<1) return [];
+  var h=a[0].map(function(x){return String(x).trim().toLowerCase();});
+  function col(re,fb){ for(var i=0;i<h.length;i++) if(re.test(h[i])) return i; return fb; }
+  var C={daftar:col(/^waktu( daftar)?$/,0), id:col(/nip|nik/,1), nama:col(/^nama/,2), unit:col(/unit|instansi/,3), jab:col(/jabatan/,4),
+         petugas:col(/^petugas/,8), status:col(/^status/,10), serah:col(/diserahkan/,11), sumber:col(/^sumber/,12), antre:col(/antrean/,13)};
+  return a.slice(1).map(function(r){
+    function v(k){ return C[k]>=0 && r[C[k]]!=null ? String(r[C[k]]).trim() : ''; }
+    var st=v('status')==='Menunggu'?'Menunggu':'Diserahkan', dd=parseTs(v('daftar')), sd=parseTs(v('serah'));
+    if (!sd && st==='Diserahkan') sd=dd;
+    return {id:normId(v('id')), nama:v('nama'), unit:v('unit'), jab:v('jab'), petugas:v('petugas'), status:st, sumber:v('sumber')||'Petugas',
+            antre:parseInt(v('antre'),10)||0, daftar:dd?dd.getTime():null, serah:(st==='Diserahkan'&&sd)?sd.getTime():null};
+  }).filter(function(r){ return r.id||r.nama; });
+}
+function loadDaftar(force){
+  if (D.busy) return; if (!force && D.rows && Date.now()-D.at<15000){ drawDaftar(); return; }
+  var ref=sheetRef();
+  if (DEMO && !ref){ D.rows=Demo.rows(); D.at=Date.now(); $('dSrc').textContent='Sumber: data contoh (mode demo)'; dStatus(true,'Diperbarui '+new Date().toLocaleTimeString('id-ID')); fillFilters(); drawDaftar(); return; }
+  if (!ref){ $('dBody').innerHTML='<tr><td colspan="9"><div class="warnbox"><b>Link Google Sheet belum diatur.</b><br>Isi <code>SHEET_URL</code> di bagian KONFIGURASI <code>seminar_kit.html</code> dengan link Google Sheet seminar kit (dibagikan: <i>Siapa saja yang memiliki link → Viewer</i>).</div></td></tr>'; $('dInfo').textContent=''; $('dPg').innerHTML=''; dStatus(false,'Sumber belum diatur'); return; }
+  D.busy=true; if(!D.rows) $('dBody').innerHTML='<tr><td colspan="9" class="empty">Memuat data dari Google Sheet…</td></tr>';
+  $('dSrc').textContent='Sumber: Google Sheet · tab "'+(SHEET_TAB||'pertama')+'"';
+  fetchSheetCSV(ref).catch(function(){ return fetchSheetJSONP(ref); }).then(function(a){
+    D.rows=buildRows(a); D.at=Date.now(); dStatus(true,'Diperbarui '+new Date().toLocaleTimeString('id-ID')); fillFilters(); drawDaftar();
+  }).catch(function(e){
+    dStatus(false,'Gagal memuat: '+e.message);
+    if(!D.rows) $('dBody').innerHTML='<tr><td colspan="9"><div class="warnbox"><b>Data tidak bisa dibaca.</b> '+esc(e.message)+'<br>Pastikan Google Sheet dibagikan <i>Siapa saja yang memiliki link → Viewer</i> dan nama tab adalah <b>'+esc(SHEET_TAB)+'</b>.</div></td></tr>';
+  }).then(function(){ D.busy=false; });
+}
+function dStatus(ok,txt){ $('dDot').className='dot'+(ok?'':' err'); $('dTxt').textContent=txt; }
+function ymd(t){ var d=new Date(t); return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate()); }
+function fillSel(id,vals,label,fmt){
+  var el=$(id), cur=el.value;
+  el.innerHTML='<option value="">'+label+'</option>'+vals.map(function(v){ return '<option value="'+esc(v)+'">'+esc(fmt?fmt(v):v)+'</option>'; }).join('');
+  if (vals.indexOf(cur)>=0) el.value=cur; else { el.value=''; }
+}
+function fillFilters(){
+  var u={}, dt={}; D.rows.forEach(function(r){ if(r.unit) u[r.unit]=1; var t=r.serah||r.daftar; if(t) dt[ymd(t)]=1; });
+  fillSel('dUnit',Object.keys(u).sort(),'Semua unit');
+  fillSel('dTgl',Object.keys(dt).sort().reverse(),'Semua tanggal',function(v){ var p=v.split('-'); return p[2]+'/'+p[1]+'/'+p[0]; });
+  D.unit=$('dUnit').value; D.tgl=$('dTgl').value;
+}
+function dFiltered(){
+  var q=D.q.trim().toLowerCase(), qi=normId(q), qn=q.replace(/^0+/,'');
+  var list=(D.rows||[]).filter(function(r){
+    if (D.status && r.status!==D.status) return false;
+    if (D.unit && r.unit!==D.unit) return false;
+    if (D.sumber && r.sumber!==D.sumber) return false;
+    if (D.tgl){ var t=r.serah||r.daftar; if(!t||ymd(t)!==D.tgl) return false; }
+    if (q && !(r.nama.toLowerCase().indexOf(q)>=0 || r.unit.toLowerCase().indexOf(q)>=0 || (qi.length>=4 && r.id.indexOf(qi)>=0) || (qn && String(r.antre)===qn))) return false;
+    return true;
+  });
+  var key={baru:function(a,b){return (b.serah||b.daftar||0)-(a.serah||a.daftar||0);}, lama:function(a,b){return (a.serah||a.daftar||0)-(b.serah||b.daftar||0);},
+           nama:function(a,b){return a.nama.localeCompare(b.nama,'id');}, antre:function(a,b){return a.antre-b.antre;}}[D.sort];
+  return list.sort(key);
+}
+function fmtDT(t){ if(!t) return '–'; var d=new Date(t); return pad2(d.getDate())+'/'+pad2(d.getMonth()+1)+' '+hhmm(t); }
+function drawDaftar(){
+  if (!D.rows) return;
+  var list=dFiltered(), ok=0, wait=0; list.forEach(function(r){ if(r.status==='Diserahkan') ok++; else wait++; });
+  $('dChips').innerHTML='<span class="chip">'+nf(list.length)+' data</span><span class="chip ok">'+nf(ok)+' diserahkan</span><span class="chip wait">'+nf(wait)+' menunggu</span>';
+  var pages=Math.max(1,Math.ceil(list.length/D.size)); if(D.page>pages) D.page=pages;
+  var a=(D.page-1)*D.size, rows=list.slice(a,a+D.size), q=D.q.trim();
+  $('dBody').innerHTML = rows.length ? rows.map(function(r){
+    return '<tr><td class="no">'+(r.antre?pad3(r.antre):'–')+'</td><td><b>'+hl(r.nama,q)+'</b>'+(r.jab?'<span class="sm">'+esc(r.jab)+'</span>':'')+'</td><td>'+hl(r.unit,q)+'</td><td class="o nw">'+esc(maskId(r.id))+'</td>'+
+      '<td><span class="bdg '+(r.status==='Diserahkan'?'ok':'wait')+'">'+r.status+'</span></td><td class="o nw">'+fmtDT(r.daftar)+'</td><td class="nw">'+fmtDT(r.serah)+'</td><td class="o">'+esc(r.petugas||'–')+'</td><td class="o">'+esc(r.sumber)+'</td></tr>'; }).join('')
+    : '<tr><td colspan="9" class="empty">'+(D.rows.length?'Tidak ada data yang cocok dengan filter/pencarian':'Belum ada data di Google Sheet')+'</td></tr>';
+  $('dInfo').textContent = list.length ? 'Menampilkan '+nf(a+1)+'–'+nf(a+rows.length)+' dari '+nf(list.length)+(list.length<D.rows.length?' (total '+nf(D.rows.length)+')':'') : '';
+  var pg=$('dPg'), h='', P=D.page;
+  if (pages>1){
+    h+='<button type="button" data-p="'+(P-1)+'"'+(P<=1?' disabled':'')+' aria-label="Sebelumnya">‹</button>';
+    var nums=[], seen={}; [1,2,P-1,P,P+1,pages-1,pages].forEach(function(x){ if(x>=1&&x<=pages&&!seen[x]){seen[x]=1;nums.push(x);} }); nums.sort(function(x,y){return x-y;});
+    nums.forEach(function(x,i){ if(i&&x-nums[i-1]>1) h+='<span class="gap">…</span>'; h+='<button type="button" data-p="'+x+'"'+(x===P?' class="on"':'')+'>'+x+'</button>'; });
+    h+='<button type="button" data-p="'+(P+1)+'"'+(P>=pages?' disabled':'')+' aria-label="Berikutnya">›</button>';
+  }
+  pg.innerHTML=h;
+  [].forEach.call(pg.querySelectorAll('button[data-p]'),function(b){ b.onclick=function(){ D.page=+b.getAttribute('data-p'); drawDaftar(); }; });
+}
+function hl(s,q){ s=esc(s); if(!q) return s; var qq=esc(q), i=s.toLowerCase().indexOf(qq.toLowerCase()); return i<0?s:s.slice(0,i)+'<mark>'+s.slice(i,i+qq.length)+'</mark>'+s.slice(i+qq.length); }
+var dT=null;
+$('dSearch').addEventListener('input',function(){ clearTimeout(dT); dT=setTimeout(function(){ D.q=$('dSearch').value; D.page=1; drawDaftar(); },200); });
+[['dStatus','status'],['dUnit','unit'],['dSumber','sumber'],['dTgl','tgl'],['dSort','sort']].forEach(function(x){ $(x[0]).onchange=function(){ D[x[1]]=this.value; D.page=1; drawDaftar(); }; });
+$('dSize').onchange=function(){ D.size=+this.value; D.page=1; drawDaftar(); };
+$('dRef').onclick=function(){ loadDaftar(true); };
+$('dCsv').onclick=function(){
+  var list=dFiltered(); if(!list.length) return;
+  function c(v){ v=String(v==null?'':v); return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }
+  var out=['sep=;','No. Antrean;Nama;Jabatan;Unit Kerja / Instansi;NIP/NIK/ID;Status;Waktu Daftar;Waktu Diserahkan;Petugas;Sumber'];
+  list.forEach(function(r){ out.push([r.antre||'',r.nama,r.jab,r.unit,maskId(r.id),r.status,r.daftar?fmtDT(r.daftar):'',r.serah?fmtDT(r.serah):'',r.petugas,r.sumber].map(c).join(';')); });
+  var blob=new Blob(['﻿'+out.join('\r\n')],{type:'text/csv;charset=utf-8'}), a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download='daftar-penerima-seminar-kit-'+ymd(Date.now())+'.csv'; document.body.appendChild(a); a.click(); a.remove();
+};
+setInterval(function(){ if(!document.hidden && view==='daftar') loadDaftar(true); }, 60000);
 $('btnRef').onclick=loadStats;
 setInterval(function(){ if(!document.hidden && view!=='isi') loadStats(); }, REFRESH_DETIK*1000);
 
