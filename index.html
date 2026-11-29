@@ -69,6 +69,15 @@ main.wrap{margin-top:-44px}
 .kpi[data-go]:active{transform:scale(.97)}
 .kpi[data-go]:focus-visible{outline:3px solid #9cc0ff;outline-offset:2px}
 .kpi.mitra[data-go]::after{color:#e7a3b8}
+.kpi.cek .val{color:var(--ok)}
+.kpi.cek{background:#e9f7ef;border:1px solid #bfe5cf}
+.kpis.k7{grid-template-columns:repeat(7,1fr)}
+@media (max-width:1100px){.kpis.k7{grid-template-columns:repeat(4,1fr)}}
+@media (max-width:640px){.kpis.k7{grid-template-columns:repeat(2,1fr)}.kpis.k7 .kpi.cek{grid-column:1/-1}}
+.tag.cek{background:var(--ok-bg);color:var(--ok);margin-left:4px}
+.logst{font-size:13px;margin:10px 0 4px;padding:8px 12px;border-radius:10px}
+.logst.on{background:var(--ok-bg);color:var(--ok)} .logst.off{background:#eef1f6;color:var(--muted)}
+.result .again{margin-top:8px;font-size:12.5px;color:var(--muted)}
 .kpi .lab{font-size:12.5px;color:var(--muted);font-weight:600}
 .kpi .val{font-size:clamp(24px,5vw,32px);font-weight:750;letter-spacing:-.02em;margin-top:2px;font-variant-numeric:tabular-nums}
 .kpi .sub{font-size:12px;color:var(--muted)}
@@ -269,6 +278,7 @@ body.vmode #vpage{display:flex}
   <!-- RINGKASAN -->
   <section data-p="ringkasan">
     <div class="kpis">
+      <div class="card kpi cek hidden" id="kpiCek" data-go="cek" role="button" tabindex="0" title="Lihat yang sudah check-in"><div class="lab">Sudah Check-in</div><div class="val" id="kCek">–</div><div class="sub" id="kCekSub">&nbsp;</div></div>
       <div class="card kpi" data-go="all" role="button" tabindex="0" title="Lihat Daftar Hadir"><div class="lab">Hadir (unik)</div><div class="val" id="kUnik">–</div><div class="sub" id="kUnikSub">&nbsp;</div></div>
       <div class="card kpi off" data-go="off" role="button" tabindex="0" title="Lihat yang hadir offline"><div class="lab">Hadir Offline</div><div class="val" id="kOff">–</div><div class="sub" id="kOffSub">&nbsp;</div></div>
       <div class="card kpi on" data-go="on" role="button" tabindex="0" title="Lihat yang hadir online"><div class="lab">Hadir Online</div><div class="val" id="kOn">–</div><div class="sub" id="kOnSub">&nbsp;</div></div>
@@ -324,6 +334,7 @@ body.vmode #vpage{display:flex}
         <input id="q" type="search" placeholder="Cari nama, jabatan, atau NIP…">
         <select id="fSatker"><option value="">Semua satuan kerja</option></select>
         <select id="fHadir"><option value="">Semua kehadiran</option><option>Offline</option><option>Online</option></select>
+        <select id="fCek" class="hidden"><option value="">Semua status check-in</option><option value="sudah">Sudah check-in</option><option value="belum">Belum check-in</option></select>
         <select id="fTgl"><option value="">Semua tanggal respons</option></select>
         <select id="fView"><option value="unik">Tampilkan: hadir unik</option><option value="semua">Tampilkan: semua respons</option></select>
       </div>
@@ -376,6 +387,7 @@ body.vmode #vpage{display:flex}
             <li>Jika NIP ditemukan dan minimal satu isian berstatus <b>Offline</b> → <b style="color:var(--ok)">"Anda terdaftar offline - silahkan masuk"</b>.</li>
             <li>Selain itu (semua isian Online) → <b style="color:var(--bad)">"Anda terdaftar online - ditolak masuk"</b>.</li>
           </ol>
+          <div class="logst" id="logStatus"></div>
           <div class="field">
             <label for="qrUrl">Alamat halaman verifikasi (tujuan QR)</label>
             <input id="qrUrl" type="url">
@@ -2734,6 +2746,8 @@ var GID = '285352326';
 var MITRA_SHEET_ID = '1NGtIN89bHyVUo7xG1pTENzwLWsj-NaN_HI9jUziOu5M'; // data Mitra Kerja (info tambahan)
 var MITRA_GID = '';            // kosong = sheet pertama
 var REFRESH_SEC = 60;
+// URL Web App Google Apps Script untuk mencatat hasil verifikasi (kosongkan jika belum dipasang)
+var LOG_API_URL = 'https://script.google.com/macros/s/AKfycbx23QdQLIl6XbHgncvFndnbRvNfjGxwv_QOrqEHRd1pxqoIDZ6avuQ83w_oImZwMLWL/exec';
 // Daftar unit untuk donut Kantor Pusat & UPT
 var UNIT_PUSAT = ["Sekretariat Direktorat Jenderal Infrastruktur Digital","Direktorat Akselerasi Infrastruktur Digital","Direktorat Layanan Infrastruktur Digital","Direktorat Penataan Spektrum Frekuensi Radio, Orbit Satelit, dan Standardisasi Infrastruktur Digital","Direktorat Pengendalian Infrastruktur Digital","Direktorat Strategi dan Kebijakan Infrastruktur Digital","Balai Besar Pengujian Perangkat Telekomunikasi dan Digital"];
 var UNIT_UPT = ["Balmon SFR dan Infrastruktur Digital Kelas I Banda Aceh","Balmon SFR dan Infrastruktur Digital Kelas I Medan","Balmon SFR dan Infrastruktur Digital Kelas I Pekanbaru","Balmon SFR dan Infrastruktur Digital Kelas I Batam","Balmon SFR dan Infrastruktur Digital Kelas I Palembang","Balmon SFR dan Infrastruktur Digital Kelas I Lampung","Balmon SFR dan Infrastruktur Digital Kelas I Tangerang","Balmon SFR dan Infrastruktur Digital Kelas I Jakarta","Balmon SFR dan Infrastruktur Digital Kelas I Bandung","Balmon SFR dan Infrastruktur Digital Kelas I Semarang","Balmon SFR dan Infrastruktur Digital Kelas I Surabaya","Balmon SFR dan Infrastruktur Digital Kelas I Yogyakarta","Balmon SFR dan Infrastruktur Digital Kelas I Samarinda","Balmon SFR dan Infrastruktur Digital Kelas I Pontianak","Balmon SFR dan Infrastruktur Digital Kelas I Denpasar","Balmon SFR dan Infrastruktur Digital Kelas I Mataram","Balmon SFR dan Infrastruktur Digital Kelas I Kupang","Balmon SFR dan Infrastruktur Digital Kelas I Makassar","Balmon SFR dan Infrastruktur Digital Kelas I Manado","Balmon SFR dan Infrastruktur Digital Kelas II Padang","Balmon SFR dan Infrastruktur Digital Kelas II Jambi","Balmon SFR dan Infrastruktur Digital Kelas II Pangkalpinang","Balmon SFR dan Infrastruktur Digital Kelas II Bengkulu","Balmon SFR dan Infrastruktur Digital Kelas II Palangkaraya","Balmon SFR dan Infrastruktur Digital Kelas II Banjarmasin","Balmon SFR dan Infrastruktur Digital Kelas II Palu","Balmon SFR dan Infrastruktur Digital Kelas II Gorontalo","Balmon SFR dan Infrastruktur Digital Kelas II Merauke","Balmon SFR dan Infrastruktur Digital Kelas II Jayapura","Balmon SFR dan Infrastruktur Digital Kelas II Kendari","Balmon SFR dan Infrastruktur Digital Kelas II Ternate","Loka Monitor SFR dan Infrastruktur Digital Tanjung Selor","Loka Monitor SFR dan Infrastruktur Digital Mamuju","Loka Monitor SFR dan Infrastruktur Digital Ambon","Loka Monitor SFR dan Infrastruktur Digital Manokwari"];
@@ -2810,6 +2824,26 @@ function fetchJSONP(id,gid){
     document.head.appendChild(s);
   });
 }
+function jsonpGet(url,timeoutMs){
+  return new Promise(function(resolve,reject){
+    var name='__jp'+(++jsonpSeq)+'_'+Date.now(), s=document.createElement('script'), done=false;
+    function cleanup(){done=true;try{delete window[name]}catch(e){window[name]=undefined} if(s.parentNode)s.parentNode.removeChild(s)}
+    var timer=setTimeout(function(){if(!done){cleanup();reject(new Error('Waktu habis'))}},timeoutMs||15000);
+    window[name]=function(d){clearTimeout(timer);cleanup();resolve(d)};
+    s.onerror=function(){clearTimeout(timer);cleanup();reject(new Error('Tidak dapat terhubung'))};
+    s.src=url+(url.indexOf('?')<0?'?':'&')+'callback='+name+'&_='+Date.now();
+    document.head.appendChild(s);
+  });
+}
+state.checkin={};
+function loadCheckin(){
+  if(!LOG_API_URL) return Promise.resolve();
+  return jsonpGet(LOG_API_URL+'?action=summary').then(function(d){
+    if(!d||!d.ok) throw new Error((d&&d.error)||'Respons log tidak valid');
+    var m={}; (d.checkin||[]).forEach(function(x){m[x.nip]=x.t||0}); state.checkin=m; state.ciErr=null;
+  }).catch(function(e){state.ciErr=e.message});
+}
+function ciTime(nip){var t=state.checkin[nip]; return t===undefined?null:(t?new Date(t).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}):'✓')}
 var preferJSONP = location.protocol==='file:' || location.origin==='null';
 function fetchData(id,gid){
   if(preferJSONP) return fetchJSONP(id,gid).catch(function(){return fetchCSV(id,gid)});
@@ -2948,6 +2982,13 @@ function renderAll(){
   $('kOff').textContent=off; $('kOffSub').textContent=P.length?Math.round(off/P.length*100)+'% hadir':'';
   $('kOn').textContent=on; $('kOnSub').textContent=P.length?Math.round(on/P.length*100)+'% hadir':'';
   $('kSatker').textContent=sats.length; $('kDup').textContent=dupResp;
+  var useLog=!!LOG_API_URL;
+  $('kpiCek').classList.toggle('hidden',!useLog); document.querySelector('.kpis').classList.toggle('k7',useLog); $('fCek').classList.toggle('hidden',!useLog);
+  if(useLog){
+    var offP=P.filter(function(p){return p.hadir==='Offline'}), ci=offP.filter(function(p){return ciTime(p.nip)}).length;
+    $('kCek').textContent=state.ciErr&&!Object.keys(state.checkin).length?'!':ci;
+    $('kCekSub').textContent=state.ciErr?'log gagal dimuat':'dari '+offP.length+' hadir offline';
+  }
 
   var max=sats.length?bySat[sats[0]].n:1;
   var TOPN=5, showAll=state.barAll && sats.length>TOPN;
@@ -3002,6 +3043,7 @@ function renderTable(){
   var q=$('q').value.toLowerCase().trim(), fs=$('fSatker').value, fh=$('fHadir').value, ft=$('fTgl').value, all=$('fView').value==='semua';
   var list=(all?state.rows:state.people).filter(function(x){
     if(fs&&x.satker!==fs)return false; if(fh&&x.hadir!==fh)return false;
+    var fc=$('fCek').value; if(fc){ var c=!!ciTime(x.nip); if((fc==='sudah')!==c) return false }
     if(ft){ if(all){ if(dkey(x.ts)!==ft) return false } else if(!x.rows.some(function(r){return dkey(r.ts)===ft})) return false }
     if(q){var qn=q.replace(/\s/g,''); if((x.nama+' '+x.jab+' '+x.satker).toLowerCase().indexOf(q)<0 && !(qn.length>=4&&/^\d+$/.test(qn)&&x.nip.indexOf(qn)>=0)) return false}
     return true;
@@ -3011,7 +3053,7 @@ function renderTable(){
   $('tbody').innerHTML=pg.items.map(function(x,i){i+=pg.start;
     var dup=all? (x.dup?'<span class="tag dup">ganda</span>':'') : (x.dup?'<span class="tag dup">'+x.rows.length+'× isi</span>':'');
     var bad=x.nipValid?'':'<span class="tag bad">NIP?</span>';
-    return '<tr><td class="c-no muted">'+(i+1)+'</td><td class="c-nama" data-k="">'+esc(x.nama)+dup+'</td><td data-k="NIP" class="mono">'+esc(x.nipValid?mask(x.nip):(x.nipRaw||'—'))+bad+'</td><td data-k="Satuan kerja">'+esc(x.satker)+'</td><td data-k="Jabatan">'+esc(x.jab||'—')+'</td><td data-k="Kehadiran"><span class="tag '+esc(x.hadir)+'">'+esc(x.hadir)+'</span></td><td data-k="Waktu isi" class="muted">'+fmtTime(x.ts)+'</td></tr>';
+    return '<tr><td class="c-no muted">'+(i+1)+'</td><td class="c-nama" data-k="">'+esc(x.nama)+dup+'</td><td data-k="NIP" class="mono">'+esc(x.nipValid?mask(x.nip):(x.nipRaw||'—'))+bad+'</td><td data-k="Satuan kerja">'+esc(x.satker)+'</td><td data-k="Jabatan">'+esc(x.jab||'—')+'</td><td data-k="Kehadiran"><span class="tag '+esc(x.hadir)+'">'+esc(x.hadir)+'</span>'+(ciTime(x.nip)?'<span class="tag cek" title="Sudah check-in">✓ '+ciTime(x.nip)+'</span>':'')+'</td><td data-k="Waktu isi" class="muted">'+fmtTime(x.ts)+'</td></tr>';
   }).join('') || '<tr><td colspan="7" class="muted" style="text-align:center;padding:24px">Tidak ada data yang cocok.</td></tr>';
 }
 
@@ -3079,8 +3121,9 @@ function load(){
   if(loading) return Promise.resolve(); loading=true;
   $('btnRefresh').disabled=true; $('liveTxt').textContent='Memperbarui…';
   var pm = isV? Promise.resolve() : fetchData(MITRA_SHEET_ID,MITRA_GID).then(buildMitra).catch(function(e){state.mitraErr=e.message});
+  var pc = isV? Promise.resolve() : loadCheckin();
   return fetchData(SHEET_ID,GID).then(function(t){
-    build(t); return pm;
+    build(t); return Promise.all([pm,pc]);
   }).then(function(){
     $('errBox').classList.add('hidden');
     $('liveDot').classList.remove('err'); $('liveTxt').textContent='Live · '+state.loadedAt.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
@@ -3100,7 +3143,7 @@ function showTab(t){
   if(t==='verifikasi') drawQR();
 }
 $('tabs').addEventListener('click',function(e){var b=e.target.closest('button');if(b)showTab(b.dataset.t)});
-['q','fSatker','fHadir','fTgl','fView'].forEach(function(id){$(id).addEventListener('input',function(){state.pg.p=1;renderTable()})});
+['q','fSatker','fHadir','fCek','fTgl','fView'].forEach(function(id){$(id).addEventListener('input',function(){state.pg.p=1;renderTable()})});
 ['qm','fIns','fTglM'].forEach(function(id){$(id).addEventListener('input',function(){state.pg.m=1;renderMitra()})});
 ['pgP','pgM'].forEach(function(id){$(id).addEventListener('click',function(e){
   var b=e.target.closest('button[data-pg]'); if(!b||b.disabled) return;
@@ -3123,7 +3166,7 @@ $('dnav').addEventListener('click',function(e){var b=e.target.closest('button[da
 $('btnQrTop').addEventListener('click',function(){showTab('verifikasi'); var s=document.querySelector('section[data-p=verifikasi]'); if(s) s.scrollIntoView({behavior:'smooth',block:'start'})});
 // ---------- GRAFIK BISA DIKLIK ----------
 function openHadir(o){
-  $('q').value=''; $('fHadir').value=''; $('fSatker').value=o.sat||''; $('fTgl').value=o.day||'';
+  $('q').value=''; $('fHadir').value=''; $('fCek').value=''; $('fSatker').value=o.sat||''; $('fTgl').value=o.day||'';
   $('fView').value=o.day?'semua':'unik'; // per tanggal = per respons, agar jumlahnya sama dengan grafik
   state.pg.p=1; renderTable(); showTab('peserta'); window.scrollTo({top:0,behavior:'smooth'});
 }
@@ -3144,9 +3187,10 @@ bindClick('daysM','.d.clk',function(b){openMitra({day:b.dataset.day})});
 // ---------- KOTAK KPI BISA DIKLIK ----------
 function scrollToEl(el){ if(el) setTimeout(function(){el.scrollIntoView({behavior:'smooth',block:'start'})},50); }
 function kpiGo(go){
-  if(go==='all'||go==='off'||go==='on'){
+  if(go==='all'||go==='off'||go==='on'||go==='cek'){
     $('q').value=''; $('fSatker').value=''; $('fTgl').value=''; $('fView').value='unik';
-    $('fHadir').value= go==='off'?'Offline':(go==='on'?'Online':'');
+    $('fHadir').value= (go==='off'||go==='cek')?'Offline':(go==='on'?'Online':'');
+    $('fCek').value= go==='cek'?'sudah':'';
     state.pg.p=1; renderTable(); showTab('peserta'); window.scrollTo({top:0,behavior:'smooth'});
   } else if(go==='satker'){
     state.barAll=true; renderAll(); scrollToEl($('barSatker').closest('.card'));
@@ -3171,7 +3215,13 @@ $('barMore').addEventListener('click',function(){state.barAll=!state.barAll; ren
 // ---------- QR ----------
 function defaultVUrl(){return location.href.split('#')[0].replace(/[?&]mode=verifikasi/i,'')+'#verifikasi'}
 $('qrUrl').value=defaultVUrl();
+function drawLogStatus(){
+  var el=$('logStatus'); if(!el) return;
+  if(LOG_API_URL){el.className='logst on'; el.textContent='✓ Pencatatan aktif — setiap hasil verifikasi tercatat di Google Sheet "Log Verifikasi".'+(state.ciErr?' (Ringkasan check-in gagal dimuat: '+state.ciErr+')':'')}
+  else {el.className='logst off'; el.textContent='Pencatatan ke Google Sheet belum aktif. Verifikasi tetap berjalan, tetapi hasilnya tidak tersimpan.'}
+}
 function drawQR(){
+  drawLogStatus();
   var url=$('qrUrl').value.trim()||defaultVUrl();
   var warn=$('qrWarn');
   if(/^file:|^blob:|localhost|127\.0\.0\.1/i.test(url)){warn.innerHTML='⚠ Halaman ini sedang dibuka dari file lokal, sehingga QR belum bisa dibuka dari HP peserta. Unggah file ini ke hosting (mis. GitHub Pages / server internal), buka dari alamat tersebut, atau tempel alamat online-nya di kolom di atas.';warn.classList.remove('hidden')}
@@ -3212,9 +3262,24 @@ function showResult(r){
 $('vform').addEventListener('submit',function(e){
   e.preventDefault(); var v=$('vnip').value; if(normNip(v).length<5){showResult({ok:false,msg:'NIP tidak valid',note:'Masukkan NIP Anda (angka).'});return}
   $('vbtn').disabled=true; $('vbtn').textContent='Memeriksa…';
-  load().then(function(){showResult(verify(v))}).catch(function(){
-    if(state.rows.length) showResult(verify(v)); else showResult({ok:false,msg:'Gagal memeriksa',note:'Koneksi ke data bermasalah. Silakan coba lagi atau hubungi petugas registrasi.'});
-  }).finally(function(){$('vbtn').disabled=false;$('vbtn').textContent='Verifikasi'});
+  function done(){$('vbtn').disabled=false;$('vbtn').textContent='Verifikasi'}
+  function local(extra){
+    return load().then(function(){var r=verify(v); if(extra) r.note+=extra; showResult(r)}).catch(function(){
+      if(state.rows.length){var r=verify(v); if(extra) r.note+=extra; showResult(r)} else showResult({ok:false,msg:'Gagal memeriksa',note:'Koneksi ke data bermasalah. Silakan coba lagi atau hubungi petugas registrasi.'});
+    });
+  }
+  if(!LOG_API_URL){ local().finally(done); return; }
+  jsonpGet(LOG_API_URL+'?action=verify&nip='+encodeURIComponent(normNip(v))+'&ua='+encodeURIComponent(navigator.userAgent.slice(0,150)),15000).then(function(d){
+    if(!d||!d.ok) throw new Error((d&&d.error)||'gagal');
+    var who='<b>'+esc(d.nama||'')+'</b><br>'+esc(d.satker||'');
+    var again=d.ke>1?'<div class="again">Verifikasi ke-'+d.ke+(d.firstOk?' · pertama disetujui pukul '+esc(d.firstOk):'')+'</div>':'';
+    var r= d.status==='ok'? {k:'ok',msg:'Anda terdaftar offline - silahkan masuk',note:who+again}
+         : d.status==='online'? {k:'no',msg:'Anda terdaftar online - ditolak masuk',note:who+again}
+         : {k:'warn',msg:'Anda belum melakukan konfirmasi kehadiran pada tautan berikut:',note:'<a class="flink" href="'+FORM_URL+'" target="_blank" rel="noopener">'+FORM_URL+'</a>'+again};
+    showResult(r);
+  }).catch(function(){
+    return local('<div class="again">⚠ Hasil belum tercatat (koneksi ke log gagal)</div>');
+  }).finally(done);
 });
 $('vnip').addEventListener('input',function(){$('vres').className='result'});
 
