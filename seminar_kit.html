@@ -3462,9 +3462,14 @@ function askPin(){
       .catch(function(err){ S.pin=old; b.disabled=false; b.textContent='Lanjut'; $('pinM').textContent=err.message; $('pinM').classList.remove('hidden'); $('pinI').select(); }); };
   });
 }
-function toJpeg(src){   // perkecil TTD agar PDF ringan
+function toJpeg(src){   // perkecil TTD + jadikan latar transparan (juga untuk TTD lama yang berlatar putih)
   return new Promise(function(res){ if(!src) return res(null); var im=new Image();
-    im.onload=function(){ try{ var c=document.createElement('canvas'); c.width=300; c.height=120; var x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,300,120); x.drawImage(im,0,0,300,120); res(c.toDataURL('image/jpeg',0.82)); }catch(e){ res(null); } };
+    im.onload=function(){ try{
+      var c=document.createElement('canvas'); c.width=300; c.height=120; var x=c.getContext('2d'); x.drawImage(im,0,0,300,120);
+      var d=x.getImageData(0,0,300,120), a=d.data;
+      for (var i=0;i<a.length;i+=4){ var m=Math.min(a[i],a[i+1],a[i+2]); if (m>=235) a[i+3]=0; else if (m>=200) a[i+3]=Math.round(a[i+3]*(235-m)/35); }
+      x.putImageData(d,0,0); res(c.toDataURL('image/png'));
+    }catch(err){ res(null); } };
     im.onerror=function(){ res(null); }; im.src=src; });
 }
 var lapBusy=false;
@@ -3544,13 +3549,13 @@ function buildPdf(list,imgs){
     body:body.map(function(r){ return r.map(pdfClean); }), startY:25, margin:{left:M,right:M,bottom:14},
     styles:{font:'helvetica',fontSize:8.5,cellPadding:1.8,textColor:[21,32,51],lineColor:[227,231,239],lineWidth:0.1,overflow:'linebreak',valign:'middle'},
     headStyles:{fillColor:[11,61,145],textColor:255,fontStyle:'bold',valign:'middle'},
-    alternateRowStyles:{fillColor:[255,255,255]},
+    alternateRowStyles:{fillColor:[248,250,253]},
     columnStyles:{0:{halign:'center',cellWidth:18},1:{cellWidth:44},2:{cellWidth:52},3:{cellWidth:34},4:{cellWidth:28},5:{cellWidth:32,minCellHeight:11},6:{cellWidth:26},7:{cellWidth:'auto'}},
     didDrawCell:function(c){
       if (c.section!=='body' || c.column.index!==5) return; var img=imgs[c.row.index];
       if (!img){ doc.setFontSize(7.5); doc.setTextColor(150,158,170); doc.text('-',c.cell.x+c.cell.width/2,c.cell.y+c.cell.height/2+1,{align:'center'}); return; }
       var h=Math.min(c.cell.height-1.6,9.5), w=h*2.5; if(w>c.cell.width-2){ w=c.cell.width-2; h=w/2.5; }
-      doc.addImage(img,'JPEG',c.cell.x+(c.cell.width-w)/2,c.cell.y+(c.cell.height-h)/2,w,h);
+      doc.addImage(img,'PNG',c.cell.x+(c.cell.width-w)/2,c.cell.y+(c.cell.height-h)/2,w,h);
     },
     didDrawPage:function(){ var ph=doc.internal.pageSize.getHeight(); doc.setFontSize(8); doc.setTextColor(140,150,165);
       doc.text('Dokumen internal - memuat No. HP dan tanda tangan peserta. Jangan disebarluaskan.',M,ph-6);
@@ -3582,7 +3587,7 @@ function makePad(canvasId, boxId, clrId){
   window.addEventListener('resize',function(){ if(!st.has) resize(); });
   return {
     clear:clear, resize:resize, has:function(){ return st.has; }, setOff:function(v){ st.off=v; },
-    data:function(){ var o=document.createElement('canvas'); o.width=600; o.height=240; var c=o.getContext('2d'); c.fillStyle='#fff'; c.fillRect(0,0,600,240); c.drawImage(cv,0,0,600,240); return o.toDataURL('image/png'); }
+    data:function(){ var o=document.createElement('canvas'); o.width=600; o.height=240; var c=o.getContext('2d'); c.drawImage(cv,0,0,600,240); return o.toDataURL('image/png'); }   // latar transparan
   };
 }
 var padM=makePad('sigM','sigBoxM','clrM'), padP=makePad('sigP','sigBoxP','clrP');
