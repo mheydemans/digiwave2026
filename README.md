@@ -29,6 +29,9 @@ Nyaman dibuka di laptop maupun HP. Di layar kecil, tabel peserta otomatis beruba
 | **QR Verifikasi** | QR code menuju halaman verifikasi, bisa diunduh sebagai PNG untuk dicetak |
 | **Kualitas Data** | Catatan otomatis: isian ganda, NIP tidak valid, penulisan NIP tidak standar, dan sebagainya |
 
+### Ekspor PDF
+Di **Daftar Hadir**, **Daftar Mitra**, dan **Log Regis** ada tombol **Lihat PDF**. PDF berisi seluruh data sesuai filter yang sedang aktif (bukan hanya halaman yang tampil), lengkap dengan judul, keterangan filter, jumlah data, dan waktu cetak. Di HP, PDF langsung terbuka. Di laptop, PDF langsung terunduh. NIP dan nomor WhatsApp tetap disamarkan.
+
 ### Navigasi cepat (klik / tap)
 - **Kotak KPI** → membuka daftar terkait (mis. Hadir Offline → Daftar Hadir terfilter Offline; Mitra Kerja → Daftar Mitra).
 - **Batang grafik satuan kerja / instansi** → Daftar Hadir / Daftar Mitra terfilter sesuai satker atau instansi tersebut.
@@ -56,6 +59,7 @@ Jika `LOG_API_URL` diisi (URL Web App Google Apps Script dari file `apps-script-
 - Scan ulang tetap dicatat. Peserta melihat info *"Verifikasi ke-2 · pertama disetujui pukul 08.15"*.
 - Halaman **Log Regis** menampilkan riwayat verifikasi (per orang atau semua percobaan), lengkap dengan tanda verifikasi berulang, filter hasil, dan pencarian. Bisa dibuka dari kotak **Log Regis** di Ringkasan.
 - Dashboard menampilkan kotak **Sudah Registrasi** (X dari Y hadir offline), filter status registrasi di Daftar Hadir, dan tanda ✓ jam registrasi.
+- **Reset Log** (hanya di menu garis tiga): mengosongkan log setelah password benar. Password dicek oleh Apps Script dan disimpan di *Script Properties* (`RESET_PASSWORD`), tidak ditulis di HTML maupun kode. Isi log lama dipindah ke tab `Arsip …`, dan akses dikunci 10 menit setelah 5 kali password salah.
 - Jika script tidak terjangkau, verifikasi tetap berjalan (di HP), dengan keterangan "hasil belum tercatat".
 
 ---
@@ -126,6 +130,7 @@ var FORM_URL = 'https://forms.gle/dB3de2T3CDBUH4u66';           // tautan Google
 
 - HTML, CSS, dan JavaScript murni (tanpa framework)
 - [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) oleh Kazuhiko Arase (lisensi MIT), sudah tertanam di `index.html`
+- [jsPDF](https://github.com/parallax/jsPDF) & [jsPDF-AutoTable](https://github.com/simonbengtsson/jsPDF-AutoTable) (lisensi MIT) untuk ekspor PDF, sudah tertanam di `index.html`
 - Google Sheets (export CSV / Google Visualization API) sebagai sumber data
 - GitHub Pages sebagai hosting
 

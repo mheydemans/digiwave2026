@@ -5,8 +5,9 @@
  * (Extensions / Ekstensi → Apps Script), lalu di-deploy sebagai Web App.
  *
  * Fungsi:
- *  - action=verify  : cek NIP ke sheet Konfirmasi Kehadiran, catat hasilnya ke tab "Log Verifikasi",
- *                     kembalikan hasil ke halaman verifikasi.
+ *  - action=verify  : input berupa NIP (pegawai, 18 digit) ATAU nomor WhatsApp (mitra, 08/+62).
+ *                     NIP dicek ke sheet Konfirmasi Kehadiran; nomor WA dicek ke sheet Mitra Kerja.
+ *                     Hasil dicatat ke tab "Log Verifikasi" (nomor WA disimpan tersamar + kode hash).
  *  - action=summary : kirim daftar NIP yang sudah registrasi (Disetujui) untuk ditampilkan di dashboard.
  *  - action=log     : kirim isi log verifikasi untuk halaman "Log Regis" di dashboard.
  *  - action=auth    : cek password reset (dikirim sebagai hash SHA-256, bukan teks asli).
@@ -19,6 +20,7 @@
 // ===== KONFIGURASI =====
 const PESERTA_ID  = '11uyg53RsbUQqK-bgdVyq8e8flY898r07yi82ooB-HsY'; // Sheet hasil Form Konfirmasi Kehadiran
 const PESERTA_GID = 285352326;                                       // Tab "Form responses 1"
+const MITRA_ID    = '1NGtIN89bHyVUo7xG1pTENzwLWsj-NaN_HI9jUziOu5M'; // Sheet hasil Form Konfirmasi Mitra (tab pertama)
 const LOG_SHEET   = 'Log Verifikasi';                                 // Nama tab log (dibuat otomatis)
 const TZ          = 'Asia/Jakarta';
 // =======================
@@ -70,51 +72,90 @@ function pesertaRows_() {
   });
 }
 
+function normWa_(s) {
+  let d = norm_(s);
+  if (d.indexOf('62') === 0) d = '0' + d.slice(2); else if (d.charAt(0) === '8') d = '0' + d;
+  return d;
+}
+function maskWa_(d) { return d.length >= 8 ? d.slice(0, 4) + new Array(d.length - 6).join('\u2022') + d.slice(-3) : d; }
+function waCode_(d) { return hash_(d).slice(0, 16); }
+function isWa_(raw) { const d = norm_(raw); return d.length !== 18 && /^(62|0)?8\d{7,11}$/.test(d); }
+
+function mitraRows_() {
+  const sh = SpreadsheetApp.openById(MITRA_ID).getSheets()[0];
+  const v = sh.getDataRange().getDisplayValues();
+  const h = v[0].map(function (x) { return String(x).toLowerCase(); });
+  function ci(re, fb) { const i = h.findIndex(function (x) { return re.test(x); }); return i < 0 ? fb : i; }
+  const C = { nama: ci(/nama/, 1), ins: ci(/instansi|perusahaan|lembaga/, 3), wa: ci(/whatsapp|\bwa\b|telepon|ponsel|hp/, 4) };
+  return v.slice(1).map(function (r) {
+    return { nama: String(r[C.nama]).trim(), ins: String(r[C.ins]).trim(), wa: normWa_(r[C.wa]) };
+  });
+}
+
 function logSheet_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let sh = ss.getSheetByName(LOG_SHEET);
   if (!sh) {
     sh = ss.insertSheet(LOG_SHEET);
-    sh.appendRow(['Waktu', 'NIP', 'Nama', 'Satuan Kerja', 'Hasil', 'Verifikasi ke-', 'Perangkat']);
+    sh.appendRow(['Waktu', 'NIP', 'Nama', 'Satuan Kerja', 'Hasil', 'Verifikasi ke-', 'Perangkat', 'Kategori', 'Kode']);
     sh.setFrozenRows(1);
     sh.getRange('1:1').setFontWeight('bold');
     sh.getRange('A:A').setNumberFormat('dd/mm/yyyy HH:mm:ss');
     sh.getRange('B:B').setNumberFormat('@');
   }
+  // tambahkan kolom Kategori & Kode pada sheet lama
+  const h = sh.getRange(1, 8, 1, 2).getValues()[0];
+  if (h[0] !== 'Kategori' || h[1] !== 'Kode') sh.getRange(1, 8, 1, 2).setValues([['Kategori', 'Kode']]);
   return sh;
 }
 
 function verify_(p) {
-  const nip = norm_(p.nip);
-  if (nip.length < 5) return { ok: false, error: 'NIP tidak valid' };
+  const raw = String(p.nip || '');
+  const mitra = isWa_(raw);
+  const nip = norm_(raw);
+  if (nip.length < 5) return { ok: false, error: 'NIP / nomor tidak valid' };
 
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
-    // 1) Cari NIP di data konfirmasi
-    const rows = pesertaRows_().filter(function (r) { return r.nip === nip; });
-    let status = 'notfound', who = rows[0] || null;
-    if (rows.length) {
-      const off = rows.find(function (r) { return /off/i.test(r.hadir); });
-      if (off) { status = 'ok'; who = off; } else { status = 'online'; }
+    let status = 'notfound', who = null, id, kode = '', kat;
+    if (mitra) {
+      // ---- MITRA: cocokkan nomor WhatsApp ----
+      kat = 'Mitra';
+      const wa = normWa_(raw);
+      kode = waCode_(wa);
+      id = maskWa_(wa);
+      const m = mitraRows_().filter(function (r) { return r.wa === wa; });
+      if (m.length) { status = 'ok'; who = { nama: m[m.length - 1].nama, sat: m[m.length - 1].ins }; }
+    } else {
+      // ---- PEGAWAI: cocokkan NIP ----
+      kat = 'Hadir';
+      id = nip;
+      const rows = pesertaRows_().filter(function (r) { return r.nip === nip; });
+      who = rows[0] || null;
+      if (rows.length) {
+        const off = rows.find(function (r) { return /off/i.test(r.hadir); });
+        if (off) { status = 'ok'; who = off; } else { status = 'online'; }
+      }
     }
 
-    // 2) Hitung verifikasi sebelumnya untuk NIP ini
+    // verifikasi sebelumnya untuk orang yang sama
     const sh = logSheet_();
     const last = sh.getLastRow();
     let prev = [];
     if (last > 1) {
-      prev = sh.getRange(2, 1, last - 1, 5).getValues().filter(function (r) { return norm_(r[1]) === nip; });
+      prev = sh.getRange(2, 1, last - 1, 9).getValues().filter(function (r) {
+        return mitra ? (r[7] === 'Mitra' && r[8] === kode) : (r[7] !== 'Mitra' && norm_(r[1]) === nip);
+      });
     }
     const ke = prev.length + 1;
     const firstOk = prev.find(function (r) { return r[4] === 'Disetujui'; });
 
-    // 3) Catat ke log
     const label = { ok: 'Disetujui', online: 'Ditolak - terdaftar online', notfound: 'Ditolak - belum konfirmasi' }[status];
-    sh.appendRow([new Date(), "'" + nip, who ? who.nama : '', who ? who.sat : '', label, ke, String(p.ua || '').slice(0, 150)]);
+    sh.appendRow([new Date(), "'" + id, who ? who.nama : '', who ? who.sat : '', label, ke, String(p.ua || '').slice(0, 150), kat, kode]);
 
     return {
-      ok: true, status: status, ke: ke,
+      ok: true, status: status, kategori: kat, ke: ke,
       nama: who ? who.nama : '', satker: who ? who.sat : '',
       firstOk: (firstOk && firstOk[0] instanceof Date) ? Utilities.formatDate(firstOk[0], TZ, 'HH:mm') : null
     };
@@ -128,13 +169,15 @@ function summary_() {
   const last = sh.getLastRow();
   const map = {};
   if (last > 1) {
-    sh.getRange(2, 1, last - 1, 5).getValues().forEach(function (r) {
+    sh.getRange(2, 1, last - 1, 9).getValues().forEach(function (r) {
       if (r[4] !== 'Disetujui') return;
-      const n = norm_(r[1]);
-      if (n && !map[n]) map[n] = (r[0] instanceof Date) ? r[0].getTime() : null;
+      const k = r[7] === 'Mitra' ? 'm:' + r[8] : norm_(r[1]);
+      if (k && !map[k]) map[k] = (r[0] instanceof Date) ? r[0].getTime() : null;
     });
   }
-  return { ok: true, checkin: Object.keys(map).map(function (n) { return { nip: n, t: map[n] }; }) };
+  const out = [], outM = [];
+  Object.keys(map).forEach(function (k) { if (k.indexOf('m:') === 0) outM.push({ kode: k.slice(2), t: map[k] }); else out.push({ nip: k, t: map[k] }); });
+  return { ok: true, checkin: out, checkinMitra: outM };
 }
 
 function log_() {
@@ -142,11 +185,13 @@ function log_() {
   const last = sh.getLastRow();
   const rows = [];
   if (last > 1) {
-    sh.getRange(2, 1, last - 1, 6).getValues().forEach(function (r) {
+    sh.getRange(2, 1, last - 1, 9).getValues().forEach(function (r) {
       if (!r[0] && !r[1]) return;
+      const isM = r[7] === 'Mitra';
       rows.push({
         t: (r[0] instanceof Date) ? r[0].getTime() : null,
-        nip: norm_(r[1]),
+        kat: isM ? 'Mitra' : 'Hadir', kode: String(r[8] || ''), id: String(r[1] || ''),
+        nip: isM ? '' : norm_(r[1]),
         nama: String(r[2] || ''),
         sat: String(r[3] || ''),
         hasil: String(r[4] || ''),
@@ -190,7 +235,7 @@ function reset_(p) {
     if (last < 2) return { ok: true, archived: 0 };
     const name = 'Arsip ' + Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH.mm.ss');
     sh.copyTo(ss).setName(name);                                   // cadangan lengkap
-    sh.getRange(2, 1, last - 1, sh.getLastColumn()).clearContent(); // kosongkan log (judul tetap)
+    sh.getRange(2, 1, last - 1, Math.max(9, sh.getLastColumn())).clearContent(); // kosongkan log (judul tetap)
     return { ok: true, archived: last - 1, sheet: name };
   } finally {
     lock.releaseLock();
