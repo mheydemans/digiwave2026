@@ -274,7 +274,7 @@ body.vmode #vpage{display:flex}
       <div class="status">
         <span class="pill"><span class="dot" id="liveDot"></span><span id="liveTxt">Memuat data…</span></span>
         <button class="btn ghost" id="btnRefresh" title="Muat ulang data">↻ Perbarui</button>
-        <button class="btn qrbtn" id="btnQrTop" title="Buka halaman QR Verifikasi"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M3 3h8v8H3V3zm2 2v4h4V5H5zm8-2h8v8h-8V3zm2 2v4h4V5h-4zM3 13h8v8H3v-8zm2 2v4h4v-4H5zm11-2h2v2h-2v-2zm-3 0h2v3h-2v-3zm5 3h3v2h-3v-2zm-5 2h3v3h-3v-3zm5 2h3v1h-3v-1zm1-7h2v3h-2v-3z"/></svg> QR Verifikasi</button>
+        <button class="btn qrbtn" id="btnQrTop" title="Tampilkan QR verifikasi layar penuh"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M3 3h8v8H3V3zm2 2v4h4V5H5zm8-2h8v8h-8V3zm2 2v4h4V5h-4zM3 13h8v8H3v-8zm2 2v4h4v-4H5zm11-2h2v2h-2v-2zm-3 0h2v3h-2v-3zm5 3h3v2h-3v-2zm-5 2h3v3h-3v-3zm5 2h3v1h-3v-1zm1-7h2v3h-2v-3z"/></svg> QR Verifikasi</button>
       </div>
     </div>
     <nav class="tabs" id="tabs">
@@ -317,7 +317,7 @@ body.vmode #vpage{display:flex}
   <!-- RINGKASAN -->
   <section data-p="ringkasan">
     <div class="kpis">
-      <div class="card kpi cek hidden" id="kpiCek" data-go="cek" role="button" tabindex="0" title="Lihat yang sudah registrasi"><div class="lab">Sudah Registrasi</div><div class="val" id="kCek">–</div><div class="sub" id="kCekSub">&nbsp;</div></div>
+      <div class="card kpi cek hidden" id="kpiCek" data-go="cek" role="button" tabindex="0" title="Buka Log Regis"><div class="lab">Sudah Registrasi</div><div class="val" id="kCek">–</div><div class="sub" id="kCekSub">&nbsp;</div></div>
       <div class="card kpi logbtn hidden" id="kpiLog" data-go="log" role="button" tabindex="0" title="Buka Log Regis"><div class="lab">Log Regis</div><div class="val"><svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor" aria-hidden="true"><path d="M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></svg><span id="kLog">–</span></div><div class="sub">riwayat verifikasi</div></div>
       <div class="card kpi" data-go="all" role="button" tabindex="0" title="Lihat Daftar Hadir"><div class="lab">Hadir (unik)</div><div class="val" id="kUnik">–</div><div class="sub" id="kUnikSub">&nbsp;</div></div>
       <div class="card kpi off" data-go="off" role="button" tabindex="0" title="Lihat yang hadir offline"><div class="lab">Hadir Offline</div><div class="val" id="kOff">–</div><div class="sub" id="kOffSub">&nbsp;</div></div>
@@ -457,7 +457,7 @@ body.vmode #vpage{display:flex}
       <div class="toolbar">
         <button type="button" class="btn pdfbtn" data-pdf="log"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M20 2H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-8.5 7.5c0 .83-.67 1.5-1.5 1.5H9v2H7.5V7H10c.83 0 1.5.67 1.5 1.5v1zm5 2c0 .83-.67 1.5-1.5 1.5h-2.5V7H15c.83 0 1.5.67 1.5 1.5v3zm4-3H19v1h1.5V11H19v2h-1.5V7h3v1.5zM9 9.5h1v-1H9v1zM4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm10 5.5h1v-3h-1v3z"/></svg> Lihat PDF</button>
         <input id="ql" type="search" placeholder="Cari nama, satuan kerja, atau NIP…">
-        <select id="fKat"><option value="">Semua kategori</option><option value="Hadir">Hadir (pegawai)</option><option value="Mitra">Mitra kerja</option></select>
+        <select id="fKat"><option value="">Semua kategori</option><option value="Hadir">Pegawai</option><option value="Mitra">Mitra kerja</option></select>
         <select id="fHasil"><option value="">Semua hasil</option><option value="Disetujui">Disetujui</option><option value="Ditolak - terdaftar online">Ditolak - terdaftar online</option><option value="Ditolak - belum konfirmasi">Ditolak - belum konfirmasi</option></select>
         <select id="fViewL"><option value="orang">Tampilkan: per orang</option><option value="semua">Tampilkan: semua percobaan</option></select>
       </div>
@@ -3769,7 +3769,7 @@ $('btnClose').addEventListener('click',function(){setMenu(false)});
 $('scrim').addEventListener('click',function(){setMenu(false)});
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&$('drawer').classList.contains('open'))setMenu(false)});
 $('dnav').addEventListener('click',function(e){var b=e.target.closest('button[data-t]');if(!b)return;showTab(b.dataset.t);setMenu(false);window.scrollTo({top:0,behavior:'smooth'})});
-$('btnQrTop').addEventListener('click',function(){showTab('verifikasi'); var s=document.querySelector('section[data-p=verifikasi]'); if(s) s.scrollIntoView({behavior:'smooth',block:'start'})});
+$('btnQrTop').addEventListener('click',function(){openQrFull()}); // tombol header = Tampilkan QR (layar penuh)
 // ---------- GRAFIK BISA DIKLIK ----------
 function openHadir(o){
   $('q').value=''; $('fHadir').value=''; $('fCek').value=''; $('fSatker').value=o.sat||''; $('fTgl').value=o.day||'';
@@ -3870,8 +3870,9 @@ function makePdf(kind){
     cfg={title:'Log Regis',color:[15,138,75],file:'Log-Regis',unit:l.all?'percobaan':'orang',
       head:l.all?['No','Kategori','Nama','NIP / WA','Satuan Kerja / Instansi','Hasil','Verifikasi ke-','Waktu']:['No','Kategori','Nama','NIP / WA','Satuan Kerja / Instansi','Hasil','Jumlah Verifikasi','Waktu Pertama','Waktu Terakhir'],
       body:l.list.map(function(x,i){ var idv=x.kat==='Mitra'?(x.id||'-'):(x.nip?mask(x.nip):'-');
-        return l.all? [i+1,x.kat,x.nama||'(tidak terdaftar)',idv,x.sat||'-',x.hasil,x.ke||1,fmtFull(x.t)]
-        : [i+1,x.kat,x.nama||'(tidak terdaftar)',idv,x.sat||'-',x.hasil,x.n+'x',fmtFull(x.firstOk||x.rows[0].t),fmtFull(x.last)] })};
+        var katL=x.kat==='Mitra'?'Mitra':'Pegawai';
+        return l.all? [i+1,katL,x.nama||'(tidak terdaftar)',idv,x.sat||'-',x.hasil,x.ke||1,fmtFull(x.t)]
+        : [i+1,katL,x.nama||'(tidak terdaftar)',idv,x.sat||'-',x.hasil,x.n+'x',fmtFull(x.firstOk||x.rows[0].t),fmtFull(x.last)] })};
   }
   var filters=pdfFilters(kind);
   var doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
@@ -3911,7 +3912,8 @@ function makePdf(kind){
 // ---------- KOTAK KPI BISA DIKLIK ----------
 function scrollToEl(el){ if(el) setTimeout(function(){el.scrollIntoView({behavior:'smooth',block:'start'})},50); }
 function kpiGo(go){
-  if(go==='all'||go==='off'||go==='on'||go==='cek'){
+  if(go==='cek'){ go='log'; }
+  if(go==='all'||go==='off'||go==='on'){
     $('q').value=''; $('fSatker').value=''; $('fTgl').value=''; $('fView').value='unik';
     $('fHadir').value= (go==='off'||go==='cek')?'Offline':(go==='on'?'Online':'');
     $('fCek').value= go==='cek'?'sudah':'';
