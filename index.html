@@ -89,7 +89,14 @@ main.wrap{margin-top:-44px}
 .pdfbtn{order:99;flex:0 0 auto;background:#fff;color:#c62828;border:1.5px solid #f2b8b5;padding:8px 14px}
 .pdfbtn:hover{background:#fdecec}
 @media (max-width:640px){.pdfbtn{flex:1 1 100%}}
+.pdfbtn.qrpdf{order:0}
+@media (max-width:640px){.pdfbtn.qrpdf{flex:0 0 auto}}
 .tag.mit{background:#fde4ea;color:#c2185b;margin-left:4px}
+.btn.qrshow{background:#0b3d91}
+#qrFull{position:fixed;inset:0;background:#fff;z-index:100;display:flex;align-items:center;justify-content:center;cursor:zoom-out}
+#qrFull.hidden{display:none}
+#qrFullCv{image-rendering:pixelated;display:block}
+#qrFullClose{position:fixed;top:max(10px,env(safe-area-inset-top));right:12px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(11,31,68,.08);color:#0b1f44;font-size:18px;cursor:pointer}
 .tag.rep{background:var(--warn-bg);color:var(--warn);margin-left:4px}
 .tag.cek{background:var(--ok-bg);color:var(--ok);margin-left:4px}
 .logst{font-size:13px;margin:10px 0 4px;padding:8px 12px;border-radius:10px}
@@ -299,6 +306,11 @@ body.vmode #vpage{display:flex}
   <div class="d-foot" id="dfoot"></div>
 </aside>
 
+<div id="qrFull" class="hidden" role="dialog" aria-label="QR verifikasi layar penuh">
+  <canvas id="qrFullCv"></canvas>
+  <button type="button" id="qrFullClose" aria-label="Tutup">✕</button>
+</div>
+
 <main class="wrap">
   <div class="err-box hidden" id="errBox"></div>
 
@@ -427,6 +439,8 @@ body.vmode #vpage{display:flex}
           <div id="qrWarn" class="err-box hidden" style="margin:8px 0"></div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <button class="btn" id="btnQrDl">⬇ Unduh QR (PNG)</button>
+            <button class="btn pdfbtn qrpdf" id="btnQrPdf"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M20 2H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-8.5 7.5c0 .83-.67 1.5-1.5 1.5H9v2H7.5V7H10c.83 0 1.5.67 1.5 1.5v1zm5 2c0 .83-.67 1.5-1.5 1.5h-2.5V7H15c.83 0 1.5.67 1.5 1.5v3zm4-3H19v1h1.5V11H19v2h-1.5V7h3v1.5zM9 9.5h1v-1H9v1zM4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm10 5.5h1v-3h-1v3z"/></svg> Unduh QR (PDF)</button>
+            <button class="btn qrshow" id="btnQrShow">⛶ Tampilkan QR</button>
             <button class="btn light" id="btnQrOpen">Buka halaman verifikasi</button>
           </div>
         </div>
@@ -3889,7 +3903,7 @@ function makePdf(kind){
   } else doc.save(fname);
   return {rows:cfg.body.length,file:fname};
 }
-[].forEach.call(document.querySelectorAll('.pdfbtn'),function(b){b.addEventListener('click',function(){
+[].forEach.call(document.querySelectorAll('.pdfbtn[data-pdf]'),function(b){b.addEventListener('click',function(){
   // dipanggil langsung (bukan setTimeout) agar pembukaan tab PDF di HP tidak diblokir browser
   try{ makePdf(b.dataset.pdf) }catch(e){ alert('Gagal membuat PDF: '+e.message) }
 })});
@@ -3952,6 +3966,55 @@ $('btnQrDl').addEventListener('click',function(){
   g.fillStyle='#5b6678'; g.font='20px system-ui,Arial'; g.fillText('Acara Puncak Digiwave 2026',W/2,src.height+pad+72);
   var a=document.createElement('a'); a.download='QR-Verifikasi-Digiwave-2026.png'; a.href=cv.toDataURL('image/png'); a.click();
 });
+// --- QR versi PDF (A4 portrait, QR sebesar mungkin, dua baris teks selebar QR)
+function qrMatrix(){var url=$('qrUrl').value.trim()||defaultVUrl(); var qr=qrcode(0,'M'); qr.addData(url); qr.make(); return qr;}
+$('btnQrPdf').addEventListener('click',function(){
+  if(!(window.jspdf&&window.jspdf.jsPDF)){alert('Modul PDF tidak termuat.');return}
+  var qr=qrMatrix(), n=qr.getModuleCount(), quiet=2;
+  var doc=new window.jspdf.jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+  var PW=210, PH=297, M=22, S=PW-2*M;                 // margin 22 mm memberi ruang putih (quiet zone) agar mudah di-scan                 // lebar QR = lebar kertas dikurangi margin
+  var cell=S/n, X=M;                                  // QR (tanpa margin putih) selebar S
+  // ukuran huruf dihitung agar lebar teks == lebar gambar QR
+  function fit(text,style){ doc.setFont('helvetica',style); doc.setFontSize(100); var w=doc.getTextWidth(text); return 100*S/w; }
+  var t1='VERIFIKASI KEHADIRAN', t2='Acara Puncak Digiwave 2026';
+  var f1=fit(t1,'bold'), f2=fit(t2,'normal'), pt=0.3528;   // pt -> mm
+  var h1=f1*pt*0.72, h2=f2*pt*0.72, gapQ=8, gapT=5;        // tinggi huruf kapital ≈ 0.72 em
+  var total=S+gapQ+h1+gapT+h2, y0=(PH-total)/2;
+  doc.setFillColor(11,31,68);
+  for(var r=0;r<n;r++)for(var c=0;c<n;c++) if(qr.isDark(r,c)) doc.rect(X+c*cell, y0+r*cell, cell+0.02, cell+0.02, 'F');
+  var y1=y0+S+gapQ+h1;
+  doc.setFont('helvetica','bold'); doc.setFontSize(f1); doc.setTextColor(11,61,145); doc.text(t1,M,y1);
+  var y2=y1+gapT+h2;
+  doc.setFont('helvetica','normal'); doc.setFontSize(f2); doc.setTextColor(0,0,0); doc.text(t2,M,y2);
+  var fname='QR-Verifikasi-Digiwave-2026.pdf';
+  var mobile=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+  if(mobile){ try{ var w=window.open(doc.output('bloburl',{filename:fname}),'_blank'); if(!w) doc.save(fname) }catch(e){ doc.save(fname) } } else doc.save(fname);
+});
+// --- Tampilkan QR memenuhi layar
+var wakeLock=null;
+function drawQrFull(){
+  var qr=qrMatrix(), n=qr.getModuleCount(), quiet=2, vw=window.innerWidth, vh=window.innerHeight;
+  var size=Math.floor(Math.min(vw,vh)*0.94), dpr=window.devicePixelRatio||1;
+  var cell=Math.max(1,Math.floor(size*dpr/(n+quiet*2))), px=cell*(n+quiet*2), cv=$('qrFullCv');
+  cv.width=cv.height=px; cv.style.width=cv.style.height=(px/dpr)+'px';
+  var g=cv.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,px,px); g.fillStyle='#0b1f44';
+  for(var r=0;r<n;r++)for(var c=0;c<n;c++) if(qr.isDark(r,c)) g.fillRect((c+quiet)*cell,(r+quiet)*cell,cell,cell);
+}
+function openQrFull(){
+  $('qrFull').classList.remove('hidden'); document.body.classList.add('noscroll'); drawQrFull();
+  var el=$('qrFull'); if(el.requestFullscreen) el.requestFullscreen().catch(function(){}); else if(el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+  if(navigator.wakeLock) navigator.wakeLock.request('screen').then(function(l){wakeLock=l}).catch(function(){}); // layar tidak mati saat QR tampil
+}
+function closeQrFull(){
+  $('qrFull').classList.add('hidden'); document.body.classList.remove('noscroll');
+  if(document.fullscreenElement&&document.exitFullscreen) document.exitFullscreen().catch(function(){});
+  if(wakeLock){wakeLock.release().catch(function(){}); wakeLock=null}
+}
+$('btnQrShow').addEventListener('click',openQrFull);
+$('qrFull').addEventListener('click',closeQrFull);
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('qrFull').classList.contains('hidden'))closeQrFull()});
+document.addEventListener('fullscreenchange',function(){ if(!document.fullscreenElement && !$('qrFull').classList.contains('hidden')) closeQrFull() });
+window.addEventListener('resize',function(){ if(!$('qrFull').classList.contains('hidden')) drawQrFull() });
 $('btnQrOpen').addEventListener('click',function(){window.open($('qrUrl').value.trim()||defaultVUrl(),'_blank')});
 
 // ---------- VERIFIKASI ----------
