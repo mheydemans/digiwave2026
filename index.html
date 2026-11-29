@@ -71,9 +71,22 @@ main.wrap{margin-top:-44px}
 .kpi.mitra[data-go]::after{color:#e7a3b8}
 .kpi.cek .val{color:var(--ok)}
 .kpi.cek{background:#e9f7ef;border:1px solid #bfe5cf}
-.kpis.k7{grid-template-columns:repeat(7,1fr)}
-@media (max-width:1100px){.kpis.k7{grid-template-columns:repeat(4,1fr)}}
-@media (max-width:640px){.kpis.k7{grid-template-columns:repeat(2,1fr)}.kpis.k7 .kpi.cek{grid-column:1/-1}}
+.kpis.k8{grid-template-columns:repeat(4,1fr)}
+@media (max-width:640px){.kpis.k8{grid-template-columns:repeat(2,1fr)}}
+.kpi.logbtn{background:#fff;border:1.5px dashed #9fd3b5}
+.kpi.logbtn .val{display:flex;align-items:center;gap:8px;color:var(--ok)}
+.kpi.logbtn .val span{font-size:clamp(20px,4.5vw,26px)}
+.logsum{display:flex;gap:8px;flex-wrap:wrap;margin:-2px 0 12px}
+.logsum span{font-size:12.5px;padding:4px 10px;border-radius:999px;background:#eef1f6;color:var(--muted)} .logsum b{color:var(--ink)}
+.tag.h-ok{background:var(--ok-bg);color:var(--ok)} .tag.h-on{background:#fef3e0;color:#a35f00} .tag.h-nf{background:var(--bad-bg);color:var(--bad)}
+.rcard{max-width:520px}
+.btn.danger{background:var(--bad)} .btn.danger:hover{background:#a31f1f}
+.rinfo{background:#f6f8fc;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13.5px;margin-bottom:12px}
+.rconfirm{margin-top:12px;background:var(--bad-bg);color:#7a1717;border-radius:10px;padding:12px;font-size:13.5px}
+.rbtns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.rmsg{margin-top:14px;border-radius:10px;padding:10px 12px;font-size:13.5px}
+.rmsg.ok{background:var(--ok-bg);color:var(--ok)} .rmsg.no{background:var(--bad-bg);color:var(--bad)}
+.tag.rep{background:var(--warn-bg);color:var(--warn);margin-left:4px}
 .tag.cek{background:var(--ok-bg);color:var(--ok);margin-left:4px}
 .logst{font-size:13px;margin:10px 0 4px;padding:8px 12px;border-radius:10px}
 .logst.on{background:var(--ok-bg);color:var(--ok)} .logst.off{background:#eef1f6;color:var(--muted)}
@@ -251,6 +264,7 @@ body.vmode #vpage{display:flex}
       <button data-t="peserta">Daftar Hadir</button>
       <button data-t="mitra" class="t-mitra">Daftar Mitra</button>
       <button data-t="verifikasi">QR Verifikasi</button>
+      <button data-t="log" class="t-log hidden">Log Regis</button>
       <button data-t="kualitas">Kualitas Data</button>
     </nav>
   </div>
@@ -267,7 +281,9 @@ body.vmode #vpage{display:flex}
     <button data-t="peserta" class=""><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5C15 14.17 10.33 13 8 13zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.970 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>Daftar Hadir</button>
     <button data-t="mitra" class="d-mitra"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 7V3H2v18h20V7H12zM6 19H4v-2h2v2zm0-4H4v-2h2v2zm0-4H4V9h2v2zm0-4H4V5h2v2zm4 12H8v-2h2v2zm0-4H8v-2h2v2zm0-4H8V9h2v2zm0-4H8V5h2v2zm10 12h-8v-2h2v-2h-2v-2h2v-2h-2V9h8v10z"/></svg>Daftar Mitra</button>
     <button data-t="verifikasi" class=""><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M3 3h8v8H3V3zm2 2v4h4V5H5zm8-2h8v8h-8V3zm2 2v4h4V5h-4zM3 13h8v8H3v-8zm2 2v4h4v-4H5zm11-2h2v2h-2v-2zm-3 0h2v3h-2v-3zm5 3h3v2h-3v-2zm-5 2h3v3h-3v-3zm5 2h3v1h-3v-1zm1-7h2v3h-2v-3z"/></svg>QR Verifikasi</button>
+    <button data-t="log" class="d-log hidden"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></svg>Log Regis</button>
     <button data-t="kualitas" class=""><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm-1.06 13.54L7.4 12l1.41-1.41 2.12 2.12 4.24-4.24 1.41 1.41-5.64 5.66z"/></svg>Kualitas Data</button>
+    <button data-t="reset" class="d-reset hidden"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/></svg>Reset Log</button>
   </nav>
   <div class="d-foot" id="dfoot"></div>
 </aside>
@@ -278,7 +294,8 @@ body.vmode #vpage{display:flex}
   <!-- RINGKASAN -->
   <section data-p="ringkasan">
     <div class="kpis">
-      <div class="card kpi cek hidden" id="kpiCek" data-go="cek" role="button" tabindex="0" title="Lihat yang sudah check-in"><div class="lab">Sudah Check-in</div><div class="val" id="kCek">–</div><div class="sub" id="kCekSub">&nbsp;</div></div>
+      <div class="card kpi cek hidden" id="kpiCek" data-go="cek" role="button" tabindex="0" title="Lihat yang sudah registrasi"><div class="lab">Sudah Registrasi</div><div class="val" id="kCek">–</div><div class="sub" id="kCekSub">&nbsp;</div></div>
+      <div class="card kpi logbtn hidden" id="kpiLog" data-go="log" role="button" tabindex="0" title="Buka Log Regis"><div class="lab">Log Regis</div><div class="val"><svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor" aria-hidden="true"><path d="M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></svg><span id="kLog">–</span></div><div class="sub">riwayat verifikasi</div></div>
       <div class="card kpi" data-go="all" role="button" tabindex="0" title="Lihat Daftar Hadir"><div class="lab">Hadir (unik)</div><div class="val" id="kUnik">–</div><div class="sub" id="kUnikSub">&nbsp;</div></div>
       <div class="card kpi off" data-go="off" role="button" tabindex="0" title="Lihat yang hadir offline"><div class="lab">Hadir Offline</div><div class="val" id="kOff">–</div><div class="sub" id="kOffSub">&nbsp;</div></div>
       <div class="card kpi on" data-go="on" role="button" tabindex="0" title="Lihat yang hadir online"><div class="lab">Hadir Online</div><div class="val" id="kOn">–</div><div class="sub" id="kOnSub">&nbsp;</div></div>
@@ -334,7 +351,7 @@ body.vmode #vpage{display:flex}
         <input id="q" type="search" placeholder="Cari nama, jabatan, atau NIP…">
         <select id="fSatker"><option value="">Semua satuan kerja</option></select>
         <select id="fHadir"><option value="">Semua kehadiran</option><option>Offline</option><option>Online</option></select>
-        <select id="fCek" class="hidden"><option value="">Semua status check-in</option><option value="sudah">Sudah check-in</option><option value="belum">Belum check-in</option></select>
+        <select id="fCek" class="hidden"><option value="">Semua status registrasi</option><option value="sudah">Sudah registrasi</option><option value="belum">Belum registrasi</option></select>
         <select id="fTgl"><option value="">Semua tanggal respons</option></select>
         <select id="fView"><option value="unik">Tampilkan: hadir unik</option><option value="semua">Tampilkan: semua respons</option></select>
       </div>
@@ -399,6 +416,49 @@ body.vmode #vpage{display:flex}
           </div>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- LOG REGIS -->
+  <section data-p="log" class="hidden">
+    <div class="card">
+      <h2>Log Regis <small id="cntLog"></small></h2>
+      <div class="err-box hidden" id="lErr"></div>
+      <div class="logsum" id="logSum"></div>
+      <div class="toolbar">
+        <input id="ql" type="search" placeholder="Cari nama, satuan kerja, atau NIP…">
+        <select id="fHasil"><option value="">Semua hasil</option><option value="Disetujui">Disetujui</option><option value="Ditolak - terdaftar online">Ditolak - terdaftar online</option><option value="Ditolak - belum konfirmasi">Ditolak - belum konfirmasi</option></select>
+        <select id="fViewL"><option value="orang">Tampilkan: per orang</option><option value="semua">Tampilkan: semua percobaan</option></select>
+      </div>
+      <div class="tscroll">
+        <table>
+          <thead><tr><th>#</th><th>Nama</th><th>NIP</th><th>Satuan Kerja</th><th>Hasil</th><th>Waktu</th></tr></thead>
+          <tbody id="lbody"></tbody>
+        </table>
+      </div>
+      <div class="pager" id="pgL" data-key="l"></div>
+      <p class="note">Sumber: Google Sheet "Log Verifikasi Digiwave 2026" (hasil scan QR), diperbarui otomatis setiap 60 detik. Pada tampilan "per orang", verifikasi berulang dengan NIP yang sama digabung dan diberi tanda jumlahnya.</p>
+    </div>
+  </section>
+
+  <!-- RESET LOG (hanya dari menu garis tiga) -->
+  <section data-p="reset" class="hidden">
+    <div class="card rcard">
+      <h2>Reset Log Regis</h2>
+      <p class="muted" style="margin-top:0">Mengosongkan Log Regis sehingga hitungan registrasi mulai dari 0. Isi log lama dipindahkan ke tab arsip di Google Sheet (tidak hilang).</p>
+      <form id="rAuth" autocomplete="off">
+        <div class="field"><label for="rPwd">Password</label><input id="rPwd" type="password" autocomplete="current-password" required></div>
+        <button class="btn" id="rAuthBtn" type="submit">Masuk</button>
+      </form>
+      <div id="rStep2" class="hidden">
+        <div class="rinfo" id="rInfo"></div>
+        <button class="btn danger" id="rBtn" type="button">Reset</button>
+        <div id="rConfirm" class="hidden rconfirm">
+          <b>Yakin reset log?</b> Semua data Log Regis akan dikosongkan dan angka Sudah Registrasi kembali ke 0.
+          <div class="rbtns"><button class="btn danger" id="rYes" type="button">Ya, reset sekarang</button><button class="btn light" id="rNo" type="button">Batal</button></div>
+        </div>
+      </div>
+      <div class="rmsg hidden" id="rMsg"></div>
     </div>
   </section>
 
@@ -2747,14 +2807,19 @@ var MITRA_SHEET_ID = '1NGtIN89bHyVUo7xG1pTENzwLWsj-NaN_HI9jUziOu5M'; // data Mit
 var MITRA_GID = '';            // kosong = sheet pertama
 var REFRESH_SEC = 60;
 // URL Web App Google Apps Script untuk mencatat hasil verifikasi (kosongkan jika belum dipasang)
+// Google Sheet log verifikasi (dibaca langsung, akses Viewer). Penulisan tetap lewat LOG_API_URL.
+var LOG_SHEET_ID = '1puDx_c6esQT04rgcn8URENB4PKCy0BLlDZpzco99l00';
+var LOG_SHEET_NAME = 'Log Verifikasi';
 var LOG_API_URL = 'https://script.google.com/macros/s/AKfycbx23QdQLIl6XbHgncvFndnbRvNfjGxwv_QOrqEHRd1pxqoIDZ6avuQ83w_oImZwMLWL/exec';
 // Daftar unit untuk donut Kantor Pusat & UPT
 var UNIT_PUSAT = ["Sekretariat Direktorat Jenderal Infrastruktur Digital","Direktorat Akselerasi Infrastruktur Digital","Direktorat Layanan Infrastruktur Digital","Direktorat Penataan Spektrum Frekuensi Radio, Orbit Satelit, dan Standardisasi Infrastruktur Digital","Direktorat Pengendalian Infrastruktur Digital","Direktorat Strategi dan Kebijakan Infrastruktur Digital","Balai Besar Pengujian Perangkat Telekomunikasi dan Digital"];
 var UNIT_UPT = ["Balmon SFR dan Infrastruktur Digital Kelas I Banda Aceh","Balmon SFR dan Infrastruktur Digital Kelas I Medan","Balmon SFR dan Infrastruktur Digital Kelas I Pekanbaru","Balmon SFR dan Infrastruktur Digital Kelas I Batam","Balmon SFR dan Infrastruktur Digital Kelas I Palembang","Balmon SFR dan Infrastruktur Digital Kelas I Lampung","Balmon SFR dan Infrastruktur Digital Kelas I Tangerang","Balmon SFR dan Infrastruktur Digital Kelas I Jakarta","Balmon SFR dan Infrastruktur Digital Kelas I Bandung","Balmon SFR dan Infrastruktur Digital Kelas I Semarang","Balmon SFR dan Infrastruktur Digital Kelas I Surabaya","Balmon SFR dan Infrastruktur Digital Kelas I Yogyakarta","Balmon SFR dan Infrastruktur Digital Kelas I Samarinda","Balmon SFR dan Infrastruktur Digital Kelas I Pontianak","Balmon SFR dan Infrastruktur Digital Kelas I Denpasar","Balmon SFR dan Infrastruktur Digital Kelas I Mataram","Balmon SFR dan Infrastruktur Digital Kelas I Kupang","Balmon SFR dan Infrastruktur Digital Kelas I Makassar","Balmon SFR dan Infrastruktur Digital Kelas I Manado","Balmon SFR dan Infrastruktur Digital Kelas II Padang","Balmon SFR dan Infrastruktur Digital Kelas II Jambi","Balmon SFR dan Infrastruktur Digital Kelas II Pangkalpinang","Balmon SFR dan Infrastruktur Digital Kelas II Bengkulu","Balmon SFR dan Infrastruktur Digital Kelas II Palangkaraya","Balmon SFR dan Infrastruktur Digital Kelas II Banjarmasin","Balmon SFR dan Infrastruktur Digital Kelas II Palu","Balmon SFR dan Infrastruktur Digital Kelas II Gorontalo","Balmon SFR dan Infrastruktur Digital Kelas II Merauke","Balmon SFR dan Infrastruktur Digital Kelas II Jayapura","Balmon SFR dan Infrastruktur Digital Kelas II Kendari","Balmon SFR dan Infrastruktur Digital Kelas II Ternate","Loka Monitor SFR dan Infrastruktur Digital Tanjung Selor","Loka Monitor SFR dan Infrastruktur Digital Mamuju","Loka Monitor SFR dan Infrastruktur Digital Ambon","Loka Monitor SFR dan Infrastruktur Digital Manokwari"];
-function sources(id,gid){var g=gid?'&gid='+gid:'';return [
-  'https://docs.google.com/spreadsheets/d/'+id+'/export?format=csv'+g,
-  'https://docs.google.com/spreadsheets/d/'+id+'/gviz/tq?tqx=out:csv'+g
-]}
+function sheetParam(gid){return !gid?'':(/^\d+$/.test(gid)?'&gid='+gid:'&sheet='+encodeURIComponent(gid))}
+function sources(id,gid){var g=sheetParam(gid), s=[];
+  if(!gid||/^\d+$/.test(gid)) s.push('https://docs.google.com/spreadsheets/d/'+id+'/export?format=csv'+g); // export hanya mendukung gid
+  s.push('https://docs.google.com/spreadsheets/d/'+id+'/gviz/tq?tqx=out:csv'+g);
+  return s;
+}
 // =======================
 
 var $ = function(id){return document.getElementById(id)};
@@ -2820,7 +2885,7 @@ function fetchJSONP(id,gid){
       resolve([head].concat(rows));
     };
     s.onerror=function(){clearTimeout(timer);cleanup();reject(new Error('Tidak dapat terhubung ke Google'))};
-    s.src='https://docs.google.com/spreadsheets/d/'+id+'/gviz/tq?tqx=responseHandler:'+name+(gid?'&gid='+gid:'')+'&headers=1&_='+Date.now();
+    s.src='https://docs.google.com/spreadsheets/d/'+id+'/gviz/tq?tqx=responseHandler:'+name+sheetParam(gid)+'&headers=1&_='+Date.now();
     document.head.appendChild(s);
   });
 }
@@ -2836,8 +2901,34 @@ function jsonpGet(url,timeoutMs){
   });
 }
 state.checkin={};
+state.log=null; state.logUnsupported=false;
+function buildLog(a){
+  if(!a||!a.length) return [];
+  var h=a[0].map(function(x){return clean(x).toLowerCase()});
+  function col(re,fb){for(var i=0;i<h.length;i++) if(re.test(h[i])) return i; return fb}
+  var C={t:col(/waktu|timestamp/,0),nip:col(/nip/,1),nama:col(/nama/,2),sat:col(/satuan|satker/,3),hasil:col(/hasil/,4),ke:col(/verifikasi/,5)};
+  return a.slice(1).map(function(r){var d=parseTs(clean(r[C.t])); return {t:d?d.getTime():null, nip:normNip(r[C.nip]), nama:clean(r[C.nama]), sat:clean(r[C.sat]), hasil:clean(r[C.hasil]), ke:parseInt(r[C.ke],10)||1}})
+    .filter(function(r){return r.t||r.nip});
+}
+function applyLog(rows){
+  state.log=rows; state.logUnsupported=false; state.logErr=null;
+  var m={}; rows.slice().sort(function(a,b){return (a.t||0)-(b.t||0)}).forEach(function(r){ if(r.hasil==='Disetujui' && r.nip && m[r.nip]===undefined) m[r.nip]=r.t||0 });
+  state.checkin=m; state.ciErr=null;
+}
 function loadCheckin(){
+  if(LOG_SHEET_ID) return fetchData(LOG_SHEET_ID,LOG_SHEET_NAME).then(function(a){applyLog(buildLog(a))}).catch(function(e){
+    if(LOG_API_URL) return loadCheckinApi(); state.logErr=e.message; state.ciErr=e.message;
+  });
+  return loadCheckinApi();
+}
+function loadCheckinApi(){
   if(!LOG_API_URL) return Promise.resolve();
+  return jsonpGet(LOG_API_URL+'?action=log').then(function(d){
+    if(d&&d.ok&&d.rows){ applyLog(d.rows); return; }
+    state.logUnsupported=true; return loadSummary();
+  }).catch(function(e){state.logErr=e.message; state.ciErr=e.message});
+}
+function loadSummary(){
   return jsonpGet(LOG_API_URL+'?action=summary').then(function(d){
     if(!d||!d.ok) throw new Error((d&&d.error)||'Respons log tidak valid');
     var m={}; (d.checkin||[]).forEach(function(x){m[x.nip]=x.t||0}); state.checkin=m; state.ciErr=null;
@@ -2863,8 +2954,42 @@ function buildMitra(a){
   }).filter(function(m){return m.nama});
   state.mitraErr=null;
 }
+function fmtDT(t){return t? new Date(t).toLocaleString('id-ID',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}) : '—'}
+function hasilTag(h){var c=h==='Disetujui'?'h-ok':(/online/i.test(h)?'h-on':'h-nf'); return '<span class="tag '+c+'">'+esc(h||'—')+'</span>'}
+function renderLog(){
+  var useLog=!!(LOG_API_URL||LOG_SHEET_ID);
+  if(!useLog) return;
+  var L=(state.log||[]).slice().sort(function(a,b){return (b.t||0)-(a.t||0)});
+  var errEl=$('lErr');
+  if(state.logUnsupported){errEl.innerHTML='Script Google belum diperbarui ke versi yang mendukung Log Regis. Perbarui kode Apps Script lalu <b>Deploy → Manage deployments → Edit → New version</b>.';errEl.classList.remove('hidden')}
+  else if(state.logErr){errEl.textContent='Log tidak dapat dimuat ('+state.logErr+').'+(L.length?' Menampilkan data terakhir.':'');errEl.classList.remove('hidden')}
+  else errEl.classList.add('hidden');
+  // kelompokkan per NIP
+  var g={}, people=[];
+  L.slice().reverse().forEach(function(r){var k=r.nip||('x'+r.t); if(!g[k]){g[k]={nip:r.nip,rows:[]};people.push(g[k])} g[k].rows.push(r)});
+  people.forEach(function(p){var last=p.rows[p.rows.length-1], ok=p.rows.filter(function(r){return r.hasil==='Disetujui'})[0];
+    p.nama=(p.rows.filter(function(r){return r.nama}).pop()||{}).nama||''; p.sat=(p.rows.filter(function(r){return r.sat}).pop()||{}).sat||'';
+    p.hasil=ok?'Disetujui':last.hasil; p.t=ok?ok.t:last.t; p.last=last.t; p.n=p.rows.length; p.firstOk=ok?ok.t:null;});
+  people.sort(function(a,b){return (b.last||0)-(a.last||0)});
+  var nOk=people.filter(function(p){return p.hasil==='Disetujui'}).length, nOn=people.filter(function(p){return /online/i.test(p.hasil)}).length, nNf=people.length-nOk-nOn, nRep=people.filter(function(p){return p.n>1}).length;
+  $('kLog').textContent=state.logUnsupported?'–':L.length;
+  $('logSum').innerHTML='<span><b>'+L.length+'</b> percobaan</span><span><b>'+people.length+'</b> orang</span><span><b>'+nOk+'</b> disetujui</span><span><b>'+nOn+'</b> ditolak (online)</span><span><b>'+nNf+'</b> belum konfirmasi</span><span><b>'+nRep+'</b> verifikasi berulang</span>';
+  var q=$('ql').value.toLowerCase().trim(), qn=q.replace(/\D/g,''), fh=$('fHasil').value, all=$('fViewL').value==='semua';
+  var list=(all?L:people).filter(function(x){
+    if(fh && x.hasil!==fh) return false;
+    if(q && ((x.nama||'')+' '+(x.sat||'')).toLowerCase().indexOf(q)<0 && !(qn.length>=4 && (x.nip||'').indexOf(qn)>=0)) return false;
+    return true;
+  });
+  $('cntLog').textContent=list.length+(all?' percobaan':' orang');
+  var pg=paginate(list,'l','pgL');
+  $('lbody').innerHTML=pg.items.map(function(x,i){i+=pg.start;
+    var rep= all? (x.ke>1?'<span class="tag rep">ke-'+x.ke+'</span>':'') : (x.n>1?'<span class="tag rep">'+x.n+'× verifikasi</span>':'');
+    var waktu= all? fmtDT(x.t) : (x.n>1? fmtDT(x.firstOk||x.rows[0].t)+'<br><span class="muted" style="font-size:12px">terakhir '+fmtDT(x.last)+'</span>' : fmtDT(x.t));
+    return '<tr><td class="c-no muted">'+(i+1)+'</td><td class="c-nama" data-k="">'+esc(x.nama||'(tidak terdaftar)')+rep+'</td><td data-k="NIP" class="mono">'+esc(x.nip?mask(x.nip):'—')+'</td><td data-k="Satuan kerja">'+esc(x.sat||'—')+'</td><td data-k="Hasil">'+hasilTag(x.hasil)+'</td><td data-k="Waktu" class="muted">'+waktu+'</td></tr>';
+  }).join('') || '<tr><td colspan="6" class="muted" style="text-align:center;padding:24px">'+(L.length?'Tidak ada data yang cocok.':'Belum ada verifikasi.')+'</td></tr>';
+}
 var PAGE_SIZE=5;
-state.pg={p:1,m:1};
+state.pg={p:1,m:1,l:1};
 function paginate(list,key,pagerId){
   var total=list.length, pages=Math.max(1,Math.ceil(total/PAGE_SIZE));
   var cur=Math.min(Math.max(1,state.pg[key]||1),pages); state.pg[key]=cur;
@@ -2982,8 +3107,8 @@ function renderAll(){
   $('kOff').textContent=off; $('kOffSub').textContent=P.length?Math.round(off/P.length*100)+'% hadir':'';
   $('kOn').textContent=on; $('kOnSub').textContent=P.length?Math.round(on/P.length*100)+'% hadir':'';
   $('kSatker').textContent=sats.length; $('kDup').textContent=dupResp;
-  var useLog=!!LOG_API_URL;
-  $('kpiCek').classList.toggle('hidden',!useLog); document.querySelector('.kpis').classList.toggle('k7',useLog); $('fCek').classList.toggle('hidden',!useLog);
+  var useLog=!!(LOG_API_URL||LOG_SHEET_ID);
+  $('kpiCek').classList.toggle('hidden',!useLog); document.querySelector('.kpis').classList.toggle('k8',useLog); $('kpiLog').classList.toggle('hidden',!useLog); [].forEach.call(document.querySelectorAll('[data-t=log]'),function(b){b.classList.toggle('hidden',!useLog)}); [].forEach.call(document.querySelectorAll('[data-t=reset]'),function(b){b.classList.toggle('hidden',!LOG_API_URL)}); $('fCek').classList.toggle('hidden',!useLog);
   if(useLog){
     var offP=P.filter(function(p){return p.hadir==='Offline'}), ci=offP.filter(function(p){return ciTime(p.nip)}).length;
     $('kCek').textContent=state.ciErr&&!Object.keys(state.checkin).length?'!':ci;
@@ -3019,7 +3144,7 @@ function renderAll(){
   var fs=$('fSatker'), cur=fs.value;
   fs.innerHTML='<option value="">Semua satuan kerja</option>'+sats.map(function(s){return '<option'+(s===cur?' selected':'')+'>'+esc(s)+'</option>'}).join('');
   fillDateSelect($('fTgl'),state.rows);
-  renderTable(); renderIssues(); renderMitra(); renderBarMitra();
+  renderTable(); renderIssues(); renderMitra(); renderBarMitra(); renderLog();
   $('lastTxt').textContent=state.loadedAt.toLocaleTimeString('id-ID');
 }
 function normSat(s){return String(s).toLowerCase().replace(/[^a-z0-9]/g,'')}
@@ -3053,7 +3178,7 @@ function renderTable(){
   $('tbody').innerHTML=pg.items.map(function(x,i){i+=pg.start;
     var dup=all? (x.dup?'<span class="tag dup">ganda</span>':'') : (x.dup?'<span class="tag dup">'+x.rows.length+'× isi</span>':'');
     var bad=x.nipValid?'':'<span class="tag bad">NIP?</span>';
-    return '<tr><td class="c-no muted">'+(i+1)+'</td><td class="c-nama" data-k="">'+esc(x.nama)+dup+'</td><td data-k="NIP" class="mono">'+esc(x.nipValid?mask(x.nip):(x.nipRaw||'—'))+bad+'</td><td data-k="Satuan kerja">'+esc(x.satker)+'</td><td data-k="Jabatan">'+esc(x.jab||'—')+'</td><td data-k="Kehadiran"><span class="tag '+esc(x.hadir)+'">'+esc(x.hadir)+'</span>'+(ciTime(x.nip)?'<span class="tag cek" title="Sudah check-in">✓ '+ciTime(x.nip)+'</span>':'')+'</td><td data-k="Waktu isi" class="muted">'+fmtTime(x.ts)+'</td></tr>';
+    return '<tr><td class="c-no muted">'+(i+1)+'</td><td class="c-nama" data-k="">'+esc(x.nama)+dup+'</td><td data-k="NIP" class="mono">'+esc(x.nipValid?mask(x.nip):(x.nipRaw||'—'))+bad+'</td><td data-k="Satuan kerja">'+esc(x.satker)+'</td><td data-k="Jabatan">'+esc(x.jab||'—')+'</td><td data-k="Kehadiran"><span class="tag '+esc(x.hadir)+'">'+esc(x.hadir)+'</span>'+(ciTime(x.nip)?'<span class="tag cek" title="Sudah registrasi">✓ '+ciTime(x.nip)+'</span>':'')+'</td><td data-k="Waktu isi" class="muted">'+fmtTime(x.ts)+'</td></tr>';
   }).join('') || '<tr><td colspan="7" class="muted" style="text-align:center;padding:24px">Tidak ada data yang cocok.</td></tr>';
 }
 
@@ -3138,16 +3263,18 @@ function load(){
 
 // ---------- TABS ----------
 function showTab(t){
+  if(t==='reset' || state.rHash) resetAuthUI(); // selalu minta password lagi saat masuk halaman Reset
   [].forEach.call(document.querySelectorAll('#tabs button, #dnav button'),function(b){b.classList.toggle('on',b.dataset.t===t)});
   [].forEach.call(document.querySelectorAll('section[data-p]'),function(s){s.classList.toggle('hidden',s.dataset.p!==t)});
   if(t==='verifikasi') drawQR();
 }
 $('tabs').addEventListener('click',function(e){var b=e.target.closest('button');if(b)showTab(b.dataset.t)});
 ['q','fSatker','fHadir','fCek','fTgl','fView'].forEach(function(id){$(id).addEventListener('input',function(){state.pg.p=1;renderTable()})});
+['ql','fHasil','fViewL'].forEach(function(id){$(id).addEventListener('input',function(){state.pg.l=1;renderLog()})});
 ['qm','fIns','fTglM'].forEach(function(id){$(id).addEventListener('input',function(){state.pg.m=1;renderMitra()})});
-['pgP','pgM'].forEach(function(id){$(id).addEventListener('click',function(e){
+['pgP','pgM','pgL'].forEach(function(id){$(id).addEventListener('click',function(e){
   var b=e.target.closest('button[data-pg]'); if(!b||b.disabled) return;
-  var key=this.dataset.key; state.pg[key]=+b.dataset.pg; (key==='p'?renderTable:renderMitra)();
+  var key=this.dataset.key; state.pg[key]=+b.dataset.pg; ({p:renderTable,m:renderMitra,l:renderLog})[key]();
   var card=this.closest('.card'), top=card.getBoundingClientRect().top; if(top<0) card.scrollIntoView({behavior:'smooth',block:'start'});
 })});
 $('btnRefresh').addEventListener('click',function(){load().catch(function(){})});
@@ -3184,6 +3311,40 @@ bindClick('barMitra','.bar.clk',function(b){openMitra({ins:b.dataset.ins})});
 bindClick('days','.d.clk',function(b){openHadir({day:b.dataset.day})});
 bindClick('daysM','.d.clk',function(b){openMitra({day:b.dataset.day})});
 
+// ---------- RESET LOG (password dicek oleh Apps Script) ----------
+function sha256Hex(s){
+  if(!(window.crypto&&crypto.subtle)) return Promise.reject(new Error('Browser tidak mendukung enkripsi. Buka dashboard lewat alamat https.'));
+  return crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)).then(function(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return ('0'+x.toString(16)).slice(-2)}).join('')});
+}
+function rMsg(cls,html){var m=$('rMsg'); m.className='rmsg '+cls; m.innerHTML=html; if(!cls) m.className='rmsg hidden';}
+function resetAuthUI(){state.rHash=null; $('rPwd').value=''; $('rAuth').classList.remove('hidden'); $('rStep2').classList.add('hidden'); $('rConfirm').classList.add('hidden'); rMsg('', '');}
+$('rAuth').addEventListener('submit',function(e){
+  e.preventDefault(); if(!LOG_API_URL){rMsg('no','Pencatatan belum aktif.');return}
+  var b=$('rAuthBtn'); b.disabled=true; b.textContent='Memeriksa…'; rMsg('','');
+  sha256Hex($('rPwd').value).then(function(h){
+    return jsonpGet(LOG_API_URL+'?action=auth&h='+h,15000).then(function(d){
+      if(!d||!d.ok) throw new Error((d&&d.error)||'Password salah.');
+      state.rHash=h; $('rPwd').value=''; $('rAuth').classList.add('hidden'); $('rStep2').classList.remove('hidden');
+      var n=(state.log||[]).length;
+      $('rInfo').innerHTML='Log saat ini: <b>'+n+'</b> percobaan, <b>'+Object.keys(state.checkin||{}).length+'</b> orang sudah registrasi.';
+    });
+  }).catch(function(err){ rMsg('no',esc(err.message==='Tidak dapat terhubung'?'Tidak dapat terhubung ke script. Pastikan versi script terbaru sudah di-deploy.':err.message)); })
+  .finally(function(){b.disabled=false;b.textContent='Masuk'});
+});
+$('rBtn').addEventListener('click',function(){$('rConfirm').classList.remove('hidden')});
+$('rNo').addEventListener('click',function(){$('rConfirm').classList.add('hidden')});
+$('rYes').addEventListener('click',function(){
+  var y=$('rYes'); y.disabled=true; y.textContent='Mereset…';
+  jsonpGet(LOG_API_URL+'?action=reset&h='+state.rHash,30000).then(function(d){
+    if(!d||!d.ok) throw new Error((d&&d.error)||'Reset gagal.');
+    state.log=[]; state.checkin={}; renderAll();
+    $('rStep2').classList.add('hidden'); state.rHash=null;
+    rMsg('ok','✓ Log berhasil direset. '+(d.archived? '<b>'+d.archived+'</b> baris dipindahkan ke tab <b>'+esc(d.sheet)+'</b> di Google Sheet.':'Log memang sudah kosong.')+' Angka Sudah Registrasi kembali ke 0.');
+    setTimeout(function(){load().catch(function(){})},1500);
+  }).catch(function(err){ rMsg('no',esc(err.message)); })
+  .finally(function(){y.disabled=false;y.textContent='Ya, reset sekarang'; $('rConfirm').classList.add('hidden')});
+});
+
 // ---------- KOTAK KPI BISA DIKLIK ----------
 function scrollToEl(el){ if(el) setTimeout(function(){el.scrollIntoView({behavior:'smooth',block:'start'})},50); }
 function kpiGo(go){
@@ -3192,6 +3353,8 @@ function kpiGo(go){
     $('fHadir').value= (go==='off'||go==='cek')?'Offline':(go==='on'?'Online':'');
     $('fCek').value= go==='cek'?'sudah':'';
     state.pg.p=1; renderTable(); showTab('peserta'); window.scrollTo({top:0,behavior:'smooth'});
+  } else if(go==='log'){
+    showTab('log'); window.scrollTo({top:0,behavior:'smooth'});
   } else if(go==='satker'){
     state.barAll=true; renderAll(); scrollToEl($('barSatker').closest('.card'));
   } else if(go==='dup'){
@@ -3217,7 +3380,7 @@ function defaultVUrl(){return location.href.split('#')[0].replace(/[?&]mode=veri
 $('qrUrl').value=defaultVUrl();
 function drawLogStatus(){
   var el=$('logStatus'); if(!el) return;
-  if(LOG_API_URL){el.className='logst on'; el.textContent='✓ Pencatatan aktif — setiap hasil verifikasi tercatat di Google Sheet "Log Verifikasi".'+(state.ciErr?' (Ringkasan check-in gagal dimuat: '+state.ciErr+')':'')}
+  if(LOG_API_URL){el.className='logst on'; el.textContent='✓ Pencatatan aktif — setiap hasil verifikasi tercatat di Google Sheet "Log Verifikasi".'+(state.ciErr?' (Ringkasan registrasi gagal dimuat: '+state.ciErr+')':'')}
   else {el.className='logst off'; el.textContent='Pencatatan ke Google Sheet belum aktif. Verifikasi tetap berjalan, tetapi hasilnya tidak tersimpan.'}
 }
 function drawQR(){

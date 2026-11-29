@@ -23,11 +23,16 @@ Nyaman dibuka di laptop maupun HP. Di layar kecil, tabel peserta otomatis beruba
 
 | Tab | Isi |
 |---|---|
-| **Ringkasan** | Jumlah peserta unik, offline/online, jumlah satuan kerja, isian ganda, jumlah mitra kerja, grafik per satuan kerja, komposisi kehadiran, dan respons per hari |
-| **Daftar Peserta** | Pencarian dan filter (satuan kerja, jenis kehadiran). Bisa menampilkan peserta unik atau semua respons. NIP disamarkan |
-| **Daftar Mitra** | Daftar mitra kerja/undangan industri dari Google Form terpisah (info tambahan), dengan pencarian dan filter instansi. Nomor WhatsApp disamarkan |
+| **Ringkasan** | Jumlah hadir unik, offline/online, satuan kerja, isian ganda, dan mitra kerja; grafik hadir per satuan kerja dan mitra per PT/instansi (Top 5 + lihat semua); komposisi kehadiran; respons per hari; donut Kantor Pusat & UPT (unit sudah/belum konfirmasi) |
+| **Daftar Hadir** | Pencarian dan filter (satuan kerja, jenis kehadiran, tanggal respons). Bisa menampilkan hadir unik atau semua respons. NIP disamarkan |
+| **Daftar Mitra** | Daftar mitra kerja/undangan industri dari Google Form terpisah (info tambahan), dengan pencarian dan filter instansi serta tanggal respons. Nomor WhatsApp disamarkan |
 | **QR Verifikasi** | QR code menuju halaman verifikasi, bisa diunduh sebagai PNG untuk dicetak |
 | **Kualitas Data** | Catatan otomatis: isian ganda, NIP tidak valid, penulisan NIP tidak standar, dan sebagainya |
+
+### Navigasi cepat (klik / tap)
+- **Kotak KPI** → membuka daftar terkait (mis. Hadir Offline → Daftar Hadir terfilter Offline; Mitra Kerja → Daftar Mitra).
+- **Batang grafik satuan kerja / instansi** → Daftar Hadir / Daftar Mitra terfilter sesuai satker atau instansi tersebut.
+- **Batang grafik Respons Masuk per Hari** → daftar respons pada tanggal tersebut (biru = hadir, pink = mitra).
 
 ### 3. Verifikasi kehadiran via QR code
 Alur di lokasi acara:
@@ -44,13 +49,23 @@ Alur di lokasi acara:
 
 > Jika peserta mengisi formulir lebih dari sekali, cukup satu isian berstatus Offline untuk dinyatakan boleh masuk.
 
+### 4. Pencatatan hasil verifikasi ke Google Sheet (opsional)
+Jika `LOG_API_URL` diisi (URL Web App Google Apps Script dari file `apps-script-verifikasi.gs`). **Menulis** log lewat Apps Script; **membaca** log (Log Regis & Sudah Registrasi) langsung dari Google Sheet `LOG_SHEET_ID` yang dibagikan sebagai Viewer, karena lebih cepat dan tahan beban saat banyak yang membuka dashboard:
+- Setiap verifikasi dicatat ke tab **Log Verifikasi**: waktu, NIP, nama, satuan kerja, hasil, verifikasi ke-berapa, dan perangkat.
+- Pengecekan NIP dilakukan oleh script di server Google, sehingga hasil tercatat tidak bisa dimanipulasi dari HP.
+- Scan ulang tetap dicatat. Peserta melihat info *"Verifikasi ke-2 · pertama disetujui pukul 08.15"*.
+- Halaman **Log Regis** menampilkan riwayat verifikasi (per orang atau semua percobaan), lengkap dengan tanda verifikasi berulang, filter hasil, dan pencarian. Bisa dibuka dari kotak **Log Regis** di Ringkasan.
+- Dashboard menampilkan kotak **Sudah Registrasi** (X dari Y hadir offline), filter status registrasi di Daftar Hadir, dan tanda ✓ jam registrasi.
+- Jika script tidak terjangkau, verifikasi tetap berjalan (di HP), dengan keterangan "hasil belum tercatat".
+
 ---
 
 ## Struktur repository
 
 ```
-├── index.html   # Dashboard lengkap (HTML + CSS + JS dalam satu file)
-└── README.md    # Dokumentasi ini
+├── index.html                 # Dashboard lengkap (HTML + CSS + JS dalam satu file)
+├── apps-script-verifikasi.gs  # Script Google untuk mencatat hasil verifikasi (dipasang di Google Sheet, bukan di GitHub Pages)
+└── README.md                  # Dokumentasi ini
 ```
 
 Tidak ada server, database, atau proses build. Seluruh logika berjalan di browser.
@@ -81,6 +96,9 @@ var GID = '285352326';                                          // ID tab/sheet
 var MITRA_SHEET_ID = '1NGtIN89bHyVUo7xG1pTENzwLWsj-NaN_HI9jUziOu5M'; // ID Google Sheet Mitra Kerja
 var MITRA_GID = '';                                             // kosong = sheet pertama
 var REFRESH_SEC = 60;                                           // interval refresh (detik)
+var LOG_SHEET_ID = '1puDx_c6esQT04rgcn8URENB4PKCy0BLlDZpzco99l00'; // Sheet log (dibaca langsung, akses Viewer)
+var LOG_SHEET_NAME = 'Log Verifikasi';                          // nama tab log
+var LOG_API_URL = 'https://script.google.com/macros/s/…/exec';  // Web App Apps Script untuk MENULIS hasil verifikasi
 
 // bagian "---------- VERIFIKASI ----------"
 var FORM_URL = 'https://forms.gle/dB3de2T3CDBUH4u66';           // tautan Google Form
@@ -97,7 +115,7 @@ var FORM_URL = 'https://forms.gle/dB3de2T3CDBUH4u66';           // tautan Google
 
 ## Catatan & batasan
 
-- **Hasil verifikasi tidak tersimpan.** Hasilnya hanya tampil di layar HP peserta dan tidak dicatat ke Google Sheet. Untuk mencatat daftar hadir aktual, perlu tambahan (misalnya Google Apps Script).
+- **Pencatatan verifikasi bersifat opsional.** Tanpa `LOG_API_URL`, hasil verifikasi hanya tampil di HP peserta. Endpoint Web App dapat diakses siapa saja yang mengetahui URL-nya; jangan sebarkan URL tersebut di luar dashboard.
 - **Privasi.** NIP dan nomor WhatsApp disamarkan di dashboard, tetapi data mentah tetap bisa dilihat oleh siapa pun yang mengetahui link Google Sheet-nya. Bagikan link Sheet secara terbatas.
 - **NIP tidak valid.** Peserta dengan NIP kosong, tidak lengkap, atau bukan angka (misalnya "PJLP" atau "-") tidak akan ditemukan saat verifikasi. Perbaiki datanya langsung di Google Sheet.
 - **Akses jaringan.** Dashboard memerlukan akses ke `docs.google.com`. Jika jaringan kantor memblokirnya, data tidak dapat dimuat.
@@ -113,4 +131,4 @@ var FORM_URL = 'https://forms.gle/dB3de2T3CDBUH4u66';           // tautan Google
 
 ---
 
-© 2026 | Michael Heydemans | Tim DITI Direktorat Jenderal Infrastruktur Digital
+© 2026 Direktorat Jenderal Infrastruktur Digital
