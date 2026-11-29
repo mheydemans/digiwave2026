@@ -223,6 +223,7 @@ table.dt td.nw{white-space:nowrap;font-variant-numeric:tabular-nums}
   <a href="#dashboard" data-m="dash"><svg viewBox="0 0 24 24"><path d="M4 13h6V4H4zm10 7h6V11h-6zM4 20h6v-4H4zm10-9h6V4h-6z"/></svg>Dashboard</a>
   <a href="#daftar" data-m="daftar"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>Daftar Penerima</a>
   <a href="#kit" data-m="kit"><svg viewBox="0 0 24 24"><path d="M20 7H4v13h16zM16 7V4H8v3M4 12h16"/></svg>Meja Seminar Kit</a>
+  <a href="#" data-act="laporan"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Unduh Laporan<span class="ext">PDF</span></a>
   <div class="msep"></div>
   <a href="index.html"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V10l7-5 7 5v11M10 21v-5h4v5"/></svg>Dashboard Kehadiran<span class="ext">↗</span></a>
 </nav>
@@ -277,7 +278,7 @@ table.dt td.nw{white-space:nowrap;font-variant-numeric:tabular-nums}
         <select id="dSumber" aria-label="Sumber"><option value="">Semua sumber</option><option value="Mandiri">Mandiri (HP peserta)</option><option value="Petugas">Input petugas</option></select>
         <select id="dTgl" aria-label="Tanggal"><option value="">Semua tanggal</option></select>
         <select id="dSort" aria-label="Urutan"><option value="baru">Terbaru</option><option value="lama">Terlama</option><option value="nama">Nama A–Z</option><option value="antre">No. antrean</option></select>
-        <button type="button" class="pdfbtn" id="dPdf"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M20 2H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-8.5 7.5c0 .83-.67 1.5-1.5 1.5H9v2H7.5V7H10c.83 0 1.5.67 1.5 1.5v1zm5 2c0 .83-.67 1.5-1.5 1.5h-2.5V7H15c.83 0 1.5.67 1.5 1.5v3zm4-3H19v1h1.5V11H19v2h-1.5V7h3v1.5zM9 9.5h1v-1H9v1zM4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm10 5.5h1v-3h-1v3z"/></svg> Unduh PDF</button>
+        <button type="button" class="pdfbtn" id="dPdf"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M20 2H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-8.5 7.5c0 .83-.67 1.5-1.5 1.5H9v2H7.5V7H10c.83 0 1.5.67 1.5 1.5v1zm5 2c0 .83-.67 1.5-1.5 1.5h-2.5V7H15c.83 0 1.5.67 1.5 1.5v3zm4-3H19v1h1.5V11H19v2h-1.5V7h3v1.5zM9 9.5h1v-1H9v1zM4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm10 5.5h1v-3h-1v3z"/></svg> Lihat PDF</button>
       </div>
       <div style="overflow-x:auto"><table class="rec dt"><thead><tr><th>No.</th><th>Nama</th><th>Unit Kerja / Instansi</th><th class="o">NIP/NIK/ID</th><th>Status</th><th class="o">Daftar</th><th>Diserahkan</th><th class="o">Petugas</th><th class="o">Sumber</th></tr></thead><tbody id="dBody"><tr><td colspan="9" class="empty">Memuat…</td></tr></tbody></table></div>
       <div class="pager">
@@ -3250,7 +3251,7 @@ function menuOpen(on){ $('menu').classList.toggle('hidden',!on); $('menuOv').cla
   if(on) [].forEach.call(document.querySelectorAll('#menu a[data-m]'),function(a){ a.classList.toggle('on',a.getAttribute('data-m')===view); }); }
 $('menuBtn').onclick=function(){ menuOpen($('menu').classList.contains('hidden')); };
 $('menuOv').onclick=function(){ menuOpen(false); };
-[].forEach.call(document.querySelectorAll('#menu a'),function(a){ a.addEventListener('click',function(){ menuOpen(false); }); });
+[].forEach.call(document.querySelectorAll('#menu a'),function(a){ a.addEventListener('click',function(e){ menuOpen(false); if(a.getAttribute('data-act')==='laporan'){ e.preventDefault(); unduhLaporan(); } }); });
 document.addEventListener('keydown',function(e){ if(e.key==='Escape') menuOpen(false); });
 
 /* ================= DASHBOARD ================= */
@@ -3466,11 +3467,12 @@ function toJpeg(src){   // perkecil TTD agar PDF ringan
     im.onload=function(){ try{ var c=document.createElement('canvas'); c.width=300; c.height=120; var x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,300,120); x.drawImage(im,0,0,300,120); res(c.toDataURL('image/jpeg',0.82)); }catch(e){ res(null); } };
     im.onerror=function(){ res(null); }; im.src=src; });
 }
-$('dPdf').onclick=function(){
+var lapBusy=false;
+function unduhLaporan(){
   if (!(window.jspdf&&window.jspdf.jsPDF)){ alertMsg('Modul PDF tidak termuat.'); return; }
-  var btn=this;
+  if (lapBusy) return;
   (S.pin?Promise.resolve():askPin()).then(function(){
-    btn.disabled=true;
+    lapBusy=true;
     ovShow('<div class="spin"></div><h3>Menyiapkan PDF…</h3><p id="pdfStep">Mengambil data dan tanda tangan dari Google Drive. Untuk data banyak, proses ini bisa memakan waktu 1–2 menit.</p>');
     return apiPost({action:'pdf'},300000).then(function(d){
       if (!d.ok){ if(d.auth===false){ ss('sk_pin',null); S.pin=''; } throw new Error(d.error||'Gagal mengambil data'); }
@@ -3485,7 +3487,48 @@ $('dPdf').onclick=function(){
     $('pdfClose').onclick=closeOv;
     $('pdfOpen').onclick=function(){ if(mobile){ try{ var w=window.open(res.doc.output('bloburl',{filename:res.file}),'_blank'); if(!w) res.doc.save(res.file); }catch(e){ res.doc.save(res.file); } } else res.doc.save(res.file); };
   }).catch(function(e){ if(e) alertMsg('Gagal membuat PDF: '+e.message); })
-  .then(function(){ btn.disabled=false; });
+  .then(function(){ lapBusy=false; });
+}
+
+/* ---- Lihat PDF: sesuai filter/pencarian di layar, data sensitif disamarkan (tanpa PIN) ---- */
+function maskPdf(n){ n=String(n||''); return n.length>=10 ? n.slice(0,4)+new Array(n.length-7).join('*')+n.slice(-4) : (n.length>4 ? n.slice(0,2)+new Array(n.length-3).join('*')+n.slice(-2) : (n||'-')); }
+function dFilterText(){
+  var f=[]; if(D.q.trim()) f.push('Pencarian: "'+D.q.trim()+'"');
+  if(D.status) f.push('Status: '+D.status); if(D.unit) f.push('Unit: '+D.unit);
+  if(D.sumber) f.push('Sumber: '+(D.sumber==='Mandiri'?'Mandiri (HP peserta)':'Input petugas'));
+  if(D.tgl){ var p=D.tgl.split('-'); f.push('Tanggal: '+p[2]+'/'+p[1]+'/'+p[0]); }
+  f.push('Urut: '+$('dSort').options[$('dSort').selectedIndex].text);
+  return f;
+}
+$('dPdf').onclick=function(){
+  if (!(window.jspdf&&window.jspdf.jsPDF)){ alertMsg('Modul PDF tidak termuat.'); return; }
+  if (!D.rows){ alertMsg('Data belum termuat.'); return; }
+  try{
+    var list=dFiltered(), now=new Date(), doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+    var W=doc.internal.pageSize.getWidth(), M=12, ok=0; list.forEach(function(r){ if(r.status==='Diserahkan') ok++; });
+    doc.setFillColor(11,61,145); doc.rect(0,0,W,4,'F');
+    doc.setFont('helvetica','bold'); doc.setFontSize(16); doc.setTextColor(21,32,51);
+    doc.text(pdfClean('Daftar Penerima Seminar Kit - '+JUDUL.replace(/^Seminar Kit\s*[·-]\s*/,'')),M,15);
+    doc.setFont('helvetica','normal'); doc.setFontSize(9.5); doc.setTextColor(91,102,120);
+    var y=21; doc.splitTextToSize(pdfClean('Filter: '+dFilterText().join('  |  ')),W-2*M).forEach(function(l){ doc.text(l,M,y); y+=4.6; });
+    doc.text(pdfClean('Jumlah data: '+list.length+' orang ('+ok+' diserahkan, '+(list.length-ok)+' menunggu)   |   Dicetak: '+fmtFull(now.getTime())+' WIB   |   Sumber: Google Sheet seminar kit'),M,y); y+=3;
+    doc.autoTable({
+      head:[['No.','Nama','Jabatan','Unit Kerja / Instansi','NIP/NIK/ID','Status','Waktu Daftar','Waktu Diserahkan','Petugas','Sumber']],
+      body:list.map(function(r){ return [r.antre?pad3(r.antre):'-', r.nama, r.jab||'-', r.unit, maskPdf(r.id), r.status, fmtFull(r.daftar), r.serah?fmtFull(r.serah):'-', r.petugas||'-', r.sumber].map(pdfClean); }),
+      startY:y+2, margin:{left:M,right:M,bottom:14},
+      styles:{font:'helvetica',fontSize:8.5,cellPadding:1.8,textColor:[21,32,51],lineColor:[227,231,239],lineWidth:0.1,overflow:'linebreak'},
+      headStyles:{fillColor:[11,61,145],textColor:255,fontStyle:'bold'},
+      alternateRowStyles:{fillColor:[248,250,253]},
+      columnStyles:{0:{halign:'center',cellWidth:12}},
+      didDrawPage:function(){ var ph=doc.internal.pageSize.getHeight(); doc.setFontSize(8); doc.setTextColor(140,150,165);
+        doc.text('NIP/NIK/ID disamarkan untuk menjaga privasi.',M,ph-6); doc.text('Halaman '+doc.internal.getNumberOfPages(),W-M,ph-6,{align:'right'}); }
+    });
+    if (!list.length){ doc.setFontSize(10); doc.setTextColor(91,102,120); doc.text('Tidak ada data sesuai filter.',M,y+16); }
+    var file='Daftar-Penerima_'+now.getFullYear()+pad2(now.getMonth()+1)+pad2(now.getDate())+'-'+pad2(now.getHours())+pad2(now.getMinutes())+'.pdf';
+    var mobile=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));
+    if (mobile){ try{ var w=window.open(doc.output('bloburl',{filename:file}),'_blank'); if(!w) doc.save(file); }catch(e){ doc.save(file); } }
+    else doc.save(file);
+  }catch(e){ alertMsg('Gagal membuat PDF: '+e.message); }
 };
 function buildPdf(list,imgs){
   var now=new Date(), doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
@@ -3501,6 +3544,7 @@ function buildPdf(list,imgs){
     body:body.map(function(r){ return r.map(pdfClean); }), startY:25, margin:{left:M,right:M,bottom:14},
     styles:{font:'helvetica',fontSize:8.5,cellPadding:1.8,textColor:[21,32,51],lineColor:[227,231,239],lineWidth:0.1,overflow:'linebreak',valign:'middle'},
     headStyles:{fillColor:[11,61,145],textColor:255,fontStyle:'bold',valign:'middle'},
+    alternateRowStyles:{fillColor:[255,255,255]},
     columnStyles:{0:{halign:'center',cellWidth:18},1:{cellWidth:44},2:{cellWidth:52},3:{cellWidth:34},4:{cellWidth:28},5:{cellWidth:32,minCellHeight:11},6:{cellWidth:26},7:{cellWidth:'auto'}},
     didDrawCell:function(c){
       if (c.section!=='body' || c.column.index!==5) return; var img=imgs[c.row.index];
