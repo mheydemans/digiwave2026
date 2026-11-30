@@ -1,6 +1,8 @@
 /**
- * LAST UPDATE: 01 Dec 2026 03.05 WIB
- * Perubahan terakhir: daftar antrean petugas (queue) menyertakan Kategori dari Log Verifikasi
+ * LAST UPDATE: 01 Dec 2026 03.20 WIB
+ * Perubahan terakhir: PERBAIKAN error "Data peserta tidak ditemukan" saat Serahkan Kit — nomor kit
+ * seperti 002 tersimpan sebagai angka 2 di tab baru. Pencarian kini dinormalisasi & nomor disimpan sebagai teks.
+ * Sebelumnya: daftar antrean petugas (queue) menyertakan Kategori dari Log Verifikasi
  * (Internal / Mitra / Eksternal) untuk label berwarna.
  * Sebelumnya: stats menambahkan jumlah antrean dari Log Verifikasi (nomor = sudah dapat
  * nomor seminar kit, belumTtd = sudah dapat nomor tapi belum tanda tangan) untuk dashboard.
@@ -154,8 +156,9 @@ function checkPin_(pin) {
 function sheetPenerima_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let sh = ss.getSheetByName(SHEET_PENERIMA);
-  if (!sh) { sh = ss.insertSheet(SHEET_PENERIMA, 0); sh.appendRow(HEAD); }
-  if (sh.getRange(1, C.reg).getValue() !== HEAD[C.reg - 1] || sh.getRange(1, C.id).getValue() !== HEAD[C.id - 1]) {   // buat / upgrade header ke versi terbaru
+  let baru = false;
+  if (!sh) { sh = ss.insertSheet(SHEET_PENERIMA, 0); baru = true; }
+  if (baru || sh.getRange(1, C.reg).getValue() !== HEAD[C.reg - 1] || sh.getRange(1, C.id).getValue() !== HEAD[C.id - 1]) {   // buat / upgrade header ke versi terbaru
     sh.getRange(1, 1, 1, HEAD.length).setValues([HEAD]);
     sh.setFrozenRows(1);
     sh.getRange(1, 1, 1, HEAD.length).setFontWeight('bold').setBackground('#0b3d91').setFontColor('#ffffff');
@@ -187,10 +190,14 @@ function folder_() {
   if (id) { try { return DriveApp.getFolderById(id); } catch (e) {} }
   const f = DriveApp.createFolder(FOLDER_NAME); P.setProperty('TTD_FOLDER_ID', f.getId()); return f;
 }
+/** Cari baris berdasarkan Nomor Seminar Kit. Dibandingkan setelah dinormalisasi, sehingga
+ *  "002" tetap cocok walau sel tersimpan sebagai angka 2. */
 function findRow_(sh, id) {
   if (sh.getLastRow() < 2) return 0;
-  const hit = sh.getRange(2, C.id, sh.getLastRow() - 1, 1).createTextFinder(id).matchEntireCell(true).findNext();
-  return hit ? hit.getRow() : 0;
+  const k = keyOf_(id); if (!k) return 0;
+  const v = sh.getRange(2, C.id, sh.getLastRow() - 1, 1).getDisplayValues();
+  for (let i = 0; i < v.length; i++) if (keyOf_(v[i][0]) === k) return i + 2;
+  return 0;
 }
 function rowInfo_(sh, r) {
   const v = sh.getRange(r, 1, 1, HEAD.length).getValues()[0];
@@ -253,7 +260,7 @@ function queue_() {
 }
 
 function serah_(b) {
-  const id = normId_(b.id);
+  const id = keyOf_(b.id);
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     const sh = sheetPenerima_(), r = findRow_(sh, id);
@@ -303,7 +310,7 @@ function save_(b, sumber) {
     now = new Date();
     row = sh.getLastRow() + 1;
     sh.getRange(row, 1, 1, HEAD.length).setValues([[
-      now, id, nama, unit, '', '', '', '',
+      now, "'" + id, nama, unit, '', '', '', '',   // tanda ' agar 002 tetap teks, bukan angka 2
       mandiri ? '' : String(b.petugas || '').slice(0, 60), String(b.ua || '').slice(0, 150),
       mandiri ? MENUNGGU : DISERAHKAN, mandiri ? '' : now, sumber, antre, kat, '', ''
     ]]);
@@ -466,7 +473,7 @@ function stats_() {
   const G = { all: mk(), Internal: mk(), Mitra: mk() }, seen = {};
   let lastDay = '';
   rows.forEach(function (v) {
-    const id = normId_(v[C.id - 1]); if (!id || seen[id]) return; seen[id] = 1;
+    const id = keyOf_(v[C.id - 1]); if (!id || seen[id]) return; seen[id] = 1;
     const k = katOf_(v[C.kat - 1]), menunggu = statusOf_(v[C.status - 1]) === MENUNGGU;
     const t = v[C.serah - 1] instanceof Date ? v[C.serah - 1] : (v[0] instanceof Date ? v[0] : null);
     const u = String(v[C.unit - 1]).trim() || '(tanpa unit)';

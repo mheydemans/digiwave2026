@@ -3461,7 +3461,7 @@ function buildRows(a){
     function v(k){ return C[k]>=0 && r[C[k]]!=null ? String(r[C[k]]).trim() : ''; }
     var st=v('status')==='Menunggu'?'Menunggu':'Diserahkan', dd=parseTs(v('daftar')), sd=parseTs(v('serah'));
     if (!sd && st==='Diserahkan') sd=dd;
-    return {reg:v('reg'), kat:/mitra/i.test(v('kat'))?'Mitra':'Internal', id:normId(v('id')), nama:v('nama'), unit:v('unit'), jab:v('jab'), petugas:v('petugas'), status:st, sumber:v('sumber')||'Petugas',
+    return {reg:v('reg'), kat:/mitra/i.test(v('kat'))?'Mitra':'Internal', id:(/^\d{1,6}$/.test(v('id'))?kitNorm(v('id')):normId(v('id'))), nama:v('nama'), unit:v('unit'), jab:v('jab'), petugas:v('petugas'), status:st, sumber:v('sumber')||'Petugas',
             antre:parseInt(v('antre'),10)||0, daftar:dd?dd.getTime():null, serah:(st==='Diserahkan'&&sd)?sd.getTime():null};
   }).filter(function(r){ return r.id||r.nama; });
 }
