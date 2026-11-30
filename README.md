@@ -59,6 +59,7 @@ Jika `LOG_API_URL` diisi (URL Web App Google Apps Script dari file `apps-script-
 - Setiap verifikasi dicatat ke tab **Log Verifikasi**: waktu, NIP, nama, satuan kerja, hasil, verifikasi ke-berapa, dan perangkat.
 - Pengecekan NIP dilakukan oleh script di server Google, sehingga hasil tercatat tidak bisa dimanipulasi dari HP.
 - Scan ulang tetap dicatat. Peserta melihat info *"Verifikasi ke-2 · pertama disetujui pukul 08.15"*.
+- Halaman **Daftar Registrasi** berisi semua orang yang sudah berhasil registrasi (Internal, Eksternal, Mitra; satu orang sekali), jadi jumlahnya sama dengan kotak **Sudah Registrasi**. Kotak itu bisa diklik untuk membuka halaman ini. Kolom: #, Nama, Satker/Instansi/Perusahaan, WhatsApp (tersamar; diambil dari kolom K "WhatsApp" di Log Verifikasi atau dari data mitra), Waktu Regis. Ada pencarian, filter kategori, paging, dan Lihat PDF.
 - Halaman **Log Regis** menampilkan riwayat verifikasi (per orang atau semua percobaan), lengkap dengan tanda verifikasi berulang, filter hasil, dan pencarian. Bisa dibuka dari kotak **Log Regis** di Ringkasan.
 - Dashboard menampilkan kotak **Sudah Registrasi** (X dari Y hadir offline), filter status registrasi di Daftar Hadir, dan tanda ✓ jam registrasi.
 - Registrasi mitra dicatat dengan kategori **Mitra**. Di log, nomor WhatsApp disimpan **tersamar** beserta **kode hash** untuk pencocokan, sehingga nomor asli tidak terbaca dari Sheet log. Daftar Mitra menampilkan tanda ✓ registrasi dan filter status registrasi. Log Regis punya filter kategori.

@@ -1,6 +1,6 @@
 /**
- * LAST UPDATE: 01 Dec 2026 00.23 WIB
- * Perubahan terakhir: Nomor seminar kit (kolom NoSeminarKit) untuk Internal & Mitra saat berhasil masuk.
+ * LAST UPDATE: 01 Dec 2026 09.15 WIB
+ * Perubahan terakhir: Kolom K "WhatsApp" (tersamar) di Log Verifikasi untuk halaman Daftar Registrasi.
  */
 
 /**
@@ -129,17 +129,17 @@ function logSheet_() {
   let sh = ss.getSheetByName(LOG_SHEET);
   if (!sh) {
     sh = ss.insertSheet(LOG_SHEET);
-    sh.appendRow(['Waktu', 'NIP', 'Nama', 'Satuan Kerja', 'Hasil', 'Verifikasi ke-', 'Perangkat', 'Kategori', 'Kode', 'NoSeminarKit']);
+    sh.appendRow(['Waktu', 'NIP', 'Nama', 'Satuan Kerja', 'Hasil', 'Verifikasi ke-', 'Perangkat', 'Kategori', 'Kode', 'NoSeminarKit', 'WhatsApp']);
     sh.setFrozenRows(1);
     sh.getRange('1:1').setFontWeight('bold');
     sh.getRange('A:A').setNumberFormat('dd/mm/yyyy HH:mm:ss');
     sh.getRange('B:B').setNumberFormat('@');
   }
   // tambahkan kolom Kategori & Kode pada sheet lama
-  const h = sh.getRange(1, 8, 1, 3).getValues()[0];
-  if (h[0] !== 'Kategori' || h[1] !== 'Kode' || h[2] !== 'NoSeminarKit') {
-    sh.getRange(1, 8, 1, 3).setValues([['Kategori', 'Kode', 'NoSeminarKit']]);
-    sh.getRange('J:J').setNumberFormat('@');
+  const h = sh.getRange(1, 8, 1, 4).getValues()[0];
+  if (h[0] !== 'Kategori' || h[1] !== 'Kode' || h[2] !== 'NoSeminarKit' || h[3] !== 'WhatsApp') {
+    sh.getRange(1, 8, 1, 4).setValues([['Kategori', 'Kode', 'NoSeminarKit', 'WhatsApp']]);
+    sh.getRange('J:K').setNumberFormat('@');
   }
   return sh;
 }
@@ -154,13 +154,14 @@ function verify_(p) {
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
-    let status = 'notfound', who = null, id, kode = '', kat;
+    let status = 'notfound', who = null, id, kode = '', kat, waM = '';
     if (mitra) {
       // ---- MITRA: cocokkan nomor WhatsApp ----
       kat = 'Mitra';
       const wa = normWa_(raw);
       kode = waCode_(wa);
       id = maskWa_(wa);
+      waM = maskWa_(wa);
       const m = mitraRows_().filter(function (r) { return r.wa === wa; });
       if (m.length) { status = 'ok'; who = { nama: m[m.length - 1].nama, sat: m[m.length - 1].ins }; }
       else {
@@ -183,7 +184,7 @@ function verify_(p) {
       } else {
         const w = regFind_(function (r) { return r.id && r.id === nip; });   // terdaftar lewat Form Registrasi
         if (w) {
-          status = 'ok'; who = { nama: w.nama, sat: w.sat }; kat = katN_(w.kat);
+          status = 'ok'; who = { nama: w.nama, sat: w.sat }; kat = katN_(w.kat); waM = w.wa ? maskWa_(w.wa) : '';
           if (kat === 'Eksternal') { kode = idCode_(nip); id = maskId_(nip); }
           else if (kat === 'Mitra') { kode = waCode_(w.wa); id = maskWa_(w.wa); }
         }
@@ -193,7 +194,7 @@ function verify_(p) {
     // verifikasi sebelumnya untuk orang yang sama
     const sh = logSheet_();
     const last = sh.getLastRow();
-    const all = last > 1 ? sh.getRange(2, 1, last - 1, 10).getValues() : [];
+    const all = last > 1 ? sh.getRange(2, 1, last - 1, 11).getValues() : [];
     const prev = all.filter(function (r) {
       return kode ? (katN_(r[7]) === kat && r[8] === kode) : (katN_(r[7]) === 'Internal' && norm_(r[1]) === norm_(id));
     });
@@ -202,7 +203,7 @@ function verify_(p) {
 
     const label = { ok: 'Disetujui', online: 'Ditolak - terdaftar online', notfound: 'Ditolak - belum konfirmasi' }[status];
     const kit = status === 'ok' ? kitFor_(all, prev, kat) : '';
-    sh.appendRow([new Date(), "'" + id, who ? who.nama : '', who ? who.sat : '', label, ke, String(p.ua || '').slice(0, 150), kat, kode, kit ? "'" + kit : '']);
+    sh.appendRow([new Date(), "'" + id, who ? who.nama : '', who ? who.sat : '', label, ke, String(p.ua || '').slice(0, 150), kat, kode, kit ? "'" + kit : '', status === 'ok' && waM ? "'" + waM : '']);
 
     return {
       ok: true, status: status, kategori: kat, ke: ke, kit: kit,
@@ -241,7 +242,7 @@ function log_() {
   const last = sh.getLastRow();
   const rows = [];
   if (last > 1) {
-    sh.getRange(2, 1, last - 1, 10).getValues().forEach(function (r) {
+    sh.getRange(2, 1, last - 1, 11).getValues().forEach(function (r) {
       if (!r[0] && !r[1]) return;
       const k8 = katN_(r[7]);
       rows.push({
@@ -252,7 +253,8 @@ function log_() {
         sat: String(r[3] || ''),
         hasil: String(r[4] || ''),
         ke: Number(r[5]) || 1,
-        kit: String(r[9] || '')
+        kit: String(r[9] || ''),
+        wa: String(r[10] || '')
       });
     });
   }
@@ -294,7 +296,7 @@ function reset_(p) {
     if (last < 2) return { ok: true, archived: 0 };
     const name = 'Arsip ' + Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH.mm.ss');
     sh.copyTo(ss).setName(name);                                   // cadangan lengkap
-    sh.getRange(2, 1, last - 1, Math.max(10, sh.getLastColumn())).clearContent(); // kosongkan log (judul tetap)
+    sh.getRange(2, 1, last - 1, Math.max(11, sh.getLastColumn())).clearContent(); // kosongkan log (judul tetap)
     return { ok: true, archived: last - 1, sheet: name };
   } finally {
     lock.releaseLock();
@@ -404,13 +406,13 @@ function walkin_(p) {
     else if (kat === 'Eksternal') { id = maskId_(idn); kode = idCode_(idn); }
     else { id = maskWa_(wa); kode = waCode_(wa); }
     const sh = logSheet_(), last = sh.getLastRow();
-    const all = last > 1 ? sh.getRange(2, 1, last - 1, 10).getValues() : [];
+    const all = last > 1 ? sh.getRange(2, 1, last - 1, 11).getValues() : [];
     const prev = all.filter(function (r) {
       return kode ? (katN_(r[7]) === kat && r[8] === kode) : (katN_(r[7]) === 'Internal' && norm_(r[1]) === idn);
     });
     const ke = prev.length + 1;
     const kit = kitFor_(all, prev, kat);
-    sh.appendRow([new Date(), "'" + id, nama, sat, 'Isi Form Registrasi', ke, REG_TAG + String(p.ua || '').slice(0, 120), kat, kode, kit ? "'" + kit : '']);
+    sh.appendRow([new Date(), "'" + id, nama, sat, 'Isi Form Registrasi', ke, REG_TAG + String(p.ua || '').slice(0, 120), kat, kode, kit ? "'" + kit : '', "'" + maskWa_(wa)]);
     return { ok: true, status: 'ok', kategori: kat, nama: nama, satker: sat, ke: ke, kit: kit };
   } finally {
     lock.releaseLock();

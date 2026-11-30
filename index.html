@@ -253,6 +253,10 @@ body.vmode #vpage{display:flex}
 .kit-int{background:#1a73e8} .kit-mit{background:#d32f2f}
 .tag.kit{color:#fff;margin-left:4px} .tag.kit.i{background:#1a73e8} .tag.kit.m{background:#d32f2f}
 .tag.kom{background:#e3f2fd;color:#0d47a1;margin-left:4px}
+.kat-r{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.kat-r.ki{background:#1a73e8;color:#fff}
+.kat-r.ke{background:#fbc02d;color:#3e2c00}
+.kat-r.km{background:#d32f2f;color:#fff}
 .tag.walk{background:#fff4e0;color:#b26a00;margin-left:4px}
 .vforms{margin-top:16px;text-align:center}
 .vf-t{font-size:13.5px;color:var(--muted);margin-bottom:8px}
@@ -321,6 +325,7 @@ body.vmode #vpage{display:flex}
     </div>
     <nav class="tabs" id="tabs">
       <button data-t="ringkasan" class="on">Ringkasan</button>
+      <button data-t="reg" class="t-reg hidden">Daftar Registrasi</button>
       <button data-t="peserta">Daftar Internal</button>
       <button data-t="eks" class="t-eks hidden">Daftar Eksternal</button>
       <button data-t="mitra" class="t-mitra">Daftar Mitra</button>
@@ -339,6 +344,7 @@ body.vmode #vpage{display:flex}
   </div>
   <nav class="d-nav" id="dnav">
     <button data-t="ringkasan" class=" on"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>Ringkasan</button>
+    <button data-t="reg" class="d-reg hidden"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1s-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm-2 14l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg>Daftar Registrasi</button>
     <button data-t="peserta" class=""><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5C15 14.17 10.33 13 8 13zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.970 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>Daftar Internal</button>
     <button data-t="eks" class="d-eks hidden"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4zm7-6h4v2h-4z"/></svg>Daftar Eksternal</button>
     <button data-t="mitra" class="d-mitra"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 7V3H2v18h20V7H12zM6 19H4v-2h2v2zm0-4H4v-2h2v2zm0-4H4V9h2v2zm0-4H4V5h2v2zm4 12H8v-2h2v2zm0-4H8v-2h2v2zm0-4H8V9h2v2zm0-4H8V5h2v2zm10 12h-8v-2h2v-2h-2v-2h2v-2h-2V9h8v10z"/></svg>Daftar Mitra</button>
@@ -373,7 +379,7 @@ body.vmode #vpage{display:flex}
   <!-- RINGKASAN -->
   <section data-p="ringkasan">
     <div class="kpis">
-      <div class="card kpi cek hidden" id="kpiCek" data-go="cek" role="button" tabindex="0" title="Buka Log Regis"><div class="lab">Sudah Registrasi</div><div class="val" id="kCek">–</div><div class="sub" id="kCekSub">&nbsp;</div></div>
+      <div class="card kpi cek hidden" id="kpiCek" data-go="cek" role="button" tabindex="0" title="Lihat Daftar Registrasi"><div class="lab">Sudah Registrasi</div><div class="val" id="kCek">–</div><div class="sub" id="kCekSub">&nbsp;</div></div>
       <div class="card kpi" data-go="all" role="button" tabindex="0" title="Lihat Daftar Internal"><div class="lab">Internal</div><div class="val" id="kUnik">–</div><div class="sub" id="kUnikSub">&nbsp;</div></div>
       <div class="card kpi eks hidden" id="kpiEks" data-go="eks" role="button" tabindex="0" title="Lihat Daftar Eksternal"><div class="lab">Eksternal</div><div class="val" id="kEks">–</div><div class="sub" id="kEksSub">registrasi berhasil</div></div>
       <div class="card kpi mitra" data-go="mitra" role="button" tabindex="0" title="Lihat Daftar Mitra"><div class="lab">Mitra Kerja</div><div class="val" id="kMitra">–</div><div class="sub">hadir</div></div>
@@ -440,6 +446,26 @@ body.vmode #vpage{display:flex}
       <div class="pager" id="pgP" data-key="p"></div>
       <p class="note">NIP disamarkan untuk menjaga privasi. Pada tampilan "hadir unik", isian ganda dengan NIP yang sama digabung menjadi satu baris (data terbaru).</p>
       <div class="formlink"><div class="fl-t">Form Konfirmasi Hadir</div><div class="fl-r"><a href="https://forms.gle/dB3de2T3CDBUH4u66" target="_blank" rel="noopener">https://forms.gle/dB3de2T3CDBUH4u66</a><button type="button" class="btn light fl-copy" data-url="https://forms.gle/dB3de2T3CDBUH4u66">Salin link</button></div></div>
+    </div>
+  </section>
+
+  <!-- DAFTAR REGISTRASI (semua yang sudah registrasi, dari Log Verifikasi) -->
+  <section data-p="reg" class="hidden">
+    <div class="card">
+      <h2>Daftar Registrasi <small id="cntReg"></small></h2>
+      <div class="toolbar">
+        <button type="button" class="btn pdfbtn" data-pdf="reg"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M20 2H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-8.5 7.5c0 .83-.67 1.5-1.5 1.5H9v2H7.5V7H10c.83 0 1.5.67 1.5 1.5v1zm5 2c0 .83-.67 1.5-1.5 1.5h-2.5V7H15c.83 0 1.5.67 1.5 1.5v3zm4-3H19v1h1.5V11H19v2h-1.5V7h3v1.5zM9 9.5h1v-1H9v1zM4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm10 5.5h1v-3h-1v3z"/></svg> Lihat PDF</button>
+        <input id="qr2" type="search" placeholder="Cari nama atau satker/instansi…">
+        <select id="fKatR"><option value="">Semua kategori</option><option value="Hadir">Internal</option><option value="Eksternal">Eksternal</option><option value="Mitra">Mitra</option></select>
+      </div>
+      <div class="tscroll">
+        <table>
+          <thead><tr><th>#</th><th>Nama</th><th>Satker / Instansi / Perusahaan</th><th>WhatsApp</th><th>Kategori</th><th>Waktu Regis</th></tr></thead>
+          <tbody id="rbody"></tbody>
+        </table>
+      </div>
+      <div class="pager" id="pgR" data-key="r"></div>
+      <p class="note">Sumber: Google Sheet "Log Verifikasi" — semua yang berhasil registrasi (Disetujui / Isi Form Registrasi), satu orang dihitung sekali, sehingga jumlahnya sama dengan kotak "Sudah Registrasi". Waktu Regis = registrasi pertama. Nomor WhatsApp disamarkan; "—" berarti nomor tidak tersedia (mis. pegawai yang konfirmasi lewat Google Form).</p>
     </div>
   </section>
 
@@ -3452,9 +3478,9 @@ function buildLog(a){
   if(!a||!a.length) return [];
   var h=a[0].map(function(x){return clean(x).toLowerCase()});
   function col(re,fb){for(var i=0;i<h.length;i++) if(re.test(h[i])) return i; return fb}
-  var C={t:col(/waktu|timestamp/,0),nip:col(/nip/,1),nama:col(/nama/,2),sat:col(/satuan|satker/,3),hasil:col(/hasil/,4),ke:col(/verifikasi/,5),kat:col(/kategori/,-1),kode:col(/^kode/,-1),dev:col(/perangkat/,-1),kit:col(/noseminarkit|seminar ?kit/,-1)};
+  var C={t:col(/waktu|timestamp/,0),nip:col(/nip/,1),nama:col(/nama/,2),sat:col(/satuan|satker/,3),hasil:col(/hasil/,4),ke:col(/verifikasi/,5),kat:col(/kategori/,-1),kode:col(/^kode/,-1),dev:col(/perangkat/,-1),kit:col(/noseminarkit|seminar ?kit/,-1),wa:col(/whatsapp|^wa$/,-1)};
   return a.slice(1).map(function(r){var d=parseTs(clean(r[C.t])), kv=C.kat>=0?clean(r[C.kat]):'', kat=kv==='Mitra'?'Mitra':((kv==='Eksternal'||kv==='Komdigi')?'Eksternal':'Hadir');
-    return {t:d?d.getTime():null, kat:kat, kode:C.kode>=0?clean(r[C.kode]):'', id:clean(r[C.nip]), nip:kat==='Hadir'?normNip(r[C.nip]):'', nama:clean(r[C.nama]), sat:clean(r[C.sat]), hasil:clean(r[C.hasil]), ke:parseInt(r[C.ke],10)||1, walk:clean(r[C.hasil])==='Isi Form Registrasi' || (C.dev>=0 && /^\[Form registrasi\]/.test(clean(r[C.dev]))), kit:C.kit>=0?clean(r[C.kit]):''}})
+    return {t:d?d.getTime():null, kat:kat, kode:C.kode>=0?clean(r[C.kode]):'', id:clean(r[C.nip]), nip:kat==='Hadir'?normNip(r[C.nip]):'', nama:clean(r[C.nama]), sat:clean(r[C.sat]), hasil:clean(r[C.hasil]), ke:parseInt(r[C.ke],10)||1, walk:clean(r[C.hasil])==='Isi Form Registrasi' || (C.dev>=0 && /^\[Form registrasi\]/.test(clean(r[C.dev]))), kit:C.kit>=0?clean(r[C.kit]):'', wa:C.wa>=0?clean(r[C.wa]):''}})
     .filter(function(r){return r.t||r.id});
 }
 function applyLog(rows){
@@ -3598,6 +3624,30 @@ function eksList(){
   });
   return out;
 }
+function regList(){
+  var g={}, out=[], mw={}; (state.mitra||[]).forEach(function(m){ if(m.kode&&m.wa) mw[m.kode]=m.wa });
+  (state.log||[]).slice().sort(function(a,b){return (a.t||0)-(b.t||0)}).forEach(function(r){
+    if(!isOkH(r.hasil)) return;
+    var k= r.kat==='Mitra' ? (r.kode?'M:'+r.kode:'') : (r.kat==='Eksternal' ? (r.kode?'E:'+r.kode:'') : (r.nip?'H:'+r.nip:''));
+    if(!k) return;
+    if(!g[k]){ g[k]={kat:r.kat,nama:r.nama,sat:r.sat,t:r.t,wa:'',kit:'',kode:r.kode}; out.push(g[k]); }
+    var x=g[k]; if(r.nama) x.nama=r.nama; if(r.sat) x.sat=r.sat; if(r.wa) x.wa=r.wa; if(r.kit && !x.kit) x.kit=r.kit;
+  });
+  out.forEach(function(x){ if(!x.wa && x.kat==='Mitra' && mw[x.kode]) x.wa=maskWa(mw[x.kode]) });
+  return out;
+}
+function renderReg(){
+  var A=regList(), q=$('qr2').value.toLowerCase().trim(), f=$('fKatR').value;
+  var list=A.filter(function(x){ if(f && x.kat!==f) return false; if(q && (x.nama+' '+x.sat).toLowerCase().indexOf(q)<0) return false; return true; })
+    .sort(function(a,b){return (b.t||0)-(a.t||0)});
+  $('cntReg').textContent=list.length+' orang';
+  state.curR={list:list};
+  var pg=paginate(list,'r','pgR');
+  $('rbody').innerHTML=pg.items.map(function(x,i){i+=pg.start;
+    var tag=x.kat==='Mitra'?'<span class="kat-r km">Mitra</span>':(x.kat==='Eksternal'?'<span class="kat-r ke">Eksternal</span>':'<span class="kat-r ki">Internal</span>');
+    return '<tr><td class="c-no muted">'+(i+1)+'</td><td class="c-nama" data-k="">'+esc(x.nama||'—')+'</td><td data-k="Satker / instansi">'+esc(x.sat||'—')+'</td><td data-k="WhatsApp" class="mono">'+esc(x.wa||'—')+'</td><td data-k="Kategori">'+tag+'</td><td data-k="Waktu regis" class="muted">'+fmtDT(x.t)+'</td></tr>';
+  }).join('') || '<tr><td colspan="6" class="muted" style="text-align:center;padding:24px">'+(A.length?'Tidak ada data yang cocok.':'Belum ada yang registrasi.')+'</td></tr>';
+}
 function renderEks(){
   var E=eksList();
   $('kEks').textContent=E.length;
@@ -3615,7 +3665,7 @@ function renderEks(){
   }).join('') || '<tr><td colspan="6" class="muted" style="text-align:center;padding:24px">'+((state.log||[]).length?'Tidak ada data yang cocok.':'Belum ada peserta Eksternal yang registrasi.')+'</td></tr>';
 }
 var PAGE_SIZE=5;
-state.pg={p:1,m:1,l:1,e:1};
+state.pg={p:1,m:1,l:1,e:1,r:1};
 function paginate(list,key,pagerId){
   var total=list.length, pages=Math.max(1,Math.ceil(total/PAGE_SIZE));
   var cur=Math.min(Math.max(1,state.pg[key]||1),pages); state.pg[key]=cur;
@@ -3744,7 +3794,7 @@ function renderAll(){
   $('kUnik').textContent=P.length; $('kUnikSub').textContent=off+' hadir offline - '+on+' hadir online';
 
   var useLog=!!(LOG_API_URL||LOG_SHEET_ID);
-  $('kpiCek').classList.toggle('hidden',!useLog); document.querySelector('.kpis').classList.toggle('k8',useLog); $('kpiEks').classList.toggle('hidden',!useLog); [].forEach.call(document.querySelectorAll('[data-t=eks]'),function(b){b.classList.toggle('hidden',!useLog)}); [].forEach.call(document.querySelectorAll('[data-t=log]'),function(b){b.classList.toggle('hidden',!useLog)}); [].forEach.call(document.querySelectorAll('[data-t=reset]'),function(b){b.classList.toggle('hidden',!LOG_API_URL)}); $('fCek').classList.toggle('hidden',!useLog); $('fCekM').classList.toggle('hidden',!useLog);
+  $('kpiCek').classList.toggle('hidden',!useLog); document.querySelector('.kpis').classList.toggle('k8',useLog); $('kpiEks').classList.toggle('hidden',!useLog); [].forEach.call(document.querySelectorAll('[data-t=eks],[data-t=reg]'),function(b){b.classList.toggle('hidden',!useLog)}); [].forEach.call(document.querySelectorAll('[data-t=log]'),function(b){b.classList.toggle('hidden',!useLog)}); [].forEach.call(document.querySelectorAll('[data-t=reset]'),function(b){b.classList.toggle('hidden',!LOG_API_URL)}); $('fCek').classList.toggle('hidden',!useLog); $('fCekM').classList.toggle('hidden',!useLog);
   if(useLog){
     var offP=P.filter(function(p){return p.hadir==='Offline'}), ci=offP.filter(function(p){return ciTime(p.nip)}).length;
     var MM=state.mitra||[], ciM={}; MM.forEach(function(m){ if(ciTimeM(m.kode)) ciM[m.kode]=1 }); var nCiM=Object.keys(ciM).length;
@@ -3782,7 +3832,7 @@ function renderAll(){
   var fs=$('fSatker'), cur=fs.value;
   fs.innerHTML='<option value="">Semua satuan kerja</option>'+sats.map(function(s){return '<option'+(s===cur?' selected':'')+'>'+esc(s)+'</option>'}).join('');
   fillDateSelect($('fTgl'),state.rows);
-  renderTable(); renderIssues(); renderMitra(); renderBarMitra(); renderLog(); renderEks();
+  renderTable(); renderIssues(); renderMitra(); renderBarMitra(); renderLog(); renderEks(); renderReg();
   $('lastTxt').textContent=state.loadedAt.toLocaleTimeString('id-ID');
 }
 function normSat(s){return String(s).toLowerCase().replace(/[^a-z0-9]/g,'')}
@@ -3939,10 +3989,11 @@ $('pwForm').addEventListener('submit',function(e){
 });
 document.addEventListener('keydown',function(e){ if(e.key==='Escape' && !$('pwModal').classList.contains('hidden')) closePw(); });
 ['qe','fUnitE'].forEach(function(id){$(id).addEventListener('input',function(){state.pg.e=1;renderEks()})});
+['qr2','fKatR'].forEach(function(id){$(id).addEventListener('input',function(){state.pg.r=1;renderReg()})});
 ['qm','fIns','fCekM','fTglM'].forEach(function(id){$(id).addEventListener('input',function(){state.pg.m=1;renderMitra()})});
-['pgP','pgM','pgL','pgE'].forEach(function(id){$(id).addEventListener('click',function(e){
+['pgP','pgM','pgL','pgE','pgR'].forEach(function(id){$(id).addEventListener('click',function(e){
   var b=e.target.closest('button[data-pg]'); if(!b||b.disabled) return;
-  var key=this.dataset.key; state.pg[key]=+b.dataset.pg; ({p:renderTable,m:renderMitra,l:renderLog,e:renderEks})[key]();
+  var key=this.dataset.key; state.pg[key]=+b.dataset.pg; ({p:renderTable,m:renderMitra,l:renderLog,e:renderEks,r:renderReg})[key]();
   var card=this.closest('.card'), top=card.getBoundingClientRect().top; if(top<0) card.scrollIntoView({behavior:'smooth',block:'start'});
 })});
 $('btnRefresh').addEventListener('click',function(){load().catch(function(){})});
@@ -4025,6 +4076,9 @@ function pdfFilters(kind){
     if($('fCek').value && !$('fCek').classList.contains('hidden')) f.push('Status registrasi: '+selText('fCek'));
     if($('fTgl').value) f.push('Tanggal respons: '+dlabel($('fTgl').value));
     f.push($('fView').value==='semua'?'Tampilan: semua respons':'Tampilan: hadir unik');
+  } else if(kind==='reg'){
+    if($('qr2').value.trim()) f.push('Pencarian: "'+$('qr2').value.trim()+'"');
+    if($('fKatR').value) f.push('Kategori: '+selText('fKatR'));
   } else if(kind==='eks'){
     if($('qe').value.trim()) f.push('Pencarian: "'+$('qe').value.trim()+'"');
     if($('fUnitE').value) f.push('Unit kerja: '+$('fUnitE').value);
@@ -4053,6 +4107,11 @@ function makePdf(kind){
     var body=c.list.map(function(x,i){var dup=c.all?(x.dup?' (ganda)':''):(x.dup?' ('+x.rows.length+'x isi)':''), ci=ciTime(x.nip);
       return [i+1, x.nama+dup, x.nipValid?mask(x.nip):(x.nipRaw||'-'), x.satker, x.jab||'-', x.hadir].concat(useLog?[ci?'Sudah '+ci:'-']:[]).concat([fmtFull(x.ts)])});
     cfg={title:'Daftar Internal',color:[26,115,232],head:head,body:body,file:'Daftar-Internal',unit:c.all?'respons':'orang'};
+  } else if(kind==='reg'){
+    var rr=state.curR||{list:[]};
+    cfg={title:'Daftar Registrasi',color:[26,115,232],head:['No','Nama','Satker / Instansi / Perusahaan','WhatsApp','Kategori','Waktu Regis'],
+      body:rr.list.map(function(x,i){return [i+1,x.nama||'-',x.sat||'-',x.wa||'-',x.kat==='Hadir'?'Internal':x.kat,fmtFull(x.t)]}),file:'Daftar-Registrasi',unit:'orang',
+      katCol:4};
   } else if(kind==='eks'){
     var e=state.curE||{list:[]};
     cfg={title:'Daftar Eksternal',color:[13,71,161],head:['No','Nama','NIP / NIK','Unit Kerja','Hasil','Waktu Registrasi'],
@@ -4088,6 +4147,9 @@ function makePdf(kind){
     headStyles:{fillColor:cfg.color,textColor:255,fontStyle:'bold'},
     alternateRowStyles:{fillColor:[248,250,253]},
     columnStyles:{0:{halign:'right',cellWidth:10}},
+    didParseCell:function(d){ if(cfg.katCol===undefined||d.section!=='body'||d.column.index!==cfg.katCol) return;
+      var v=String(d.cell.raw), c=v==='Mitra'?[[211,47,47],255]:(v==='Eksternal'?[[251,192,45],[62,44,0]]:[[26,115,232],255]);
+      d.cell.styles.fillColor=c[0]; d.cell.styles.textColor=c[1]; d.cell.styles.fontStyle='bold'; d.cell.styles.halign='center'; },
     didDrawPage:function(d){var ph=doc.internal.pageSize.getHeight(); doc.setFontSize(8); doc.setTextColor(140,150,165);
       doc.text(pdfClean('NIP / nomor WhatsApp disamarkan untuk menjaga privasi.'),M,ph-6);
       doc.text('Halaman '+doc.internal.getNumberOfPages(),W-M,ph-6,{align:'right'});}
@@ -4133,7 +4195,6 @@ $('gBtn').addEventListener('click',function(){
 // ---------- KOTAK KPI BISA DIKLIK ----------
 function scrollToEl(el){ if(el) setTimeout(function(){el.scrollIntoView({behavior:'smooth',block:'start'})},50); }
 function kpiGo(go){
-  if(go==='cek'){ go='log'; }
   if(go==='all'||go==='off'||go==='on'){
     $('q').value=''; $('fSatker').value=''; $('fTgl').value=''; $('fView').value='unik';
     $('fHadir').value= (go==='off'||go==='cek')?'Offline':(go==='on'?'Online':'');
@@ -4141,6 +4202,8 @@ function kpiGo(go){
     state.pg.p=1; renderTable(); showTab('peserta'); window.scrollTo({top:0,behavior:'smooth'});
   } else if(go==='eks'){
     $('qe').value=''; $('fUnitE').value=''; state.pg.e=1; renderEks(); showTab('eks'); window.scrollTo({top:0,behavior:'smooth'});
+  } else if(go==='cek'){
+    $('qr2').value=''; $('fKatR').value=''; state.pg.r=1; renderReg(); showTab('reg'); window.scrollTo({top:0,behavior:'smooth'});
   } else if(go==='log'){
     showTab('log'); window.scrollTo({top:0,behavior:'smooth'});
   } else if(go==='satker'){
