@@ -3796,12 +3796,12 @@ function renderAll(){
   var dupResp=R.length-P.length;
   var bySat={}; P.forEach(function(p){(bySat[p.satker]=bySat[p.satker]||{n:0,o:0,l:0}).n++; if(p.hadir==='Offline')bySat[p.satker].o++; else bySat[p.satker].l++;});
   var sats=Object.keys(bySat).sort(function(a,b){return bySat[b].n-bySat[a].n||a.localeCompare(b)});
-  $('kUnik').textContent=P.length; $('kUnikSub').textContent=off+' hadir offline - '+on+' hadir online';
+  $('kUnik').textContent=P.length; $('kUnikSub').textContent='konfirmasi offline '+off+' - online '+on;
 
   var useLog=!!(LOG_API_URL||LOG_SHEET_ID);
   $('kpiCek').classList.toggle('hidden',!useLog); document.querySelector('.kpis').classList.toggle('k8',useLog); $('kpiEks').classList.toggle('hidden',!useLog); [].forEach.call(document.querySelectorAll('[data-t=eks],[data-t=reg]'),function(b){b.classList.toggle('hidden',!useLog)}); [].forEach.call(document.querySelectorAll('[data-t=log]'),function(b){b.classList.toggle('hidden',!useLog)}); [].forEach.call(document.querySelectorAll('[data-t=reset]'),function(b){b.classList.toggle('hidden',!LOG_API_URL)}); $('fCek').classList.toggle('hidden',!useLog); $('fCekM').classList.toggle('hidden',!useLog);
   if(useLog){
-    var offP=P.filter(function(p){return p.hadir==='Offline'}), ci=offP.filter(function(p){return ciTime(p.nip)}).length;
+    var offP=P.filter(function(p){return p.hadir==='Offline'}), ci=offP.filter(function(p){return ciTime(p.nip)}).length; $('kUnikSub').textContent+=' - Regis '+ci;
     var MM=state.mitra||[], ciM={}; MM.forEach(function(m){ if(ciTimeM(m.kode)) ciM[m.kode]=1 }); var nCiM=Object.keys(ciM).length; $('kMitraSub').textContent='konfirmasi hadir - Regis '+nCiM;
     var nK=Object.keys(state.checkinK||{}).length, tot=Object.keys(state.checkin||{}).length+Object.keys(state.checkinM||{}).length+nK;
     $('kCek').textContent=state.ciErr&&!Object.keys(state.checkin).length?'!':tot;
