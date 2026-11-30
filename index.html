@@ -76,7 +76,12 @@ main.wrap{margin-top:-44px}
 .kpi[data-go]:focus-visible{outline:3px solid #9cc0ff;outline-offset:2px}
 .kpi.mitra[data-go]::after{color:#e7a3b8}
 .kpi.cek .val{color:var(--ok)}
-.kpi.eks .val{color:#0d47a1}
+.kpi.eks{background:#fff6d6;border:1px solid #f1d98a}
+.kpi.eks .val{color:#8a5a00} .kpi.eks .lab,.kpi.eks .sub{color:#7a5a12}
+.kpi.eks[data-go]::after{color:#d8b45a}
+.kpi.int{background:#e3eefd;border:1px solid #bcd3f6}
+.kpi.int .val{color:#1a56c4} .kpi.int .lab,.kpi.int .sub{color:#2f4f86}
+.kpi.int[data-go]::after{color:#8fb0e6}
 .kpi.cek{background:#e9f7ef;border:1px solid #bfe5cf}
 .kpis.k8{grid-template-columns:repeat(4,1fr)}
 @media (max-width:640px){.kpis.k8{grid-template-columns:repeat(2,1fr)}}
@@ -250,8 +255,8 @@ body.vmode #vpage{display:flex}
 .kitbox{margin:14px auto 2px;display:inline-flex;flex-direction:column;align-items:center;padding:10px 26px;border-radius:14px;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.15)}
 .kitbox small{font-size:12px;font-weight:600;opacity:.9;letter-spacing:.02em}
 .kitbox b{font-size:40px;font-weight:800;line-height:1.1;letter-spacing:.04em;font-variant-numeric:tabular-nums}
-.kit-int{background:#1a73e8} .kit-mit{background:#d32f2f}
-.tag.kit{color:#fff;margin-left:4px} .tag.kit.i{background:#1a73e8} .tag.kit.m{background:#d32f2f}
+.kit-int{background:#1a73e8} .kit-mit{background:#d32f2f} .kit-eks{background:#fbc02d;color:#3e2c00}
+.tag.kit{color:#fff;margin-left:4px} .tag.kit.i{background:#1a73e8} .tag.kit.m{background:#d32f2f} .tag.kit.e{background:#fbc02d;color:#3e2c00}
 .tag.kom{background:#e3f2fd;color:#0d47a1;margin-left:4px}
 .kat-r{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
 .kat-r.ki{background:#1a73e8;color:#fff}
@@ -380,9 +385,9 @@ body.vmode #vpage{display:flex}
   <section data-p="ringkasan">
     <div class="kpis">
       <div class="card kpi cek hidden" id="kpiCek" data-go="cek" role="button" tabindex="0" title="Lihat Daftar Registrasi"><div class="lab">Sudah Registrasi</div><div class="val" id="kCek">–</div><div class="sub" id="kCekSub">&nbsp;</div></div>
-      <div class="card kpi" data-go="all" role="button" tabindex="0" title="Lihat Daftar Internal"><div class="lab">Internal</div><div class="val" id="kUnik">–</div><div class="sub" id="kUnikSub">&nbsp;</div></div>
+      <div class="card kpi int" data-go="all" role="button" tabindex="0" title="Lihat Daftar Internal"><div class="lab">Internal</div><div class="val" id="kUnik">–</div><div class="sub" id="kUnikSub">&nbsp;</div></div>
       <div class="card kpi eks hidden" id="kpiEks" data-go="eks" role="button" tabindex="0" title="Lihat Daftar Eksternal"><div class="lab">Eksternal</div><div class="val" id="kEks">–</div><div class="sub" id="kEksSub">registrasi berhasil</div></div>
-      <div class="card kpi mitra" data-go="mitra" role="button" tabindex="0" title="Lihat Daftar Mitra"><div class="lab">Mitra Kerja</div><div class="val" id="kMitra">–</div><div class="sub">hadir</div></div>
+      <div class="card kpi mitra" data-go="mitra" role="button" tabindex="0" title="Lihat Daftar Mitra"><div class="lab">Mitra Kerja</div><div class="val" id="kMitra">–</div><div class="sub" id="kMitraSub">konfirmasi hadir</div></div>
     </div>
     <div class="grid2">
       <div class="stack">
@@ -3612,7 +3617,7 @@ function renderLog(){
   $('lbody').innerHTML=pg.items.map(function(x,i){i+=pg.start;
     var rep= all? (x.ke>1?'<span class="tag rep">ke-'+x.ke+'</span>':'') : (x.n>1?'<span class="tag rep">'+x.n+'× verifikasi</span>':'');
     var waktu= all? fmtDT(x.t) : (x.n>1? fmtDT(x.firstOk||x.rows[0].t)+'<br><span class="muted" style="font-size:12px">terakhir '+fmtDT(x.last)+'</span>' : fmtDT(x.t));
-    return '<tr><td class="c-no muted">'+(i+1)+'</td><td class="c-nama" data-k="">'+esc(x.nama||'(tidak terdaftar)')+(x.kit?'<span class="tag kit '+(x.kat==='Mitra'?'m':'i')+'">Kit '+esc(x.kit)+'</span>':'')+(x.kat==='Mitra'?'<span class="tag mit">Mitra</span>':(x.kat==='Eksternal'?'<span class="tag kom">Eksternal</span>':''))+rep+'</td><td data-k="NIP / NIK / WA" class="mono">'+esc(x.kat!=='Hadir'?(x.id||'—'):(x.nip?mask(x.nip):'—'))+'</td><td data-k="Satuan kerja / instansi">'+esc(x.sat||'—')+'</td><td data-k="Hasil">'+hasilTag(x.hasil)+'</td><td data-k="Waktu" class="muted">'+waktu+'</td></tr>';
+    return '<tr><td class="c-no muted">'+(i+1)+'</td><td class="c-nama" data-k="">'+esc(x.nama||'(tidak terdaftar)')+(x.kit?'<span class="tag kit '+(x.kat==='Mitra'?'m':(x.kat==='Eksternal'?'e':'i'))+'">Kit '+esc(x.kit)+'</span>':'')+(x.kat==='Mitra'?'<span class="tag mit">Mitra</span>':(x.kat==='Eksternal'?'<span class="tag kom">Eksternal</span>':''))+rep+'</td><td data-k="NIP / NIK / WA" class="mono">'+esc(x.kat!=='Hadir'?(x.id||'—'):(x.nip?mask(x.nip):'—'))+'</td><td data-k="Satuan kerja / instansi">'+esc(x.sat||'—')+'</td><td data-k="Hasil">'+hasilTag(x.hasil)+'</td><td data-k="Waktu" class="muted">'+waktu+'</td></tr>';
   }).join('') || '<tr><td colspan="6" class="muted" style="text-align:center;padding:24px">'+(L.length?'Tidak ada data yang cocok.':'Belum ada verifikasi.')+'</td></tr>';
 }
 function eksList(){
@@ -3797,7 +3802,7 @@ function renderAll(){
   $('kpiCek').classList.toggle('hidden',!useLog); document.querySelector('.kpis').classList.toggle('k8',useLog); $('kpiEks').classList.toggle('hidden',!useLog); [].forEach.call(document.querySelectorAll('[data-t=eks],[data-t=reg]'),function(b){b.classList.toggle('hidden',!useLog)}); [].forEach.call(document.querySelectorAll('[data-t=log]'),function(b){b.classList.toggle('hidden',!useLog)}); [].forEach.call(document.querySelectorAll('[data-t=reset]'),function(b){b.classList.toggle('hidden',!LOG_API_URL)}); $('fCek').classList.toggle('hidden',!useLog); $('fCekM').classList.toggle('hidden',!useLog);
   if(useLog){
     var offP=P.filter(function(p){return p.hadir==='Offline'}), ci=offP.filter(function(p){return ciTime(p.nip)}).length;
-    var MM=state.mitra||[], ciM={}; MM.forEach(function(m){ if(ciTimeM(m.kode)) ciM[m.kode]=1 }); var nCiM=Object.keys(ciM).length;
+    var MM=state.mitra||[], ciM={}; MM.forEach(function(m){ if(ciTimeM(m.kode)) ciM[m.kode]=1 }); var nCiM=Object.keys(ciM).length; $('kMitraSub').textContent='konfirmasi hadir - Regis '+nCiM;
     var nK=Object.keys(state.checkinK||{}).length, tot=Object.keys(state.checkin||{}).length+Object.keys(state.checkinM||{}).length+nK;
     $('kCek').textContent=state.ciErr&&!Object.keys(state.checkin).length?'!':tot;
     $('kCekSub').textContent=state.ciErr?'log gagal dimuat':'Internal '+ci+'/'+offP.length+' · Eksternal '+nK+' · Mitra '+nCiM+'/'+MM.length;
@@ -4326,7 +4331,7 @@ function verify(nipIn){
   if(hit) return {k:'ok',msg:'Anda terdaftar offline - silahkan masuk',note:'<b>'+esc(hit.nama)+'</b><br>'+esc(hit.satker)};
   return {k:'no',msg:'Anda terdaftar online - ditolak masuk',note:'<b>'+esc(matches[0].nama)+'</b><br>'+esc(matches[0].satker)};
 }
-function kitBadge(kit,kat){ if(!kit) return ''; var m=kat==='Mitra'; return '<div class="kitwrap"><div class="kitbox '+(m?'kit-mit':'kit-int')+'"><small>No. Seminar Kit</small><b>'+esc(kit)+'</b></div></div>'; }
+function kitBadge(kit,kat){ if(!kit) return ''; var c=kat==='Mitra'?'kit-mit':(kat==='Eksternal'?'kit-eks':'kit-int'); return '<div class="kitwrap"><div class="kitbox '+c+'"><small>No. Seminar Kit</small><b>'+esc(kit)+'</b></div></div>'; }
 var NF_MSG='Anda tidak melakukan konfirmasi kehadiran yang dibagikan pada undangan. Lakukan Registrasi pada Form Registrasi';
 function showResult(r){
   var k=r.k||(r.ok?'ok':'no');

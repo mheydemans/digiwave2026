@@ -1,6 +1,6 @@
 /**
- * LAST UPDATE: 01 Dec 2026 09.15 WIB
- * Perubahan terakhir: Kolom K "WhatsApp" (tersamar) di Log Verifikasi untuk halaman Daftar Registrasi.
+ * LAST UPDATE: 01 Dec 2026 10.05 WIB
+ * Perubahan terakhir: Peserta Eksternal juga mendapat Nomor Seminar Kit (urutan gabungan dengan Internal & Mitra).
  */
 
 /**
@@ -80,10 +80,10 @@ function norm_(s) { return String(s || '').replace(/\D/g, ''); }
 // Kategori log: Internal (termasuk data lama "Hadir"/kosong), Eksternal (termasuk data lama "Komdigi"), Mitra
 function katN_(v) { v = String(v || ''); return v === 'Mitra' ? 'Mitra' : ((v === 'Eksternal' || v === 'Komdigi') ? 'Eksternal' : 'Internal'); }
 // Hasil yang dihitung sebagai sudah registrasi
-// Nomor seminar kit: 3 digit (001–999), lalu 1000, 1001, … — hanya untuk Internal & Mitra
+// Nomor seminar kit: 3 digit (001–999), lalu 1000, 1001, … — untuk Internal, Eksternal & Mitra (urutan gabungan)
 function kitFmt_(n) { return String(n).length < 3 ? ('00' + n).slice(-3) : String(n); }
 function kitFor_(all, prev, kat) {
-  if (kat !== 'Internal' && kat !== 'Mitra') return '';
+  if (kat !== 'Internal' && kat !== 'Eksternal' && kat !== 'Mitra') return '';
   const own = prev.map(function (r) { return String(r[9] || '').trim(); }).filter(String)[0];
   if (own) return own;                                       // orang yang sama → nomor yang sama
   let max = 0;
