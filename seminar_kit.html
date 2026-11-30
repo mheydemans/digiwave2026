@@ -85,8 +85,8 @@ table.rec tr.new td{animation:flash 2.5s}
 table.rec td.k{color:var(--muted);font-variant-numeric:tabular-nums;width:46px}
 table.rec mark{background:#fff3b0;color:inherit;border-radius:3px;padding:0 1px}
 .dtool{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
-.dtool .search{margin:0;flex:1 1 200px;min-width:0;padding:10px 12px;font-size:15px}
-.dtool select,#dSize{padding:9px 8px;border:1.5px solid #cfd6e2;border-radius:10px;background:#fff;font-size:14px;max-width:170px}
+.dtool .search{margin:0;flex:1 1 150px;min-width:0;padding:10px 12px;font-size:15px}
+.dtool select,#dSize{padding:9px 6px;border:1.5px solid #cfd6e2;border-radius:10px;background:#fff;font-size:13.5px;max-width:150px}
 .pdfbtn{border-radius:10px;cursor:pointer;font-weight:600;display:inline-flex;gap:6px;align-items:center;justify-content:center;font-size:14px;flex:0 0 auto;background:#fff;color:#c62828;border:1.5px solid #f2b8b5;padding:8px 14px}
 .pdfbtn:hover{background:#fdecec}
 .pdfbtn:disabled{opacity:.6;cursor:wait}
@@ -95,6 +95,18 @@ table.rec mark{background:#fff3b0;color:inherit;border-radius:3px;padding:0 1px}
 .spin{width:44px;height:44px;border-radius:50%;border:4px solid #e3ecfb;border-top-color:var(--brand);margin:6px auto 14px;animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
+.kpi[data-go]{cursor:pointer;transition:transform .15s ease,box-shadow .15s ease;position:relative;-webkit-tap-highlight-color:transparent;user-select:none}
+.kpi[data-go]::after{content:"\203A";position:absolute;top:10px;right:14px;font-size:20px;line-height:1;color:#b8c2d3;transition:transform .15s,color .15s}
+.kpi.hero[data-go]::after{color:rgba(255,255,255,.6)}
+.kpi[data-go]:hover{transform:translateY(-2px);box-shadow:0 4px 14px rgba(16,24,40,.12)}
+.kpi[data-go]:hover::after{color:var(--brand2);transform:translateX(2px)} .kpi.hero[data-go]:hover::after{color:#fff}
+.kpi[data-go]:active{transform:scale(.97)}
+.kpi[data-go]:focus-visible{outline:3px solid #9cc0ff;outline-offset:2px}
+.hbar.clk{cursor:pointer;border-radius:8px;padding:5px 6px;margin:0 -6px;transition:background .15s}
+.hbar.clk:hover{background:#f2f6fd} .hbar.clk:active{background:#e6eefc}
+.hbar.clk:hover .nm{color:var(--brand2)}
+.hbar.clk:focus-visible{outline:3px solid #9cc0ff;outline-offset:1px}
+.chart .hit.clk{cursor:pointer} .chart .hit.clk:hover{fill:rgba(26,115,232,.07)}
 .chip{font-size:12.5px;border-radius:99px;padding:4px 10px;background:#eef1f6;color:var(--ink);font-weight:600}
 .chip.ok{background:var(--ok-bg);color:var(--ok)} .chip.wait{background:var(--warn-bg);color:var(--warn)}
 .bdg{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:2px 9px;white-space:nowrap}
@@ -244,16 +256,16 @@ table.dt td.nw{white-space:nowrap;font-variant-numeric:tabular-nums}
   <!-- ================= DASHBOARD ================= -->
   <section id="vDash">
     <div class="kpis">
-      <div class="card kpi hero">
+      <div class="card kpi hero" data-go="diserahkan" role="button" tabindex="0" title="Lihat daftar penerima yang sudah menerima kit">
         <div class="lbl">Total Penerima Seminar Kit</div>
         <div class="val"><span id="kTotal">–</span> <small id="kTarget"></small></div>
         <div class="prog hidden" id="kProgW"><i id="kProg" style="width:0"></i></div>
         <div class="foot" id="kPct">Kit yang sudah diserahkan petugas · NIP/NIK/ID unik</div>
       </div>
       <div class="card kpi"><div class="lbl">Sisa Kit</div><div class="val" id="kSisa">–</div><div class="foot" id="kSisaF">Atur TARGET_KIT untuk menampilkan</div></div>
-      <div class="card kpi"><div class="lbl">Menunggu Penyerahan</div><div class="val" id="kWait">–</div><div class="foot">Sudah isi form, kit belum diambil</div></div>
+      <div class="card kpi" data-go="menunggu" role="button" tabindex="0" title="Lihat peserta yang menunggu penyerahan"><div class="lbl">Menunggu Penyerahan</div><div class="val" id="kWait">–</div><div class="foot">Sudah isi form, kit belum diambil</div></div>
       <div class="card kpi"><div class="lbl">Percobaan Dobel Ditolak</div><div class="val" id="kTolak">–</div><div class="foot">Kit tidak diberikan dua kali</div></div>
-      <div class="card kpi"><div class="lbl">Penerima Terakhir</div><div class="val" id="kLast">–</div><div class="foot" id="kLastN">&nbsp;</div></div>
+      <div class="card kpi" data-go="terbaru" role="button" tabindex="0" title="Lihat penerima terbaru"><div class="lbl">Penerima Terakhir</div><div class="val" id="kLast">–</div><div class="foot" id="kLastN">&nbsp;</div></div>
     </div>
     <div class="grid2">
       <div class="card">
@@ -283,11 +295,12 @@ table.dt td.nw{white-space:nowrap;font-variant-numeric:tabular-nums}
         <div class="chips" id="dChips"></div>
       </div>
       <div class="dtool">
-        <input class="search" id="dSearch" type="search" placeholder="Cari nama, unit, NIP/NIK/ID, atau no. antrean…" autocomplete="off">
+        <input class="search" id="dSearch" type="search" placeholder="Cari nama, unit, NIP…" title="Cari nama, unit, NIP/NIK/ID, atau no. antrean" autocomplete="off">
         <select id="dStatus" aria-label="Status"><option value="">Semua status</option><option value="Diserahkan">Diserahkan</option><option value="Menunggu">Menunggu</option></select>
         <select id="dUnit" aria-label="Unit kerja"><option value="">Semua unit</option></select>
-        <select id="dSumber" aria-label="Sumber"><option value="">Semua sumber</option><option value="Mandiri">Mandiri (HP peserta)</option><option value="Petugas">Input petugas</option></select>
+        <select id="dSumber" aria-label="Sumber"><option value="">Semua sumber</option><option value="Mandiri">HP peserta</option><option value="Petugas">Input petugas</option></select>
         <select id="dTgl" aria-label="Tanggal"><option value="">Semua tanggal</option></select>
+        <select id="dJam" aria-label="Jam"><option value="">Semua jam</option></select>
         <select id="dSort" aria-label="Urutan"><option value="baru">Terbaru</option><option value="lama">Terlama</option><option value="nama">Nama A–Z</option><option value="antre">No. antrean</option></select>
         <button type="button" class="pdfbtn" id="dPdf"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M20 2H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-8.5 7.5c0 .83-.67 1.5-1.5 1.5H9v2H7.5V7H10c.83 0 1.5.67 1.5 1.5v1zm5 2c0 .83-.67 1.5-1.5 1.5h-2.5V7H15c.83 0 1.5.67 1.5 1.5v3zm4-3H19v1h1.5V11H19v2h-1.5V7h3v1.5zM9 9.5h1v-1H9v1zM4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm10 5.5h1v-3h-1v3z"/></svg> Lihat PDF</button>
       </div>
@@ -3302,22 +3315,37 @@ function renderJam(d){
     if (v) s+='<path d="M'+x+' '+(T+ph)+'V'+(y+r)+'Q'+x+' '+y+' '+(x+r)+' '+y+'H'+(x+bwi-r)+'Q'+(x+bwi)+' '+y+' '+(x+bwi)+' '+(y+r)+'V'+(T+ph)+'Z" fill="#257de0"/>';
     if (v && (i===peak || i===vals.length-1)) s+='<text class="vl" x="'+(x+bwi/2)+'" y="'+(y-5)+'" text-anchor="middle">'+v+'</text>';
     s+='<text class="ax" x="'+(x+bwi/2)+'" y="'+(H-9)+'" text-anchor="middle">'+pad2(h)+'.00</text>';
-    s+='<rect class="hit" x="'+(L+bw*i)+'" y="'+T+'" width="'+bw+'" height="'+ph+'" fill="transparent" data-i="'+i+'"/>';
+    s+='<rect class="hit'+(v?' clk':'')+'" x="'+(L+bw*i)+'" y="'+T+'" width="'+bw+'" height="'+ph+'" fill="transparent" data-i="'+i+'"'+(v?' role="button" tabindex="0" aria-label="Lihat '+v+' penerima jam '+pad2(h)+'.00"':'')+'/>';
   });
   el.innerHTML=s+'</svg>'; el.appendChild(tip);
   [].forEach.call(el.querySelectorAll('.hit'),function(r){
     r.addEventListener('mousemove',function(ev){ var i=+r.getAttribute('data-i'), box=el.getBoundingClientRect();
-      tip.innerHTML='<b>'+pad2(hrs[i])+'.00–'+pad2(hrs[i])+'.59</b> · '+vals[i]+' kit'; tip.style.left=(ev.clientX-box.left)+'px'; tip.style.top=(ev.clientY-box.top)+'px'; tip.style.opacity=1; });
+      tip.innerHTML='<b>'+pad2(hrs[i])+'.00–'+pad2(hrs[i])+'.59</b> · '+vals[i]+' kit'+(vals[i]?' · klik untuk detail':''); tip.style.left=(ev.clientX-box.left)+'px'; tip.style.top=(ev.clientY-box.top)+'px'; tip.style.opacity=1; });
     r.addEventListener('mouseleave',function(){ tip.style.opacity=0; });
+    if (r.classList.contains('clk')){ var go=function(){ tip.style.opacity=0; goDaftar({status:'Diserahkan',tgl:d.hari||'',jam:pad2(hrs[+r.getAttribute('data-i')]),sort:'baru'}); };
+      r.addEventListener('click',go); r.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); go(); } }); }
   });
 }
 function renderUnit(d){
   var list=d.perUnit||[], el=$('chUnit'), btn=$('btnUnitAll');
   if (!list.length){ el.innerHTML='<div class="empty">Belum ada data</div>'; btn.classList.add('hidden'); return; }
   var max=list[0].n, show=S.unitAll?list:list.slice(0,8);
-  el.innerHTML=show.map(function(u){ return '<div class="hbar" title="'+esc(u.unit)+': '+u.n+' penerima"><span class="nm">'+esc(u.unit)+'</span><span class="tr"><i style="width:'+(u.n/max*100)+'%"></i></span><span class="n">'+u.n+'</span></div>'; }).join('');
+  el.innerHTML=show.map(function(u){ return '<div class="hbar clk" role="button" tabindex="0" data-unit="'+esc(u.unit)+'" title="Lihat '+u.n+' penerima dari '+esc(u.unit)+'"><span class="nm">'+esc(u.unit)+'</span><span class="tr"><i style="width:'+(u.n/max*100)+'%"></i></span><span class="n">'+u.n+'</span></div>'; }).join('');
   btn.classList.toggle('hidden',list.length<=8); btn.textContent=S.unitAll?'Tampilkan 8 teratas':'Lihat semua ('+list.length+' unit)';
+  [].forEach.call(el.querySelectorAll('.hbar.clk'),function(b){ var go=function(){ goDaftar({status:'Diserahkan',unit:b.getAttribute('data-unit'),sort:'baru'}); };
+    b.addEventListener('click',go); b.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); go(); } }); });
 }
+/* ---- klik grafik / KPI → Daftar Penerima terfilter (seperti Dashboard Kehadiran) ---- */
+function goDaftar(f){ D.pendingF=f; if(location.hash==='#daftar') loadDaftar(); else location.hash='#daftar'; window.scrollTo({top:0,behavior:'smooth'}); }
+function kpiGo(g){
+  if (g==='diserahkan') goDaftar({status:'Diserahkan',sort:'baru'});
+  else if (g==='menunggu') goDaftar({status:'Menunggu',sort:'antre'});
+  else if (g==='terbaru') goDaftar({status:'Diserahkan',sort:'baru'});
+}
+[].forEach.call(document.querySelectorAll('.kpi[data-go]'),function(k){
+  k.addEventListener('click',function(){ kpiGo(k.getAttribute('data-go')); });
+  k.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); kpiGo(k.getAttribute('data-go')); } });
+});
 $('btnUnitAll').onclick=function(){ S.unitAll=!S.unitAll; if(S.stats) renderUnit(S.stats); };
 function renderRec(d){
   var top=d.terbaru&&d.terbaru[0]?d.terbaru[0].t:null, prev=S.prevTop, list=(d.terbaru||[]).slice(0,8);
@@ -3328,7 +3356,7 @@ function renderRec(d){
 }
 
 /* ================= DAFTAR PENERIMA (baca Google Sheet) ================= */
-var D={rows:null,q:'',status:'',unit:'',sumber:'',tgl:'',sort:'baru',page:1,size:25,busy:false,at:0};
+var D={rows:null,q:'',status:'',unit:'',sumber:'',tgl:'',jam:'',pendingF:null,sort:'baru',page:1,size:25,busy:false,at:0};
 function sheetRef(){
   var u=String(SHEET_URL||'').trim(), m=/\/d\/([a-zA-Z0-9_-]{20,})/.exec(u)||/^([a-zA-Z0-9_-]{20,})$/.exec(u);
   if (!m) return null; var g=/[#&?]gid=(\d+)/.exec(u); return {id:m[1], gid:g?g[1]:''};
@@ -3410,7 +3438,20 @@ function fillFilters(){
   var u={}, dt={}; D.rows.forEach(function(r){ if(r.unit) u[r.unit]=1; var t=r.serah||r.daftar; if(t) dt[ymd(t)]=1; });
   fillSel('dUnit',Object.keys(u).sort(),'Semua unit');
   fillSel('dTgl',Object.keys(dt).sort().reverse(),'Semua tanggal',function(v){ var p=v.split('-'); return p[2]+'/'+p[1]+'/'+p[0]; });
-  D.unit=$('dUnit').value; D.tgl=$('dTgl').value;
+  var jm={}; D.rows.forEach(function(r){ var t=r.serah||r.daftar; if(t) jm[pad2(new Date(t).getHours())]=1; });
+  fillSel('dJam',Object.keys(jm).sort(),'Semua jam',function(v){ return v+'.00–'+v+'.59'; });
+  D.unit=$('dUnit').value; D.tgl=$('dTgl').value; D.jam=$('dJam').value;
+}
+function setSel(id,v,fmt){ var el=$(id); if(v && ![].some.call(el.options,function(o){return o.value===v;})) el.insertAdjacentHTML('beforeend','<option value="'+esc(v)+'">'+esc(fmt?fmt(v):v)+'</option>'); el.value=v||''; }
+function applyPending(){
+  var f=D.pendingF; if(!f) return; D.pendingF=null;
+  D.q=''; $('dSearch').value='';
+  D.status=f.status||''; $('dStatus').value=D.status;
+  D.unit=f.unit||''; setSel('dUnit',D.unit);
+  D.sumber=f.sumber||''; $('dSumber').value=D.sumber;
+  D.tgl=f.tgl||''; setSel('dTgl',D.tgl,function(v){ var p=v.split('-'); return p[2]+'/'+p[1]+'/'+p[0]; });
+  D.jam=f.jam||''; setSel('dJam',D.jam,function(v){ return v+'.00–'+v+'.59'; });
+  D.sort=f.sort||'baru'; $('dSort').value=D.sort; D.page=1;
 }
 function dFiltered(){
   var q=D.q.trim().toLowerCase(), qi=normId(q), qn=q.replace(/^0+/,'');
@@ -3419,6 +3460,7 @@ function dFiltered(){
     if (D.unit && r.unit!==D.unit) return false;
     if (D.sumber && r.sumber!==D.sumber) return false;
     if (D.tgl){ var t=r.serah||r.daftar; if(!t||ymd(t)!==D.tgl) return false; }
+    if (D.jam){ var tj=r.serah||r.daftar; if(!tj||pad2(new Date(tj).getHours())!==D.jam) return false; }
     if (q && !(r.nama.toLowerCase().indexOf(q)>=0 || r.unit.toLowerCase().indexOf(q)>=0 || (qi.length>=4 && r.id.indexOf(qi)>=0) || (qn && String(r.antre)===qn))) return false;
     return true;
   });
@@ -3429,6 +3471,7 @@ function dFiltered(){
 function fmtDT(t){ if(!t) return '–'; var d=new Date(t); return pad2(d.getDate())+'/'+pad2(d.getMonth()+1)+' '+hhmm(t); }
 function drawDaftar(){
   if (!D.rows) return;
+  applyPending();
   var list=dFiltered(), ok=0, wait=0; list.forEach(function(r){ if(r.status==='Diserahkan') ok++; else wait++; });
   $('dChips').innerHTML='<span class="chip">'+nf(list.length)+' data</span><span class="chip ok">'+nf(ok)+' diserahkan</span><span class="chip wait">'+nf(wait)+' menunggu</span>';
   var pages=Math.max(1,Math.ceil(list.length/D.size)); if(D.page>pages) D.page=pages;
@@ -3451,7 +3494,7 @@ function drawDaftar(){
 function hl(s,q){ s=esc(s); if(!q) return s; var qq=esc(q), i=s.toLowerCase().indexOf(qq.toLowerCase()); return i<0?s:s.slice(0,i)+'<mark>'+s.slice(i,i+qq.length)+'</mark>'+s.slice(i+qq.length); }
 var dT=null;
 $('dSearch').addEventListener('input',function(){ clearTimeout(dT); dT=setTimeout(function(){ D.q=$('dSearch').value; D.page=1; drawDaftar(); },200); });
-[['dStatus','status'],['dUnit','unit'],['dSumber','sumber'],['dTgl','tgl'],['dSort','sort']].forEach(function(x){ $(x[0]).onchange=function(){ D[x[1]]=this.value; D.page=1; drawDaftar(); }; });
+[['dStatus','status'],['dUnit','unit'],['dSumber','sumber'],['dTgl','tgl'],['dJam','jam'],['dSort','sort']].forEach(function(x){ $(x[0]).onchange=function(){ D[x[1]]=this.value; D.page=1; drawDaftar(); }; });
 $('dSize').onchange=function(){ D.size=+this.value; D.page=1; drawDaftar(); };
 $('dRef').onclick=function(){ loadDaftar(true); };
 /* ---- Unduh PDF: semua data, urut no. antrean, dengan No. HP & tanda tangan (butuh PIN petugas) ---- */
@@ -3510,6 +3553,7 @@ function dFilterText(){
   if(D.status) f.push('Status: '+D.status); if(D.unit) f.push('Unit: '+D.unit);
   if(D.sumber) f.push('Sumber: '+(D.sumber==='Mandiri'?'Mandiri (HP peserta)':'Input petugas'));
   if(D.tgl){ var p=D.tgl.split('-'); f.push('Tanggal: '+p[2]+'/'+p[1]+'/'+p[0]); }
+  if(D.jam) f.push('Jam: '+D.jam+'.00-'+D.jam+'.59');
   f.push('Urut: '+$('dSort').options[$('dSort').selectedIndex].text);
   return f;
 }
@@ -3637,7 +3681,7 @@ function alertMsg(t){ ovAfter=null; $('ovc').className='ovc bad'; $('ovc').inner
 /* ================= PETUGAS ================= */
 function setLogged(on){
   $('fLogin').classList.toggle('hidden',on); $('kitIn').classList.toggle('hidden',!on);
-  $('who').classList.toggle('hidden',!on); $('whoName').textContent=on?'Petugas: '+S.petugas:'';
+  $('who').classList.toggle('hidden',!on); $('whoName').textContent=on?('Petugas'+(S.petugas&&S.petugas!=='(unduh PDF)'?': '+S.petugas:'')):'';
   if (on){ $('dlUnit').innerHTML=S.units.map(function(u){return '<option value="'+esc(u)+'">';}).join(''); showSub(S.sub); loadStats(); }
 }
 $('fLogin').onsubmit=function(e){
