@@ -3534,14 +3534,14 @@ function buildPdf(list,imgs){
   doc.text(pdfClean('Daftar Penerima Seminar Kit - '+JUDUL.replace(/^Seminar Kit\s*[·-]\s*/,'')),M,15);
   doc.setFont('helvetica','normal'); doc.setFontSize(9.5); doc.setTextColor(91,102,120);
   doc.text(pdfClean('Jumlah data: '+list.length+' orang ('+ok+' sudah diserahkan, '+(list.length-ok)+' menunggu)   |   Urut: no. antrean   |   Dicetak: '+fmtFull(now.getTime())+' WIB'),M,21);
-  var body=list.map(function(r){ return [r.antrean?pad3(r.antrean):'-', r.nama, r.unit, r.jab||'-', r.hp||'-', '', r.petugas||'-', r.status==='Diserahkan'?fmtFull(r.serah):'Belum diserahkan']; });
+  var body=list.map(function(r,i){ return [i+1, r.nama, r.unit, r.jab||'-', r.hp||'-', '', r.antrean?pad3(r.antrean):'-', r.petugas||'-', r.status==='Diserahkan'?fmtFull(r.serah):'Belum diserahkan']; });
   doc.autoTable({
-    head:[['No. Antrean','Nama','Unit Kerja / Instansi','Jabatan','No. HP','Tanda Tangan','Petugas','Waktu Diserahkan']],
+    head:[['No.','Nama','Unit Kerja / Instansi','Jabatan','No. HP','Tanda Tangan','No. Antrean','Petugas','Waktu Diserahkan']],
     body:body.map(function(r){ return r.map(pdfClean); }), startY:25, margin:{left:M,right:M,bottom:14},
     styles:{font:'helvetica',fontSize:8.5,cellPadding:1.8,textColor:[21,32,51],lineColor:[227,231,239],lineWidth:0.1,overflow:'linebreak',valign:'middle'},
     headStyles:{fillColor:[11,61,145],textColor:255,fontStyle:'bold',valign:'middle'},
     alternateRowStyles:{fillColor:[248,250,253]},
-    columnStyles:{0:{halign:'center',cellWidth:18},1:{cellWidth:44},2:{cellWidth:52},3:{cellWidth:34},4:{cellWidth:28},5:{cellWidth:32,minCellHeight:11},6:{cellWidth:26},7:{cellWidth:'auto'}},
+    columnStyles:{0:{halign:'center',cellWidth:10},1:{cellWidth:42},2:{cellWidth:48},3:{cellWidth:34},4:{cellWidth:28},5:{cellWidth:32,minCellHeight:11},6:{halign:'center',cellWidth:20},7:{cellWidth:26},8:{cellWidth:'auto'}},
     didDrawCell:function(c){
       if (c.section!=='body' || c.column.index!==5) return; var img=imgs[c.row.index];
       if (!img){ doc.setFontSize(7.5); doc.setTextColor(150,158,170); doc.text('-',c.cell.x+c.cell.width/2,c.cell.y+c.cell.height/2+1,{align:'center'}); return; }
