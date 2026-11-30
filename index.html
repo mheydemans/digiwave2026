@@ -107,6 +107,15 @@ main.wrap{margin-top:-44px}
 .btn.ok{background:var(--ok)} .btn.ok:hover{background:#0b6e3b}
 .result.closed{background:#fdecec} .result.closed .ic{background:#c62828} .result.closed .msg{color:#c62828}
 .vcard.locked input,.vcard.locked #vbtn{opacity:.5;pointer-events:none}
+.wacell{display:inline-flex;align-items:center;gap:6px}
+.eyebtn{border:0;background:#f2f4f8;color:var(--muted);width:28px;height:28px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.eyebtn:hover{background:#fde4ea;color:#c2185b}
+.walink{color:#0f8a4b;font-weight:700;text-decoration:none} .walink:hover{text-decoration:underline}
+#pwModal{position:fixed;inset:0;background:rgba(10,20,40,.5);z-index:90;display:flex;align-items:center;justify-content:center;padding:16px}
+#pwModal.hidden{display:none}
+.pwbox{background:#fff;border-radius:16px;padding:20px;width:100%;max-width:360px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.pwbox h3{margin:0 0 6px;font-size:17px} .pwbox p{margin:0 0 12px;font-size:13.5px}
+.pwbox input{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:15px}
 .tag.rep{background:var(--warn-bg);color:var(--warn);margin-left:4px}
 .tag.cek{background:var(--ok-bg);color:var(--ok);margin-left:4px}
 .logst{font-size:13px;margin:10px 0 4px;padding:8px 12px;border-radius:10px}
@@ -321,6 +330,16 @@ body.vmode #vpage{display:flex}
 <div id="qrFull" class="hidden" role="dialog" aria-label="QR verifikasi layar penuh">
   <canvas id="qrFullCv"></canvas>
   <button type="button" id="qrFullClose" aria-label="Tutup">✕</button>
+</div>
+
+<div id="pwModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="pwTitle">
+  <form class="pwbox" id="pwForm" autocomplete="off">
+    <h3 id="pwTitle">Lihat nomor WhatsApp</h3>
+    <p class="muted">Nomor mitra hanya untuk keperluan koordinasi panitia. Masukkan password untuk melanjutkan.</p>
+    <input id="pwInput" type="password" placeholder="Password" required>
+    <div class="rmsg hidden" id="pwMsg"></div>
+    <div class="rbtns"><button class="btn" id="pwOk" type="submit">Buka</button><button class="btn light" id="pwCancel" type="button">Batal</button></div>
+  </form>
 </div>
 
 <main class="wrap">
@@ -3569,6 +3588,16 @@ function renderBarMitra(){
   }).join('') || '<p class="muted">'+(state.mitraErr?'Data mitra tidak dapat dimuat.':'Belum ada data mitra.')+'</p>';
 }
 function insKey(m){return m.insRaw? (normIns(m.insRaw)||m.insRaw) : '__kosong'}
+state.waShown={}; state.waUnlocked=false;
+var EYE='<svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-8a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>', EYEOFF='<svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M12 7a5 5 0 0 1 5 5c0 .65-.13 1.26-.36 1.83l2.92 2.92A11.82 11.82 0 0 0 23 12c-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46A11.8 11.8 0 0 0 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55A2.82 2.82 0 0 0 9 12a3 3 0 0 0 3 3c.22 0 .44-.03.65-.08l1.55 1.55A4.97 4.97 0 0 1 7 12c0-.79.2-1.53.53-2.2zm4.31-.78 3.15 3.15.02-.16a3 3 0 0 0-3-3l-.17.01z"/></svg>';
+function waIntl(d){return d.charAt(0)==='0'?'62'+d.slice(1):d}
+function waFmt(d){return d.replace(/^(\d{4})(\d{4})(\d+)$/,'$1-$2-$3')}
+function waCell(m){
+  if(!m.wa) return '—';
+  var shown=state.waUnlocked && state.waShown[m.kode];
+  var num= shown? '<a class="walink" href="https://wa.me/'+waIntl(m.wa)+'" target="_blank" rel="noopener" title="Chat WhatsApp">'+esc(waFmt(m.wa))+'</a>' : esc(maskWa(m.wa));
+  return '<span class="wacell">'+num+'<button type="button" class="eyebtn" data-k="'+esc(m.kode)+'" title="'+(shown?'Sembunyikan nomor':'Lihat nomor')+'" aria-label="'+(shown?'Sembunyikan nomor':'Lihat nomor')+'">'+(shown?EYEOFF:EYE)+'</button></span>';
+}
 function renderMitra(){
   var M=state.mitra||[];
   $('kMitra').textContent=state.mitraErr&&!M.length?'!':M.length;
@@ -3592,7 +3621,7 @@ function renderMitra(){
   state.curM={list:list};
   var pg=paginate(list,'m','pgM');
   $('mbody').innerHTML=pg.items.map(function(m,i){i+=pg.start;
-    return '<tr><td class="c-no muted">'+(i+1)+'</td><td class="c-nama" data-k="">'+esc(m.nama)+(ciTimeM(m.kode)?'<span class="tag cek" title="Sudah registrasi">✓ '+ciTimeM(m.kode)+'</span>':'')+'</td><td data-k="Jabatan">'+esc(m.jab||'—')+'</td><td data-k="Instansi / perusahaan">'+esc(m.ins)+'</td><td data-k="WhatsApp" class="mono">'+esc(maskWa(m.wa))+'</td><td data-k="Waktu isi" class="muted">'+fmtTime(m.ts)+'</td></tr>';
+    return '<tr><td class="c-no muted">'+(i+1)+'</td><td class="c-nama" data-k="">'+esc(m.nama)+(ciTimeM(m.kode)?'<span class="tag cek" title="Sudah registrasi">✓ '+ciTimeM(m.kode)+'</span>':'')+'</td><td data-k="Jabatan">'+esc(m.jab||'—')+'</td><td data-k="Instansi / perusahaan">'+esc(m.ins)+'</td><td data-k="WhatsApp" class="mono">'+waCell(m)+'</td><td data-k="Waktu isi" class="muted">'+fmtTime(m.ts)+'</td></tr>';
   }).join('') || '<tr><td colspan="6" class="muted" style="text-align:center;padding:24px">'+(M.length?'Tidak ada data yang cocok.':'Belum ada data mitra.')+'</td></tr>';
 }
 
@@ -3807,6 +3836,31 @@ function showTab(t){
 $('tabs').addEventListener('click',function(e){var b=e.target.closest('button');if(b)showTab(b.dataset.t)});
 ['q','fSatker','fHadir','fCek','fTgl','fView'].forEach(function(id){$(id).addEventListener('input',function(){state.pg.p=1;renderTable()})});
 ['ql','fHasil','fKat','fViewL'].forEach(function(id){$(id).addEventListener('input',function(){state.pg.l=1;renderLog()})});
+// --- intip nomor WhatsApp (butuh password, berlaku selama halaman terbuka)
+var pendingWa=null;
+function openPw(){ $('pwInput').value=''; $('pwMsg').className='rmsg hidden'; $('pwModal').classList.remove('hidden'); setTimeout(function(){$('pwInput').focus()},50); }
+function closePw(){ $('pwModal').classList.add('hidden'); pendingWa=null; }
+$('mbody').addEventListener('click',function(e){
+  var b=e.target.closest('.eyebtn'); if(!b) return;
+  var k=b.dataset.k;
+  if(state.waShown[k] && state.waUnlocked){ delete state.waShown[k]; renderMitra(); return; }
+  if(state.waUnlocked){ state.waShown[k]=1; renderMitra(); return; }
+  if(!LOG_API_URL){ alert('Fitur ini membutuhkan script pencatatan aktif.'); return; }
+  pendingWa=k; openPw();
+});
+$('pwCancel').addEventListener('click',closePw);
+$('pwModal').addEventListener('click',function(e){ if(e.target===this) closePw(); });
+$('pwForm').addEventListener('submit',function(e){
+  e.preventDefault(); var b=$('pwOk'); b.disabled=true; b.textContent='Memeriksa…';
+  sha256Hex($('pwInput').value).then(function(h){
+    return jsonpGet(LOG_API_URL+'?action=authview&h='+h,15000).then(function(d){
+      if(!d||!d.ok) throw new Error((d&&d.error)||'Password salah.');
+      state.waUnlocked=true; if(pendingWa) state.waShown[pendingWa]=1; closePw(); renderMitra();
+    });
+  }).catch(function(err){ var m=$('pwMsg'); m.className='rmsg no'; m.textContent=err.message==='Tidak dapat terhubung'?'Tidak dapat terhubung ke script.':err.message; })
+  .finally(function(){ b.disabled=false; b.textContent='Buka'; });
+});
+document.addEventListener('keydown',function(e){ if(e.key==='Escape' && !$('pwModal').classList.contains('hidden')) closePw(); });
 ['qm','fIns','fCekM','fTglM'].forEach(function(id){$(id).addEventListener('input',function(){state.pg.m=1;renderMitra()})});
 ['pgP','pgM','pgL'].forEach(function(id){$(id).addEventListener('click',function(e){
   var b=e.target.closest('button[data-pg]'); if(!b||b.disabled) return;

@@ -11,6 +11,7 @@
  *  - action=summary : kirim daftar NIP yang sudah registrasi (Disetujui) untuk ditampilkan di dashboard.
  *  - action=log     : kirim isi log verifikasi untuk halaman "Log Regis" di dashboard.
  *  - action=auth    : cek password reset (dikirim sebagai hash SHA-256, bukan teks asli).
+ *  - action=authview: cek password untuk melihat nomor WhatsApp mitra (Script Properties: LIHAT_PASSWORD).
  *  - action=reset   : pindahkan isi log ke tab arsip lalu kosongkan log (butuh password).
  *  - action=status  : status registrasi (Buka/Tutup) dari tab "Pengaturan".
  *  - action=setreg  : buka / tutup registrasi (butuh password). Saat Tutup, verifikasi ditolak & tidak dicatat.
@@ -49,6 +50,7 @@ function doGet(e) {
     else if (p.action === 'summary') out = summary_();
     else if (p.action === 'log') out = log_();
     else if (p.action === 'auth') out = checkPwd_(p.h);
+    else if (p.action === 'authview') out = checkPwd_(p.h, 'LIHAT_PASSWORD');
     else if (p.action === 'reset') out = reset_(p);
     else if (p.action === 'status') out = { ok: true, open: regOpen_() };
     else if (p.action === 'setreg') out = setReg_(p);
@@ -215,18 +217,20 @@ function hash_(s) {
     .map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');
 }
 
-function checkPwd_(h) {
-  const pwd = PropertiesService.getScriptProperties().getProperty('RESET_PASSWORD');
-  if (!pwd) return { ok: false, error: 'Password reset belum diatur (Script Properties: RESET_PASSWORD).' };
+function checkPwd_(h, prop) {
+  prop = prop || 'RESET_PASSWORD';
+  const pwd = PropertiesService.getScriptProperties().getProperty(prop);
+  if (!pwd) return { ok: false, error: 'Password belum diatur (Script Properties: ' + prop + ').' };
   const cache = CacheService.getScriptCache();
-  const fails = Number(cache.get('reset_fail') || 0);
+  const key = 'fail_' + prop;
+  const fails = Number(cache.get(key) || 0);
   if (fails >= 5) return { ok: false, error: 'Terlalu banyak percobaan salah. Coba lagi 10 menit lagi.' };
   if (String(h || '').toLowerCase() !== hash_(pwd)) {
-    cache.put('reset_fail', String(fails + 1), 600);
+    cache.put(key, String(fails + 1), 600);
     Utilities.sleep(800);
     return { ok: false, error: 'Password salah.' };
   }
-  cache.remove('reset_fail');
+  cache.remove(key);
   return { ok: true };
 }
 
