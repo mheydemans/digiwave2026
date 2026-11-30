@@ -1,9 +1,8 @@
 /**
- * LAST UPDATE: 01 Dec 2026 02.40 WIB
- * Perubahan terakhir: Pengambilan seminar kit berbasis Nomor Seminar Kit dari Log Verifikasi
- * (Dashboard Kehadiran). Peserta cukup memasukkan nomor kit → nama & satker tampil otomatis →
- * tanda tangan → tersimpan. Meja petugas menampilkan semua nomor kit + status
- * (Belum TTD / Sudah TTD / Sudah diserahkan); tombol Serahkan aktif setelah TTD.
+ * LAST UPDATE: 01 Dec 2026 02.55 WIB
+ * Perubahan terakhir: stats menambahkan jumlah antrean dari Log Verifikasi (nomor = sudah dapat
+ * nomor seminar kit, belumTtd = sudah dapat nomor tapi belum tanda tangan) untuk dashboard.
+ * Sebelumnya: arsipkanDataUjiCoba tidak lagi mereset nomor antrean (ANTRE_SEQ dihapus).
  */
 
 /**
@@ -80,9 +79,8 @@ function arsipkanDataUjiCoba() {
     const sh = ss.getSheetByName(n); if (sh) sh.setName('Arsip ' + n + ' ' + stamp);
   });
   sheetPenerima_(); sheetDitolak_();
-  PropertiesService.getScriptProperties().setProperty('ANTRE_SEQ', '0');
   CacheService.getScriptCache().remove('stats');
-  Logger.log('Data lama diarsipkan, nomor antrean direset.');
+  Logger.log('Data lama diarsipkan. Tab Penerima & Ditolak (Dobel) baru siap dipakai.');
 }
 
 // ---------- HTTP ----------
@@ -299,7 +297,7 @@ function save_(b, sumber) {
       // sudah daftar, belum diserahkan
       return { ok: false, pending: true, id: id, status: MENUNGGU, antrean: info.antrean, info: mandiri ? { antrean: info.antrean } : info };
     }
-    antre = Number(id) || 0;
+    antre = Number(id) || 0;   // No. Antrean = Nomor Seminar Kit dari Log Verifikasi (tidak di-generate di modul ini)
     now = new Date();
     row = sh.getLastRow() + 1;
     sh.getRange(row, 1, 1, HEAD.length).setValues([[
@@ -492,6 +490,11 @@ function stats_() {
   }
   const out = { ok: true, hari: lastDay, updated: Date.now(),
     all: fin(G.all, T.Internal + T.Mitra), Internal: fin(G.Internal, T.Internal), Mitra: fin(G.Mitra, T.Mitra) };
+  try {   // antrean dari Log Verifikasi: sudah dapat nomor seminar kit, belum tanda tangan
+    const ki = kitIndex_(false); let belum = 0;
+    Object.keys(ki).forEach(function (k) { if (!seen[k]) belum++; });
+    out.all.nomor = Object.keys(ki).length; out.all.belumTtd = belum;
+  } catch (e) { out.all.nomor = null; out.all.belumTtd = null; }
   try { cache.put('stats', JSON.stringify(out), 15); } catch (e) {}
   return out;
 }

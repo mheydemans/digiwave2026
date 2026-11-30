@@ -313,9 +313,9 @@ table.dt td.nw{white-space:nowrap;font-variant-numeric:tabular-nums}
         <div class="val" id="kTot">–</div>
         <div class="foot" id="kFoot">Kit yang sudah diserahkan petugas</div>
       </div>
-      <div class="card kpi" data-go="wait" role="button" tabindex="0" title="Lihat peserta yang menunggu penyerahan"><div class="lbl">Menunggu Penyerahan</div><div class="val" id="kWait">–</div><div class="foot">Sudah isi form, kit belum diambil</div></div>
+      <div class="card kpi" data-go="wait" role="button" tabindex="0" title="Lihat peserta yang sudah TTD tapi belum mengambil kit"><div class="lbl">Menunggu Penyerahan</div><div class="val" id="kWait">–</div><div class="foot">Sudah TTD, kit belum diambil</div></div>
+      <div class="card kpi"><div class="lbl" id="kAntreL">Antrean</div><div class="val" id="kAntre">–</div><div class="foot">Sudah dapat nomor, belum TTD</div></div>
       <div class="card kpi" data-go="last" role="button" tabindex="0" title="Lihat penerima terbaru"><div class="lbl">Penerima Terakhir</div><div class="val" id="kLast">–</div><div class="foot" id="kLastN">&nbsp;</div></div>
-      <div class="card kpi"><div class="lbl">Percobaan Dobel Ditolak</div><div class="val" id="kTolak">–</div><div class="foot">Kit tidak diberikan dua kali</div></div>
     </div>
     <div class="grid2">
       <div class="card">
@@ -3264,7 +3264,7 @@ var Demo = (function(){
     stats:function(){ var pu={},pj={},dl=rows.filter(function(r){return r.status==='Diserahkan';});
       dl.forEach(function(r){pu[r.unit]=(pu[r.unit]||0)+1; var h=pad2(new Date(r.serah).getHours()); pj[h]=(pj[h]||0)+1;});
       var srt=dl.slice().sort(function(a,b){return b.serah-a.serah;});
-      var g={total:dl.length,menunggu:rows.length-dl.length,ditolak:tolak,perJam:pj,perUnit:Object.keys(pu).map(function(x){return{unit:x,n:pu[x]};}).sort(function(a,b){return b.n-a.n;}),
+      var g={total:dl.length,menunggu:rows.length-dl.length,ditolak:tolak,nomor:Object.keys(LOG).length,belumTtd:Object.keys(LOG).length-rows.length,perJam:pj,perUnit:Object.keys(pu).map(function(x){return{unit:x,n:pu[x]};}).sort(function(a,b){return b.n-a.n;}),
         terbaru:srt.slice(0,12).map(function(r){return{t:r.serah,nama:r.nama,unit:r.unit,id:r.id};})};
       return {ok:true,hari:'',updated:Date.now(),all:g}; },
     post:function(b){
@@ -3339,7 +3339,8 @@ S.cat='all';
 function catF(){ return ''; }
 function renderDash(D0){
   var A=D0.all?D0.all:D0;
-  $('kTot').textContent=nf(A.total); $('kWait').textContent=nf(A.menunggu||0); $('kTolak').textContent=nf(A.ditolak||0);
+  $('kTot').textContent=nf(A.total); $('kWait').textContent=nf(A.menunggu||0);
+  $('kAntre').textContent=A.belumTtd==null?'–':nf(A.belumTtd); $('kAntreL').textContent='Antrean'+(A.nomor?' · total '+nf(A.nomor)+' nomor':'');
   if (A.terbaru&&A.terbaru.length){ $('kLast').textContent=hhmm(A.terbaru[0].t); $('kLastN').textContent=A.terbaru[0].nama; }
   else { $('kLast').textContent='–'; $('kLastN').innerHTML='&nbsp;'; }
   var all={}; for (var q in A) all[q]=A[q]; all.hari=D0.hari;
