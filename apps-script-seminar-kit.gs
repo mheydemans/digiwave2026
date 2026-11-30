@@ -12,14 +12,13 @@
  *
  * Endpoint:
  *  GET  ?action=stats                       : ringkasan dashboard (publik)
- *  POST peserta (butuh kode acara k):
+ *  POST peserta (tanpa kode/PIN):
  *       self_check {id} · self_submit {data,ttd} · self_status {id}
  *  POST petugas (butuh PIN):
  *       login · check {id} · submit {data,ttd} · serah {id} · queue · pdf (semua data + No. HP + TTD)
  *
  * Script Properties (Project Settings → Script Properties):
  *  PIN_PETUGAS   : PIN petugas (WAJIB)
- *  KODE_ACARA    : kode di dalam QR peserta. Ganti jika link QR tersebar → QR lama tidak berlaku.
  *  TARGET_KIT    : jumlah stok kit (opsional)
  *  TTD_FOLDER_ID, ANTRE_SEQ : diisi otomatis
  */
@@ -43,9 +42,7 @@ function setup() {
   sheetPenerima_(); sheetDitolak_(); folder_();
   const P = PropertiesService.getScriptProperties();
   if (!P.getProperty('PIN_PETUGAS')) P.setProperty('PIN_PETUGAS', '123456');
-  if (!P.getProperty('KODE_ACARA')) P.setProperty('KODE_ACARA', randKode_());
   Logger.log('Setup OK.\nPIN_PETUGAS = ' + P.getProperty('PIN_PETUGAS') +
-             '\nKODE_ACARA  = ' + P.getProperty('KODE_ACARA') +
              '\nGanti PIN di Project Settings → Script Properties sebelum acara.');
 }
 
@@ -77,16 +74,14 @@ function doPost(e) {
     const b = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     const a = String(b.action || '');
     if (a.indexOf('self_') === 0) {
-      const k = checkKode_(b.k);
-      if (!k.ok) out = k;
-      else if (a === 'self_check') out = selfCheck_(b.id);
+      if (a === 'self_check') out = selfCheck_(b.id);
       else if (a === 'self_submit') out = save_(b, 'Mandiri');
       else if (a === 'self_status') out = selfStatus_(b.id);
       else out = { ok: false, error: 'Aksi tidak dikenal' };
     } else {
       const auth = checkPin_(b.pin);
       if (!auth.ok) out = auth;
-      else if (a === 'login') out = { ok: true, units: units_(), target: target_(), kode: kode_() };
+      else if (a === 'login') out = { ok: true, units: units_(), target: target_() };
       else if (a === 'check') out = check_(b.id);
       else if (a === 'submit') out = save_(b, 'Petugas');
       else if (a === 'serah') out = serah_(b);
@@ -112,8 +107,6 @@ function maskNama_(n) { return String(n || '').split(/\s+/).map(function (w, i) 
 function fmt_(d, f) { return (d instanceof Date) ? Utilities.formatDate(d, TZ, f || 'HH:mm') : ''; }
 function prop_(k) { return PropertiesService.getScriptProperties().getProperty(k); }
 function target_() { return Number(prop_('TARGET_KIT')) || 0; }
-function kode_() { return String(prop_('KODE_ACARA') || '').toUpperCase(); }
-function randKode_() { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 6; i++) s += a.charAt(Math.floor(Math.random() * a.length)); return s; }
 function statusOf_(v) { return String(v || '').trim() === MENUNGGU ? MENUNGGU : DISERAHKAN; } // kosong (data v1) = Diserahkan
 
 function checkPin_(pin) {
@@ -123,12 +116,6 @@ function checkPin_(pin) {
   const real = prop_('PIN_PETUGAS');
   if (!real) return { ok: false, auth: false, error: 'PIN_PETUGAS belum diatur di Script Properties.' };
   if (String(pin || '') !== real) { cache.put('pinfail', String(fails + 1), 600); return { ok: false, auth: false, error: 'PIN petugas salah.' }; }
-  return { ok: true };
-}
-function checkKode_(k) {
-  const real = kode_();
-  if (!real) return { ok: true };
-  if (String(k || '').toUpperCase().trim() !== real) return { ok: false, kode: false, error: 'Kode acara tidak valid. Silakan scan ulang QR code di meja seminar kit.' };
   return { ok: true };
 }
 

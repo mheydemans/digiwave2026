@@ -228,7 +228,7 @@ table.dt td.nw{white-space:nowrap;font-variant-numeric:tabular-nums}
   <a href="index.html"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V10l7-5 7 5v11M10 21v-5h4v5"/></svg>Dashboard Kehadiran<span class="ext">↗</span></a>
 </nav>
 <main class="wrap">
-  <div class="demo hidden" id="demo"><b>Mode demo</b> — <code>API_URL</code> belum diisi. Data hanya contoh dan tidak tersimpan. PIN demo: <b>123456</b> · kode acara demo: <b>DEMO</b>.</div>
+  <div class="demo hidden" id="demo"><b>Mode demo</b> — <code>API_URL</code> belum diisi. Data hanya contoh dan tidak tersimpan. PIN demo: <b>123456</b>.</div>
 
   <!-- ================= DASHBOARD ================= -->
   <section id="vDash">
@@ -363,11 +363,10 @@ table.dt td.nw{white-space:nowrap;font-variant-numeric:tabular-nums}
             <div class="qrlink" id="qrLink"></div>
             <div class="qrbtns">
               <button class="btn sec" id="qrFull" type="button">⛶ Tampilkan Layar Penuh</button>
-              <button class="btn sec" id="qrDl" type="button">⤓ Unduh PNG (cetak)</button>
+              <button class="btn sec" id="qrDl" type="button">⤓ Unduh PDF (cetak)</button>
               <button class="btn sec" id="qrCopy" type="button">Salin Link</button>
             </div>
           </div>
-          <p class="note" style="margin-top:14px">Kode acara saat ini: <b id="qrKode"></b>. Jika link tersebar ke luar, ganti <code>KODE_ACARA</code> di Script Properties. QR lama otomatis tidak berlaku, lalu cetak QR baru dari halaman ini.</p>
         </div>
       </div>
     </div>
@@ -376,12 +375,6 @@ table.dt td.nw{white-space:nowrap;font-variant-numeric:tabular-nums}
   <!-- ================= PESERTA (ISI MANDIRI) ================= -->
   <section id="vIsi" class="hidden">
     <div class="kitwrap">
-      <form class="card hidden" id="fKode" autocomplete="off">
-        <h2>Masukkan Kode Acara</h2>
-        <p class="note">Kode tertera di meja seminar kit. Atau scan ulang QR code di meja.</p>
-        <div class="f"><input id="kKode" maxlength="12" autocapitalize="characters" placeholder="Contoh: AB12CD"></div>
-        <button class="btn pri" type="submit">Lanjut</button>
-      </form>
 
       <form class="card hidden" id="fSelf" autocomplete="off" novalidate>
         <div class="steps"><span class="on">1. Isi data &amp; tanda tangan</span><span>2. Tunjukkan tiket ke petugas</span><span>3. Terima kit</span></div>
@@ -3156,7 +3149,7 @@ var SHEET_TAB = 'Penerima';
 'use strict';
 var $ = function(id){ return document.getElementById(id); };
 var DEMO = !API_URL;
-var S = { petugas:'', pin:'', kode:'', units:[], stats:null, prevTop:null, unitAll:false, sub:'antre', queue:[], idState:null, idInfo:null, checkSeq:0, sent:{}, k:'' };
+var S = { petugas:'', pin:'', units:[], stats:null, prevTop:null, unitAll:false, sub:'antre', queue:[], idState:null, idInfo:null, checkSeq:0, sent:{}, k:'' };
 $('tJudul').textContent = JUDUL; $('tSub').textContent = SUBJUDUL; document.title = JUDUL;
 if (DEMO) $('demo').classList.remove('hidden');
 
@@ -3178,7 +3171,7 @@ function apiGet(action){
   return withTimeout(fetch(API_URL+'?action='+action+'&_='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}),20000);
 }
 function apiPost(body,ms){
-  if (body.action.indexOf('self_')===0) body.k=S.k; else { body.pin=S.pin; body.petugas=S.petugas; }
+  if (body.action.indexOf('self_')!==0){ body.pin=S.pin; body.petugas=S.petugas; }
   if (DEMO) return new Promise(function(res){ setTimeout(function(){ res(Demo.post(body)); }, 300); });
   return withTimeout(fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)}).then(function(r){return r.json();}),ms||45000);
 }
@@ -3205,9 +3198,8 @@ var Demo = (function(){
         terbaru:srt.slice(0,12).map(function(r){return{t:r.serah,nama:r.nama,unit:r.unit,id:maskId(r.id)};}),updated:Date.now()}; },
     post:function(b){
       var a=b.action, self=a.indexOf('self_')===0;
-      if (self && String(b.k||'').toUpperCase()!=='DEMO') return {ok:false,kode:false,error:'Kode acara tidak valid. Silakan scan ulang QR code di meja seminar kit.'};
       if (!self && String(b.pin)!=='123456') return {ok:false,auth:false,error:'PIN petugas salah.'};
-      if (a==='login') return {ok:true,units:units.slice().sort(),target:150,kode:'DEMO'};
+      if (a==='login') return {ok:true,units:units.slice().sort(),target:150};
       if (a==='pdf'){ var sg=demoSig(); return {ok:true,list:rows.slice().sort(function(x,y){return x.antre-y.antre;}).map(function(r,i){ return {antrean:r.antre,id:r.id,nama:r.nama,unit:r.unit,jab:i%3?'Analis Kebijakan':'',hp:'0812'+pad2(i)+'345678',petugas:r.petugas,status:r.status,serah:r.serah,ttd:sg}; })}; }
       if (a==='queue') return {ok:true,list:rows.filter(function(r){return r.status==='Menunggu';}).map(function(r){return{id:r.id,nama:r.nama,unit:r.unit,antrean:r.antre,t:r.t};})};
       var id=normId(b.id||(b.data||{}).id), r=find(id);
@@ -3227,7 +3219,6 @@ var Demo = (function(){
 
 /* ---------------- Routing ---------------- */
 var params=new URLSearchParams(location.search);
-S.k = (params.get('k')||ls('sk_k')||'').toUpperCase(); if (params.get('k')) ls('sk_k',S.k);
 var wakeLock=null, view='';
 function route(){
   var h=location.hash; view = h==='#kit'?'kit' : h==='#isi'?'isi' : h==='#daftar'?'daftar' : 'dash';
@@ -3638,7 +3629,7 @@ $('fLogin').onsubmit=function(e){
   b.disabled=true; b.textContent='Memeriksa…';
   apiPost({action:'login'}).then(function(d){
     if (!d.ok) throw new Error(d.error||'Gagal masuk');
-    S.units=d.units||[]; S.kode=d.kode||''; ss('sk_petugas',S.petugas); ss('sk_pin',S.pin); setLogged(true);
+    S.units=d.units||[]; ss('sk_petugas',S.petugas); ss('sk_pin',S.pin); setLogged(true);
   }).catch(function(e){ S.pin=''; $('lMsg').textContent=e.message; $('lMsg').classList.remove('hidden'); })
   .then(function(){ b.disabled=false; b.textContent='Masuk'; });
 };
@@ -3725,58 +3716,68 @@ $('fKit').onsubmit=function(e){
 };
 
 /* ---- QR ---- */
-function selfUrl(){ return location.origin+location.pathname+'?k='+encodeURIComponent(S.kode)+'#isi'; }
+function selfUrl(){ return location.origin+location.pathname+'#isi'; }
 function qrDraw(canvas, text, scale){
   var q=qrcode(0,'M'); q.addData(text); q.make(); var n=q.getModuleCount(), m=4, size=(n+m*2)*scale;
   canvas.width=size; canvas.height=size; var c=canvas.getContext('2d'); c.fillStyle='#fff'; c.fillRect(0,0,size,size); c.fillStyle='#0b1f4a';
   for (var r=0;r<n;r++) for (var k=0;k<n;k++) if (q.isDark(r,k)) c.fillRect((k+m)*scale,(r+m)*scale,scale,scale);
 }
 function drawQr(){
-  if (!S.kode && !DEMO){ $('qrLink').textContent='KODE_ACARA belum diatur di Script Properties (jalankan setup).'; }
-  var url=selfUrl(); qrDraw($('qrC'),url,8); $('qrLink').textContent=url; $('qrKode').textContent=S.kode||'(kosong)';
+  var url=selfUrl(); qrDraw($('qrC'),url,8); $('qrLink').textContent=url;
 }
 $('qrFull').onclick=function(){ qrDraw($('qrBig'),selfUrl(),12); $('qrFullV').classList.remove('hidden'); };
 $('qrClose').onclick=function(){ $('qrFullV').classList.add('hidden'); };
 $('qrCopy').onclick=function(){ var u=selfUrl(), b=this; (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){ b.textContent='✓ Tersalin'; setTimeout(function(){b.textContent='Salin Link';},1500); }).catch(function(){ prompt('Salin link berikut:',u); }); };
-$('qrDl').onclick=function(){
-  var W=1000,H=1250,o=document.createElement('canvas'); o.width=W; o.height=H; var c=o.getContext('2d');
-  c.fillStyle='#fff'; c.fillRect(0,0,W,H); c.fillStyle='#0b3d91'; c.fillRect(0,0,W,170);
-  c.fillStyle='#fff'; c.textAlign='center'; c.font='bold 54px system-ui,Segoe UI,Arial'; c.fillText('SEMINAR KIT',W/2,85); c.font='32px system-ui,Segoe UI,Arial'; c.fillText(JUDUL,W/2,135);
-  var q=document.createElement('canvas'); qrDraw(q,selfUrl(),20); c.imageSmoothingEnabled=false; c.drawImage(q,170,220,660,660);
-  c.fillStyle='#152033'; c.font='bold 40px system-ui,Segoe UI,Arial'; c.fillText('Scan untuk ambil seminar kit',W/2,950);
-  c.fillStyle='#5b6678'; c.font='30px system-ui,Segoe UI,Arial';
-  ['1. Isi data & tanda tangan di HP','2. Tunjukkan tiket ke petugas','3. Terima seminar kit'].forEach(function(t,i){ c.fillText(t,W/2,1020+i*48); });
-  c.font='22px system-ui,Segoe UI,Arial'; c.fillText('Kode acara: '+S.kode,W/2,1210);
-  var a=document.createElement('a'); a.href=o.toDataURL('image/png'); a.download='QR-Seminar-Kit-'+(S.kode||'demo')+'.png'; document.body.appendChild(a); a.click(); a.remove();
+$('qrDl').onclick=function(){   // PDF A4 portrait siap cetak, QR digambar vektor agar tajam
+  if (!(window.jspdf&&window.jspdf.jsPDF)){ alertMsg('Modul PDF tidak termuat.'); return; }
+  try{
+    var url=selfUrl(), doc=new window.jspdf.jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+    var W=doc.internal.pageSize.getWidth(), H=doc.internal.pageSize.getHeight(), cx=W/2;
+    doc.setFillColor(11,61,145); doc.rect(0,0,W,46,'F');
+    doc.setFillColor(26,115,232); doc.rect(0,46,W,2.5,'F');
+    doc.setTextColor(255,255,255); doc.setFont('helvetica','bold'); doc.setFontSize(34); doc.text('SEMINAR KIT',cx,24,{align:'center'});
+    doc.setFont('helvetica','normal'); doc.setFontSize(15); doc.text(pdfClean(JUDUL.replace(/^Seminar Kit\s*[·-]\s*/,'')),cx,36,{align:'center'});
+    doc.setTextColor(21,32,51); doc.setFont('helvetica','bold'); doc.setFontSize(22); doc.text('Scan untuk Ambil Seminar Kit',cx,66,{align:'center'});
+    var q=qrcode(0,'M'); q.addData(url); q.make(); var n=q.getModuleCount(), size=125, m=size/(n+8), x0=cx-size/2, y0=74;
+    doc.setDrawColor(227,231,239); doc.setLineWidth(0.4); doc.roundedRect(x0-3,y0-3,size+6,size+6,4,4,'S');
+    doc.setFillColor(11,31,74);
+    for (var r=0;r<n;r++) for (var c=0;c<n;c++) if (q.isDark(r,c)) doc.rect(x0+(c+4)*m,y0+(r+4)*m,m+0.02,m+0.02,'F');
+    var y=y0+size+16;
+    var steps=[['1','Scan QR code di atas dengan kamera HP'],['2','Isi data dan tanda tangan, lalu tekan Kirim'],['3','Tunjukkan tiket (no. antrean) ke petugas'],['4','Terima seminar kit']];
+    steps.forEach(function(st,i){ var yy=y+i*13, bx=cx-62;
+      doc.setFillColor(227,236,251); doc.circle(bx,yy-1.6,4.6,'F'); doc.setTextColor(11,61,145); doc.setFont('helvetica','bold'); doc.setFontSize(12); doc.text(st[0],bx,yy+0.6,{align:'center'});
+      doc.setTextColor(21,32,51); doc.setFont('helvetica','normal'); doc.setFontSize(13); doc.text(st[1],bx+9,yy);
+    });
+    doc.setFontSize(9); doc.setTextColor(140,150,165); doc.text(pdfClean('Link: '+url),cx,H-12,{align:'center'});
+    var file='QR-Seminar-Kit-A4.pdf';
+    var mobile=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));
+    if (mobile){ try{ var w=window.open(doc.output('bloburl',{filename:file}),'_blank'); if(!w) doc.save(file); }catch(e){ doc.save(file); } }
+    else doc.save(file);
+  }catch(e){ alertMsg('Gagal membuat PDF: '+e.message); }
 };
 
 /* ================= PESERTA (ISI MANDIRI) ================= */
 var tk=null, tkTimer=null, pSeq=0, pState=null;
 function initSelf(){
-  var kp=new URLSearchParams(location.search).get('k'); if (kp){ S.k=kp.toUpperCase(); ls('sk_k',S.k); }
   try{ tk=JSON.parse(ls('sk_ticket')||'null'); }catch(e){ tk=null; }
-  if (tk && tk.k!==S.k) tk=null;
-  $('fKode').classList.add('hidden'); $('fSelf').classList.add('hidden'); $('tiket').classList.add('hidden');
-  if (!S.k){ $('fKode').classList.remove('hidden'); return; }
+  $('fSelf').classList.add('hidden'); $('tiket').classList.add('hidden');
   if (tk){ showTicket(); return; }
   $('fSelf').classList.remove('hidden'); padP.resize();
 }
-$('fKode').onsubmit=function(e){ e.preventDefault(); var v=$('kKode').value.trim().toUpperCase(); if(!v) return; S.k=v; ls('sk_k',v); initSelf(); };
 function pStat(cls,html){ var el=$('pStat'); el.className='idstat'+(cls?' show '+cls:''); el.innerHTML=html||''; }
 function pGroup(on){ $('pGrp').disabled=!on; padP.setOff(!on); $('pSave').disabled=!on; }
 function pMsg(t){ var el=$('pMsg'); if(!t){el.classList.add('hidden');return;} el.textContent=t; el.classList.remove('hidden'); }
-function badKode(msg){ ls('sk_k',null); S.k=''; $('fSelf').classList.add('hidden'); $('fKode').classList.remove('hidden'); $('kKode').value=''; pMsg(''); alertMsg(msg); }
 function selfCheck(){
   var id=normId($('pId').value); pState=null; S.pLast=id;
   if (id.length<4){ pStat(''); pGroup(true); return; }
   var seq=++pSeq; pStat('chk','Memeriksa…');
   apiPost({action:'self_check',id:id}).then(function(d){
     if (seq!==pSeq) return;
-    if (!d.ok){ if(d.kode===false) return badKode(d.error); throw new Error(d.error); }
+    if (!d.ok) throw new Error(d.error);
     if (!d.exists){ pState='new'; pStat('ok','✓ Terbaca sebagai '+idKind(id)+'. Silakan lanjut.'); pGroup(true); return; }
     if (d.status==='Diserahkan'){ pState='dup'; pGroup(false); pStat('bad','<b class="big">Seminar kit sudah diterima</b>NIP/NIK/ID ini tercatat sudah menerima seminar kit pada '+esc(d.waktu)+'. Jika ini keliru, silakan hubungi petugas.'); }
     else { pState='wait'; pGroup(false); pStat('wait','<b class="big">Anda sudah terdaftar</b>'+esc(d.nama)+' · antrean <b>'+pad3(d.antrean)+'</b>. Kit belum diambil.<br><button class="btn go" type="button" id="pShowTk">Tampilkan Tiket</button>');
-      $('pShowTk').onclick=function(){ tk={id:id,nama:d.nama,unit:'',antrean:d.antrean,k:S.k}; ls('sk_ticket',JSON.stringify(tk)); showTicket(); }; }
+      $('pShowTk').onclick=function(){ tk={id:id,nama:d.nama,unit:'',antrean:d.antrean}; ls('sk_ticket',JSON.stringify(tk)); showTicket(); }; }
   }).catch(function(e){ if(seq!==pSeq) return; pState=null; pStat('err','Tidak bisa memeriksa ('+esc(e.message)+'). Anda tetap bisa melanjutkan.'); pGroup(true); });
 }
 var pT=null;
@@ -3793,15 +3794,14 @@ $('fSelf').onsubmit=function(e){
   var b=$('pSave'); b.disabled=true; b.textContent='Mengirim…';
   apiPost({action:'self_submit',data:{id:id,nama:nama,unit:unit,jabatan:$('pJab').value.trim(),hp:$('pHp').value.trim()},ttd:padP.data(),ua:navigator.userAgent.slice(0,150)})
   .then(function(d){
-    if (d.ok || d.pending){ tk={id:id,nama:nama,unit:unit,antrean:d.antrean,k:S.k}; ls('sk_ticket',JSON.stringify(tk)); showTicket(); return; }
+    if (d.ok || d.pending){ tk={id:id,nama:nama,unit:unit,antrean:d.antrean}; ls('sk_ticket',JSON.stringify(tk)); showTicket(); return; }
     if (d.dup){ pState='dup'; pGroup(false); pStat('bad','<b class="big">Seminar kit sudah diterima</b>NIP/NIK/ID ini tercatat sudah menerima seminar kit pada '+esc((d.info||{}).waktu||'')+'.'); return; }
-    if (d.kode===false) return badKode(d.error);
     throw new Error(d.error||'Gagal mengirim');
   }).catch(function(e){ pMsg('Data BELUM terkirim: '+e.message+'. Periksa sinyal lalu tekan Kirim lagi.'); })
   .then(function(){ b.textContent='Kirim & Dapatkan Tiket'; if(pState!=='dup'&&pState!=='wait') b.disabled=false; });
 };
 function showTicket(){
-  $('fSelf').classList.add('hidden'); $('fKode').classList.add('hidden'); $('tiket').classList.remove('hidden');
+  $('fSelf').classList.add('hidden'); $('tiket').classList.remove('hidden');
   $('tNo').textContent=pad3(tk.antrean); $('tNama').textContent=tk.nama; $('tUnit').textContent=(tk.unit?tk.unit+' · ':'')+maskId(tk.id);
   setTicket(tk.done?'done':'wait', tk.waktu); window.scrollTo(0,0);
   clearInterval(tkTimer); if (!tk.done){ tkTimer=setInterval(pollTicket,8000); pollTicket(); }
@@ -3831,7 +3831,7 @@ $('tReset').onclick=function(){
 
 /* ---------------- start ---------------- */
 S.petugas=ss('sk_petugas')||''; S.pin=ss('sk_pin')||''; $('lPetugas').value=S.petugas;
-if (S.pin){ apiPost({action:'login'}).then(function(d){ if(d.ok){ S.units=d.units||[]; S.kode=d.kode||''; setLogged(true); } else forceRelogin(d.error); }).catch(function(){ setLogged(true); }); }
+if (S.pin){ apiPost({action:'login'}).then(function(d){ if(d.ok){ S.units=d.units||[]; setLogged(true); } else forceRelogin(d.error); }).catch(function(){ setLogged(true); }); }
 route();
 })();
 </script>
