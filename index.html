@@ -66,7 +66,7 @@ main.wrap{margin-top:-44px}
 .card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:16px}
 .card h2{font-size:15px;margin:0 0 12px;font-weight:700}
 .card h2 small{font-weight:500;color:var(--muted);font-size:12.5px;margin-left:6px}
-.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:12px}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:12px}
 .kpi{padding:14px 16px}
 .kpi[data-go]{cursor:pointer;transition:transform .15s ease,box-shadow .15s ease;position:relative;-webkit-tap-highlight-color:transparent;user-select:none}
 .kpi[data-go]::after{content:"›";position:absolute;top:10px;right:14px;font-size:20px;line-height:1;color:#b8c2d3;transition:transform .15s,color .15s}
@@ -77,7 +77,7 @@ main.wrap{margin-top:-44px}
 .kpi.mitra[data-go]::after{color:#e7a3b8}
 .kpi.cek .val{color:var(--ok)}
 .kpi.cek{background:#e9f7ef;border:1px solid #bfe5cf}
-.kpis.k8{grid-template-columns:repeat(3,1fr)}
+.kpis.k8{grid-template-columns:repeat(4,1fr)}
 @media (max-width:640px){.kpis.k8{grid-template-columns:repeat(2,1fr)}}
 .kpi.logbtn{background:#fff;border:1.5px dashed #9fd3b5}
 .kpi.logbtn .val{display:flex;align-items:center;gap:8px;color:var(--ok)}
@@ -264,7 +264,7 @@ body.vmode #vpage{display:flex}
 .result .msg{font-size:18px;font-weight:800;line-height:1.3}
 .result .who{margin-top:8px;font-size:13.5px;color:var(--ink)}
 .vfoot{font-size:12px;color:var(--muted);text-align:center;margin-top:16px}
-@media (max-width:980px){.kpis{grid-template-columns:repeat(3,1fr)}.grid2,.grid2.units{grid-template-columns:1fr}}
+@media (max-width:980px){.grid2,.grid2.units{grid-template-columns:1fr}}
 @media (max-width:640px){
   .wrap{padding:12px}
   .kpis{grid-template-columns:repeat(2,1fr);gap:10px}
@@ -313,7 +313,7 @@ body.vmode #vpage{display:flex}
     </div>
     <nav class="tabs" id="tabs">
       <button data-t="ringkasan" class="on">Ringkasan</button>
-      <button data-t="peserta">Daftar Hadir</button>
+      <button data-t="peserta">Daftar Internal</button>
       <button data-t="mitra" class="t-mitra">Daftar Mitra</button>
       <button data-t="verifikasi">QR Verifikasi</button>
       <button data-t="log" class="t-log hidden">Log Regis</button>
@@ -330,7 +330,7 @@ body.vmode #vpage{display:flex}
   </div>
   <nav class="d-nav" id="dnav">
     <button data-t="ringkasan" class=" on"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>Ringkasan</button>
-    <button data-t="peserta" class=""><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5C15 14.17 10.33 13 8 13zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.970 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>Daftar Hadir</button>
+    <button data-t="peserta" class=""><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5C15 14.17 10.33 13 8 13zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.970 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>Daftar Internal</button>
     <button data-t="mitra" class="d-mitra"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 7V3H2v18h20V7H12zM6 19H4v-2h2v2zm0-4H4v-2h2v2zm0-4H4V9h2v2zm0-4H4V5h2v2zm4 12H8v-2h2v2zm0-4H8v-2h2v2zm0-4H8V9h2v2zm0-4H8V5h2v2zm10 12h-8v-2h2v-2h-2v-2h2v-2h-2V9h8v10z"/></svg>Daftar Mitra</button>
     <button data-t="verifikasi" class=""><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M3 3h8v8H3V3zm2 2v4h4V5H5zm8-2h8v8h-8V3zm2 2v4h4V5h-4zM3 13h8v8H3v-8zm2 2v4h4v-4H5zm11-2h2v2h-2v-2zm-3 0h2v3h-2v-3zm5 3h3v2h-3v-2zm-5 2h3v3h-3v-3zm5 2h3v1h-3v-1zm1-7h2v3h-2v-3z"/></svg>QR Verifikasi</button>
     <a href="seminar_kit.html" class="d-link"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M20 6h-3V4c0-1.1-.9-2-2-2H9c-1.1 0-2 .9-2 2v2H4c-1.1 0-2 .9-2 2v11c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zM9 4h6v2H9V4zm11 15H4V8h16v11zm-9-9h2v3h3v2h-3v3h-2v-3H8v-2h3v-3z"/></svg>Seminar Kit</a>
@@ -365,10 +365,8 @@ body.vmode #vpage{display:flex}
     <div class="kpis">
       <div class="card kpi cek hidden" id="kpiCek" data-go="cek" role="button" tabindex="0" title="Buka Log Regis"><div class="lab">Sudah Registrasi</div><div class="val" id="kCek">–</div><div class="sub" id="kCekSub">&nbsp;</div></div>
       <div class="card kpi logbtn hidden" id="kpiLog" data-go="log" role="button" tabindex="0" title="Buka Log Regis"><div class="lab">Log Regis</div><div class="val"><svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor" aria-hidden="true"><path d="M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></svg><span id="kLog">–</span></div><div class="sub">riwayat verifikasi</div></div>
-      <div class="card kpi" data-go="all" role="button" tabindex="0" title="Lihat Daftar Hadir"><div class="lab">Internal DJID</div><div class="val" id="kUnik">–</div><div class="sub" id="kUnikSub">&nbsp;</div></div>
+      <div class="card kpi" data-go="all" role="button" tabindex="0" title="Lihat Daftar Internal"><div class="lab">Internal</div><div class="val" id="kUnik">–</div><div class="sub" id="kUnikSub">&nbsp;</div></div>
       <div class="card kpi mitra" data-go="mitra" role="button" tabindex="0" title="Lihat Daftar Mitra"><div class="lab">Mitra Kerja</div><div class="val" id="kMitra">–</div><div class="sub">hadir</div></div>
-      <div class="card kpi" data-go="satker" role="button" tabindex="0" title="Lihat semua satuan kerja"><div class="lab">Satuan Kerja</div><div class="val" id="kSatker">–</div><div class="sub">yang mengonfirmasi</div></div>
-      <div class="card kpi dup" data-go="dup" role="button" tabindex="0" title="Lihat catatan kualitas data"><div class="lab">Isian Ganda</div><div class="val" id="kDup">–</div><div class="sub">respons duplikat</div></div>
     </div>
     <div class="grid2">
       <div class="stack">
@@ -413,7 +411,7 @@ body.vmode #vpage{display:flex}
   <!-- PESERTA -->
   <section data-p="peserta" class="hidden">
     <div class="card">
-      <h2>Daftar Hadir <small id="cntShown"></small></h2>
+      <h2>Daftar Internal <small id="cntShown"></small></h2>
       <div class="toolbar">
         <button type="button" class="btn pdfbtn" data-pdf="hadir"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M20 2H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-8.5 7.5c0 .83-.67 1.5-1.5 1.5H9v2H7.5V7H10c.83 0 1.5.67 1.5 1.5v1zm5 2c0 .83-.67 1.5-1.5 1.5h-2.5V7H15c.83 0 1.5.67 1.5 1.5v3zm4-3H19v1h1.5V11H19v2h-1.5V7h3v1.5zM9 9.5h1v-1H9v1zM4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm10 5.5h1v-3h-1v3z"/></svg> Lihat PDF</button>
         <input id="q" type="search" placeholder="Cari nama, jabatan, atau NIP…">
@@ -501,8 +499,8 @@ body.vmode #vpage{display:flex}
       <div class="toolbar">
         <button type="button" class="btn pdfbtn" data-pdf="log"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M20 2H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-8.5 7.5c0 .83-.67 1.5-1.5 1.5H9v2H7.5V7H10c.83 0 1.5.67 1.5 1.5v1zm5 2c0 .83-.67 1.5-1.5 1.5h-2.5V7H15c.83 0 1.5.67 1.5 1.5v3zm4-3H19v1h1.5V11H19v2h-1.5V7h3v1.5zM9 9.5h1v-1H9v1zM4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm10 5.5h1v-3h-1v3z"/></svg> Lihat PDF</button>
         <input id="ql" type="search" placeholder="Cari nama, satuan kerja, atau NIP…">
-        <select id="fKat"><option value="">Semua kategori</option><option value="Hadir">Internal</option><option value="Komdigi">Komdigi</option><option value="Mitra">Mitra kerja</option></select>
-        <select id="fHasil"><option value="">Semua hasil</option><option value="Disetujui">Disetujui</option><option value="Ditolak - terdaftar online">Ditolak - terdaftar online</option><option value="Ditolak - belum konfirmasi">Ditolak - belum konfirmasi</option></select>
+        <select id="fKat"><option value="">Semua kategori</option><option value="Hadir">Internal</option><option value="Eksternal">Eksternal</option><option value="Mitra">Mitra</option></select>
+        <select id="fHasil"><option value="">Semua hasil</option><option value="Disetujui">Disetujui</option><option value="Isi Form Registrasi">Isi Form Registrasi</option><option value="Ditolak - terdaftar online">Ditolak - terdaftar online</option><option value="Ditolak - belum konfirmasi">Ditolak - belum konfirmasi</option></select>
         <select id="fViewL"><option value="orang">Tampilkan: per orang</option><option value="semua">Tampilkan: semua percobaan</option></select>
       </div>
       <div class="tscroll">
@@ -585,7 +583,7 @@ body.vmode #vpage{display:flex}
     <form id="frView" class="hidden" autocomplete="off" novalidate>
       <h1 style="font-size:19px">Form Registrasi</h1>
       <p class="s">Isi data Anda untuk registrasi di lokasi acara.</p>
-      <div class="frf"><label for="frPes">Peserta</label><select id="frPes"><option value="">— Pilih jenis peserta —</option><option value="Internal">Internal</option><option value="Komdigi">Komdigi</option><option value="Mitra">Mitra/Eksternal</option></select></div>
+      <div class="frf"><label for="frPes">Peserta</label><select id="frPes"><option value="">— Pilih jenis peserta —</option><option value="Internal">Internal</option><option value="Eksternal">Eksternal</option><option value="Mitra">Mitra</option></select></div>
       <div class="frf"><label for="frId">NIP/NIK</label><input id="frId" inputmode="numeric" maxlength="24" placeholder="NIP 18 digit atau NIK 16 digit"></div>
       <div class="frf"><label for="frNama">Nama</label><input id="frNama" maxlength="120" placeholder="Nama lengkap"></div>
       <div class="frf"><label for="frSatSel" id="frSatLbl">Satuan Kerja/Instansi/Perusahaan</label>
@@ -3425,15 +3423,15 @@ function buildLog(a){
   var h=a[0].map(function(x){return clean(x).toLowerCase()});
   function col(re,fb){for(var i=0;i<h.length;i++) if(re.test(h[i])) return i; return fb}
   var C={t:col(/waktu|timestamp/,0),nip:col(/nip/,1),nama:col(/nama/,2),sat:col(/satuan|satker/,3),hasil:col(/hasil/,4),ke:col(/verifikasi/,5),kat:col(/kategori/,-1),kode:col(/^kode/,-1),dev:col(/perangkat/,-1)};
-  return a.slice(1).map(function(r){var d=parseTs(clean(r[C.t])), kv=C.kat>=0?clean(r[C.kat]):'', kat=(kv==='Mitra'||kv==='Komdigi')?kv:'Hadir';
-    return {t:d?d.getTime():null, kat:kat, kode:C.kode>=0?clean(r[C.kode]):'', id:clean(r[C.nip]), nip:kat==='Hadir'?normNip(r[C.nip]):'', nama:clean(r[C.nama]), sat:clean(r[C.sat]), hasil:clean(r[C.hasil]), ke:parseInt(r[C.ke],10)||1, walk:C.dev>=0 && /^\[Form registrasi\]/.test(clean(r[C.dev]))}})
+  return a.slice(1).map(function(r){var d=parseTs(clean(r[C.t])), kv=C.kat>=0?clean(r[C.kat]):'', kat=kv==='Mitra'?'Mitra':((kv==='Eksternal'||kv==='Komdigi')?'Eksternal':'Hadir');
+    return {t:d?d.getTime():null, kat:kat, kode:C.kode>=0?clean(r[C.kode]):'', id:clean(r[C.nip]), nip:kat==='Hadir'?normNip(r[C.nip]):'', nama:clean(r[C.nama]), sat:clean(r[C.sat]), hasil:clean(r[C.hasil]), ke:parseInt(r[C.ke],10)||1, walk:clean(r[C.hasil])==='Isi Form Registrasi' || (C.dev>=0 && /^\[Form registrasi\]/.test(clean(r[C.dev])))}})
     .filter(function(r){return r.t||r.id});
 }
 function applyLog(rows){
   state.log=rows; state.logUnsupported=false; state.logErr=null;
-  var m={}, mm={}, mk={}; rows.slice().sort(function(a,b){return (a.t||0)-(b.t||0)}).forEach(function(r){ if(r.hasil!=='Disetujui') return;
+  var m={}, mm={}, mk={}; rows.slice().sort(function(a,b){return (a.t||0)-(b.t||0)}).forEach(function(r){ if(!isOkH(r.hasil)) return;
     if(r.kat==='Mitra'){ if(r.kode && mm[r.kode]===undefined) mm[r.kode]=r.t||0 }
-    else if(r.kat==='Komdigi'){ if(r.kode && mk[r.kode]===undefined) mk[r.kode]=r.t||0 }
+    else if(r.kat==='Eksternal'){ if(r.kode && mk[r.kode]===undefined) mk[r.kode]=r.t||0 }
     else if(r.nip && m[r.nip]===undefined) m[r.nip]=r.t||0 });
   state.checkin=m; state.checkinM=mm; state.checkinK=mk; state.ciErr=null;
 }
@@ -3480,7 +3478,7 @@ function loadCheckinApi(){
 function loadSummary(){
   return jsonpGet(LOG_API_URL+'?action=summary').then(function(d){
     if(!d||!d.ok) throw new Error((d&&d.error)||'Respons log tidak valid');
-    var m={}, mm={}; (d.checkin||[]).forEach(function(x){m[x.nip]=x.t||0}); (d.checkinMitra||[]).forEach(function(x){mm[x.kode]=x.t||0}); var mk={}; (d.checkinKomdigi||[]).forEach(function(x){mk[x.kode]=x.t||0}); state.checkinK=mk; state.checkin=m; state.checkinM=mm; state.ciErr=null;
+    var m={}, mm={}; (d.checkin||[]).forEach(function(x){m[x.nip]=x.t||0}); (d.checkinMitra||[]).forEach(function(x){mm[x.kode]=x.t||0}); var mk={}; (d.checkinEksternal||d.checkinKomdigi||[]).forEach(function(x){mk[x.kode]=x.t||0}); state.checkinK=mk; state.checkin=m; state.checkinM=mm; state.ciErr=null;
   }).catch(function(e){state.ciErr=e.message});
 }
 state.checkinM={};
@@ -3526,7 +3524,8 @@ function buildMitra(a){
   state.mitraErr=null;
 }
 function fmtDT(t){return t? new Date(t).toLocaleString('id-ID',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}) : '—'}
-function hasilTag(h){var c=h==='Disetujui'?'h-ok':(/online/i.test(h)?'h-on':'h-nf'); return '<span class="tag '+c+'">'+esc(h||'—')+'</span>'}
+function isOkH(h){return h==='Disetujui'||h==='Isi Form Registrasi'}
+function hasilTag(h){var c=isOkH(h)?'h-ok':(/online/i.test(h)?'h-on':'h-nf'); return '<span class="tag '+c+'">'+esc(h||'—')+'</span>'}
 function renderLog(){
   var useLog=!!(LOG_API_URL||LOG_SHEET_ID);
   if(!useLog) return;
@@ -3537,14 +3536,14 @@ function renderLog(){
   else errEl.classList.add('hidden');
   // kelompokkan per NIP
   var g={}, people=[];
-  L.slice().reverse().forEach(function(r){var k=r.kat==='Mitra'?'m:'+(r.kode||r.id):(r.kat==='Komdigi'?'k:'+(r.kode||r.id):(r.nip||('x'+r.t))); if(!g[k]){g[k]={nip:r.nip,kat:r.kat,id:r.id,rows:[]};people.push(g[k])} g[k].rows.push(r)});
-  people.forEach(function(p){var last=p.rows[p.rows.length-1], ok=p.rows.filter(function(r){return r.hasil==='Disetujui'})[0];
+  L.slice().reverse().forEach(function(r){var k=r.kat==='Mitra'?'m:'+(r.kode||r.id):(r.kat==='Eksternal'?'k:'+(r.kode||r.id):(r.nip||('x'+r.t))); if(!g[k]){g[k]={nip:r.nip,kat:r.kat,id:r.id,rows:[]};people.push(g[k])} g[k].rows.push(r)});
+  people.forEach(function(p){var last=p.rows[p.rows.length-1], ok=p.rows.filter(function(r){return isOkH(r.hasil)})[0];
     p.nama=(p.rows.filter(function(r){return r.nama}).pop()||{}).nama||''; p.sat=(p.rows.filter(function(r){return r.sat}).pop()||{}).sat||'';
-    p.hasil=ok?'Disetujui':last.hasil; p.t=ok?ok.t:last.t; p.last=last.t; p.n=p.rows.length; p.firstOk=ok?ok.t:null;});
+    p.hasil=ok?ok.hasil:last.hasil; p.t=ok?ok.t:last.t; p.last=last.t; p.n=p.rows.length; p.firstOk=ok?ok.t:null;});
   people.sort(function(a,b){return (b.last||0)-(a.last||0)});
-  var nOk=people.filter(function(p){return p.hasil==='Disetujui'}).length, nOn=people.filter(function(p){return /online/i.test(p.hasil)}).length, nNf=people.length-nOk-nOn, nRep=people.filter(function(p){return p.n>1}).length, nMit=people.filter(function(p){return p.kat==='Mitra'}).length, nKom=people.filter(function(p){return p.kat==='Komdigi'}).length;
+  var nOk=people.filter(function(p){return isOkH(p.hasil)}).length, nOn=people.filter(function(p){return /online/i.test(p.hasil)}).length, nNf=people.length-nOk-nOn, nRep=people.filter(function(p){return p.n>1}).length, nMit=people.filter(function(p){return p.kat==='Mitra'}).length, nKom=people.filter(function(p){return p.kat==='Eksternal'}).length;
   $('kLog').textContent=state.logUnsupported?'–':L.length;
-  $('logSum').innerHTML='<span><b>'+L.length+'</b> percobaan</span><span><b>'+people.length+'</b> orang</span><span><b>'+nOk+'</b> disetujui</span><span><b>'+nOn+'</b> ditolak (online)</span><span><b>'+nNf+'</b> belum konfirmasi</span><span><b>'+nRep+'</b> verifikasi berulang</span><span><b>'+nKom+'</b> komdigi</span><span><b>'+nMit+'</b> mitra</span>';
+  $('logSum').innerHTML='<span><b>'+L.length+'</b> percobaan</span><span><b>'+people.length+'</b> orang</span><span><b>'+nOk+'</b> disetujui</span><span><b>'+nOn+'</b> ditolak (online)</span><span><b>'+nNf+'</b> belum konfirmasi</span><span><b>'+nRep+'</b> verifikasi berulang</span><span><b>'+nKom+'</b> eksternal</span><span><b>'+nMit+'</b> mitra</span>';
   var q=$('ql').value.toLowerCase().trim(), qn=q.replace(/\D/g,''), fh=$('fHasil').value, fk=$('fKat').value, all=$('fViewL').value==='semua';
   var list=(all?L:people).filter(function(x){
     if(fh && x.hasil!==fh) return false;
@@ -3558,7 +3557,7 @@ function renderLog(){
   $('lbody').innerHTML=pg.items.map(function(x,i){i+=pg.start;
     var rep= all? (x.ke>1?'<span class="tag rep">ke-'+x.ke+'</span>':'') : (x.n>1?'<span class="tag rep">'+x.n+'× verifikasi</span>':'');
     var waktu= all? fmtDT(x.t) : (x.n>1? fmtDT(x.firstOk||x.rows[0].t)+'<br><span class="muted" style="font-size:12px">terakhir '+fmtDT(x.last)+'</span>' : fmtDT(x.t));
-    return '<tr><td class="c-no muted">'+(i+1)+'</td><td class="c-nama" data-k="">'+esc(x.nama||'(tidak terdaftar)')+(x.kat==='Mitra'?'<span class="tag mit">Mitra</span>':(x.kat==='Komdigi'?'<span class="tag kom">Komdigi</span>':''))+((all?x.walk:(x.rows||[]).some(function(r){return r.walk}))?'<span class="tag walk">Form registrasi</span>':'')+rep+'</td><td data-k="NIP / NIK / WA" class="mono">'+esc(x.kat!=='Hadir'?(x.id||'—'):(x.nip?mask(x.nip):'—'))+'</td><td data-k="Satuan kerja / instansi">'+esc(x.sat||'—')+'</td><td data-k="Hasil">'+hasilTag(x.hasil)+'</td><td data-k="Waktu" class="muted">'+waktu+'</td></tr>';
+    return '<tr><td class="c-no muted">'+(i+1)+'</td><td class="c-nama" data-k="">'+esc(x.nama||'(tidak terdaftar)')+(x.kat==='Mitra'?'<span class="tag mit">Mitra</span>':(x.kat==='Eksternal'?'<span class="tag kom">Eksternal</span>':''))+rep+'</td><td data-k="NIP / NIK / WA" class="mono">'+esc(x.kat!=='Hadir'?(x.id||'—'):(x.nip?mask(x.nip):'—'))+'</td><td data-k="Satuan kerja / instansi">'+esc(x.sat||'—')+'</td><td data-k="Hasil">'+hasilTag(x.hasil)+'</td><td data-k="Waktu" class="muted">'+waktu+'</td></tr>';
   }).join('') || '<tr><td colspan="6" class="muted" style="text-align:center;padding:24px">'+(L.length?'Tidak ada data yang cocok.':'Belum ada verifikasi.')+'</td></tr>';
 }
 var PAGE_SIZE=5;
@@ -3689,7 +3688,7 @@ function renderAll(){
   var bySat={}; P.forEach(function(p){(bySat[p.satker]=bySat[p.satker]||{n:0,o:0,l:0}).n++; if(p.hadir==='Offline')bySat[p.satker].o++; else bySat[p.satker].l++;});
   var sats=Object.keys(bySat).sort(function(a,b){return bySat[b].n-bySat[a].n||a.localeCompare(b)});
   $('kUnik').textContent=P.length; $('kUnikSub').textContent=off+' hadir offline - '+on+' hadir online';
-  $('kSatker').textContent=sats.length; $('kDup').textContent=dupResp;
+
   var useLog=!!(LOG_API_URL||LOG_SHEET_ID);
   $('kpiCek').classList.toggle('hidden',!useLog); document.querySelector('.kpis').classList.toggle('k8',useLog); $('kpiLog').classList.toggle('hidden',!useLog); [].forEach.call(document.querySelectorAll('[data-t=log]'),function(b){b.classList.toggle('hidden',!useLog)}); [].forEach.call(document.querySelectorAll('[data-t=reset]'),function(b){b.classList.toggle('hidden',!LOG_API_URL)}); $('fCek').classList.toggle('hidden',!useLog); $('fCekM').classList.toggle('hidden',!useLog);
   if(useLog){
@@ -3697,7 +3696,7 @@ function renderAll(){
     var MM=state.mitra||[], ciM={}; MM.forEach(function(m){ if(ciTimeM(m.kode)) ciM[m.kode]=1 }); var nCiM=Object.keys(ciM).length;
     var nK=Object.keys(state.checkinK||{}).length, tot=Object.keys(state.checkin||{}).length+Object.keys(state.checkinM||{}).length+nK;
     $('kCek').textContent=state.ciErr&&!Object.keys(state.checkin).length?'!':tot;
-    $('kCekSub').textContent=state.ciErr?'log gagal dimuat':'Internal '+ci+'/'+offP.length+' · Komdigi '+nK+' · Mitra '+nCiM+'/'+MM.length;
+    $('kCekSub').textContent=state.ciErr?'log gagal dimuat':'Internal '+ci+'/'+offP.length+' · Eksternal '+nK+' · Mitra '+nCiM+'/'+MM.length;
   }
 
   var max=sats.length?bySat[sats[0]].n:1;
@@ -3995,7 +3994,7 @@ function makePdf(kind){
     var head=['No','Nama','NIP','Satuan Kerja','Jabatan','Kehadiran'].concat(useLog?['Registrasi']:[]).concat(['Waktu Isi']);
     var body=c.list.map(function(x,i){var dup=c.all?(x.dup?' (ganda)':''):(x.dup?' ('+x.rows.length+'x isi)':''), ci=ciTime(x.nip);
       return [i+1, x.nama+dup, x.nipValid?mask(x.nip):(x.nipRaw||'-'), x.satker, x.jab||'-', x.hadir].concat(useLog?[ci?'Sudah '+ci:'-']:[]).concat([fmtFull(x.ts)])});
-    cfg={title:'Daftar Hadir',color:[26,115,232],head:head,body:body,file:'Daftar-Hadir',unit:c.all?'respons':'orang'};
+    cfg={title:'Daftar Internal',color:[26,115,232],head:head,body:body,file:'Daftar-Internal',unit:c.all?'respons':'orang'};
   } else if(kind==='mitra'){
     var m=state.curM||{list:[]};
     var useLogM=!!(LOG_API_URL||LOG_SHEET_ID);
@@ -4006,7 +4005,7 @@ function makePdf(kind){
     cfg={title:'Log Regis',color:[15,138,75],file:'Log-Regis',unit:l.all?'percobaan':'orang',
       head:l.all?['No','Kategori','Nama','NIP / NIK / WA','Satuan Kerja / Instansi','Hasil','Verifikasi ke-','Waktu']:['No','Kategori','Nama','NIP / NIK / WA','Satuan Kerja / Instansi','Hasil','Jumlah Verifikasi','Waktu Pertama','Waktu Terakhir'],
       body:l.list.map(function(x,i){ var idv=x.kat!=='Hadir'?(x.id||'-'):(x.nip?mask(x.nip):'-');
-        var katL=x.kat==='Mitra'?'Mitra':(x.kat==='Komdigi'?'Komdigi':'Internal');
+        var katL=x.kat==='Mitra'?'Mitra':(x.kat==='Eksternal'?'Eksternal':'Internal');
         return l.all? [i+1,katL,x.nama||'(tidak terdaftar)',idv,x.sat||'-',x.hasil,x.ke||1,fmtFull(x.t)]
         : [i+1,katL,x.nama||'(tidak terdaftar)',idv,x.sat||'-',x.hasil,x.n+'x',fmtFull(x.firstOk||x.rows[0].t),fmtFull(x.last)] })};
   }
@@ -4242,7 +4241,7 @@ $('frSatSel').innerHTML='<option value="">— Pilih satuan kerja —</option>'+U
 var UNIT_KOMDIGI = ["Menteri Komunikasi dan Digital", "Wakil Menteri Komunikasi dan Digital", "Staf Ahli dan Staf Khusus Menteri Komunikasi dan Digital", "Sekretariat Jenderal", "Inspektorat Jenderal", "Direktorat Jenderal Teknologi Pemerintah Digital", "Direktorat Jenderal Ekosistem Digital", "Direktorat Jenderal Pengawasan Ruang Digital", "Direktorat Jenderal Komunikasi Publik dan Media", "Badan Pengembangan Sumber Daya Manusia Komunikasi dan Digital", "Badan Aksesibilitas Telekomunikasi dan Informasi"];
 $('frSatKom').innerHTML='<option value="">— Pilih unit kerja —</option>'+UNIT_KOMDIGI.map(function(u){return '<option>'+esc(u)+'</option>'}).join('');
 function frSyncSat(){
-  var v=$('frPes').value, internal=v==='Internal', kom=v==='Komdigi';
+  var v=$('frPes').value, internal=v==='Internal', kom=v==='Eksternal';
   $('frSatSel').classList.toggle('hidden',!internal); $('frSatKom').classList.toggle('hidden',!kom); $('frSatTxt').classList.toggle('hidden',internal||kom);
   $('frSatLbl').textContent= internal?'Satuan Kerja' : (kom?'Unit Kerja':(v==='Mitra'?'Instansi/Perusahaan':'Satuan Kerja/Instansi/Perusahaan'));
   $('frSatLbl').setAttribute('for',internal?'frSatSel':(kom?'frSatKom':'frSatTxt'));
@@ -4262,12 +4261,12 @@ $('frView').addEventListener('input',function(){ $('frMsg').className='rmsg hidd
 $('frView').addEventListener('submit',function(e){
   e.preventDefault();
   var pes=$('frPes').value, id=normNip($('frId').value), nama=$('frNama').value.trim(), wa=normWa($('frWa').value);
-  var sat= pes==='Internal'? $('frSatSel').value : (pes==='Komdigi'? $('frSatKom').value : $('frSatTxt').value.trim());
+  var sat= pes==='Internal'? $('frSatSel').value : (pes==='Eksternal'? $('frSatKom').value : $('frSatTxt').value.trim());
   function err(t){var x=$('frMsg'); x.className='rmsg no'; x.textContent=t;}
   if(!pes) return err('Pilih jenis peserta.');
   if(pes==='Internal' ? id.length!==18 : (id.length!==16 && id.length!==18)) return err(pes==='Internal'?'NIP harus 18 digit.':'NIP/NIK harus 16 atau 18 digit.');
   if(!nama) return err('Nama wajib diisi.');
-  if(!sat) return err(pes==='Internal'?'Satuan kerja wajib dipilih.':(pes==='Komdigi'?'Unit kerja wajib dipilih.':'Instansi/perusahaan wajib diisi.'));
+  if(!sat) return err(pes==='Internal'?'Satuan kerja wajib dipilih.':(pes==='Eksternal'?'Unit kerja wajib dipilih.':'Instansi/perusahaan wajib diisi.'));
   if(!/^08\d{8,11}$/.test(wa)) return err('Nomor WhatsApp tidak valid (contoh: 0812xxxxxxxx).');
   if(!LOG_API_URL) return err('Pencatatan belum aktif. Hubungi petugas registrasi.');
   var b=$('frSend'); b.disabled=true; b.textContent='Memproses…';

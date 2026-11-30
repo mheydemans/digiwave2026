@@ -1,4 +1,9 @@
 /**
+ * LAST UPDATE: 30 Nov 2026 22.22 WIB
+ * Perubahan terakhir: Kategori Internal / Eksternal / Mitra; Hasil Form Registrasi = "Isi Form Registrasi".
+ */
+
+/**
  * API Verifikasi Kehadiran – Acara Puncak Digiwave 2026
  * ------------------------------------------------------
  * Dipasang di Google Spreadsheet "Log Verifikasi Digiwave 2026"
@@ -12,6 +17,9 @@
  *  - action=log     : kirim isi log verifikasi untuk halaman "Log Regis" di dashboard.
  *  - action=auth    : cek password reset (dikirim sebagai hash SHA-256, bukan teks asli).
  *  - action=authview: cek password untuk melihat nomor WhatsApp mitra (Script Properties: LIHAT_PASSWORD).
+ *  - action=walkin  : Form Registrasi di lokasi (Internal / Eksternal / Mitra). Hasil di log: "Isi Form Registrasi". Data lengkap disimpan
+ *                     di Sheet PRIVAT "Registrasi Langsung Digiwave 2026" (dibuat otomatis, ID di Script
+ *                     Properties REG_DATA_ID), lalu dicatat "Disetujui" di log.
  *  - action=reset   : pindahkan isi log ke tab arsip lalu kosongkan log (butuh password).
  *  - action=status  : status registrasi (Buka/Tutup) dari tab "Pengaturan".
  *  - action=setreg  : buka / tutup registrasi (butuh password). Saat Tutup, verifikasi ditolak & tidak dicatat.
@@ -38,6 +46,7 @@ const TZ          = 'Asia/Jakarta';
 function setup() {
   logSheet_();
   setSheet_();
+  Logger.log('Sheet privat Registrasi Langsung: ' + regData_().getParent().getUrl());
   const n = pesertaRows_().length;
   Logger.log('Setup OK. Tab "' + LOG_SHEET + '" siap. Data konfirmasi terbaca: ' + n + ' baris.');
 }
@@ -52,6 +61,7 @@ function doGet(e) {
     else if (p.action === 'auth') out = checkPwd_(p.h);
     else if (p.action === 'authview') out = checkPwd_(p.h, 'LIHAT_PASSWORD');
     else if (p.action === 'reset') out = reset_(p);
+    else if (p.action === 'walkin') out = walkin_(p);
     else if (p.action === 'status') out = { ok: true, open: regOpen_() };
     else if (p.action === 'setreg') out = setReg_(p);
     else out = { ok: true, msg: 'API verifikasi Digiwave 2026 aktif' };
@@ -67,6 +77,10 @@ function doGet(e) {
 }
 
 function norm_(s) { return String(s || '').replace(/\D/g, ''); }
+// Kategori log: Internal (termasuk data lama "Hadir"/kosong), Eksternal (termasuk data lama "Komdigi"), Mitra
+function katN_(v) { v = String(v || ''); return v === 'Mitra' ? 'Mitra' : ((v === 'Eksternal' || v === 'Komdigi') ? 'Eksternal' : 'Internal'); }
+// Hasil yang dihitung sebagai sudah registrasi
+function isOk_(h) { return h === 'Disetujui' || h === 'Isi Form Registrasi'; }
 
 function pesertaRows_() {
   const ss = SpreadsheetApp.openById(PESERTA_ID);
@@ -136,15 +150,30 @@ function verify_(p) {
       id = maskWa_(wa);
       const m = mitraRows_().filter(function (r) { return r.wa === wa; });
       if (m.length) { status = 'ok'; who = { nama: m[m.length - 1].nama, sat: m[m.length - 1].ins }; }
+      else {
+        const w = regFind_(function (r) { return r.wa === wa; });   // terdaftar lewat Form Registrasi
+        if (w) {
+          status = 'ok'; who = { nama: w.nama, sat: w.sat };
+          if (katN_(w.kat) === 'Eksternal') { kat = 'Eksternal'; kode = idCode_(w.id); id = maskId_(w.id); }
+          else if (katN_(w.kat) === 'Internal') { kat = 'Internal'; kode = ''; id = w.id; }
+        }
+      }
     } else {
       // ---- PEGAWAI: cocokkan NIP ----
-      kat = 'Hadir';
+      kat = 'Internal';
       id = nip;
       const rows = pesertaRows_().filter(function (r) { return r.nip === nip; });
       who = rows[0] || null;
       if (rows.length) {
         const off = rows.find(function (r) { return /off/i.test(r.hadir); });
         if (off) { status = 'ok'; who = off; } else { status = 'online'; }
+      } else {
+        const w = regFind_(function (r) { return r.id === nip; });   // terdaftar lewat Form Registrasi
+        if (w) {
+          status = 'ok'; who = { nama: w.nama, sat: w.sat }; kat = katN_(w.kat);
+          if (kat === 'Eksternal') { kode = idCode_(nip); id = maskId_(nip); }
+          else if (kat === 'Mitra') { kode = waCode_(w.wa); id = maskWa_(w.wa); }
+        }
       }
     }
 
@@ -154,11 +183,11 @@ function verify_(p) {
     let prev = [];
     if (last > 1) {
       prev = sh.getRange(2, 1, last - 1, 9).getValues().filter(function (r) {
-        return mitra ? (r[7] === 'Mitra' && r[8] === kode) : (r[7] !== 'Mitra' && norm_(r[1]) === nip);
+        return kode ? (katN_(r[7]) === kat && r[8] === kode) : (katN_(r[7]) === 'Internal' && norm_(r[1]) === norm_(id));
       });
     }
     const ke = prev.length + 1;
-    const firstOk = prev.find(function (r) { return r[4] === 'Disetujui'; });
+    const firstOk = prev.find(function (r) { return isOk_(r[4]); });
 
     const label = { ok: 'Disetujui', online: 'Ditolak - terdaftar online', notfound: 'Ditolak - belum konfirmasi' }[status];
     sh.appendRow([new Date(), "'" + id, who ? who.nama : '', who ? who.sat : '', label, ke, String(p.ua || '').slice(0, 150), kat, kode]);
@@ -179,14 +208,20 @@ function summary_() {
   const map = {};
   if (last > 1) {
     sh.getRange(2, 1, last - 1, 9).getValues().forEach(function (r) {
-      if (r[4] !== 'Disetujui') return;
-      const k = r[7] === 'Mitra' ? 'm:' + r[8] : norm_(r[1]);
+      if (!isOk_(r[4])) return;
+      const kn = katN_(r[7]);
+      const k = kn === 'Mitra' ? 'm:' + r[8] : (kn === 'Eksternal' ? 'k:' + r[8] : norm_(r[1]));
       if (k && !map[k]) map[k] = (r[0] instanceof Date) ? r[0].getTime() : null;
     });
   }
   const out = [], outM = [];
-  Object.keys(map).forEach(function (k) { if (k.indexOf('m:') === 0) outM.push({ kode: k.slice(2), t: map[k] }); else out.push({ nip: k, t: map[k] }); });
-  return { ok: true, checkin: out, checkinMitra: outM };
+  const outK = [];
+  Object.keys(map).forEach(function (k) {
+    if (k.indexOf('m:') === 0) outM.push({ kode: k.slice(2), t: map[k] });
+    else if (k.indexOf('k:') === 0) outK.push({ kode: k.slice(2), t: map[k] });
+    else out.push({ nip: k, t: map[k] });
+  });
+  return { ok: true, checkin: out, checkinMitra: outM, checkinEksternal: outK };
 }
 
 function log_() {
@@ -196,11 +231,11 @@ function log_() {
   if (last > 1) {
     sh.getRange(2, 1, last - 1, 9).getValues().forEach(function (r) {
       if (!r[0] && !r[1]) return;
-      const isM = r[7] === 'Mitra';
+      const k8 = katN_(r[7]);
       rows.push({
         t: (r[0] instanceof Date) ? r[0].getTime() : null,
-        kat: isM ? 'Mitra' : 'Hadir', kode: String(r[8] || ''), id: String(r[1] || ''),
-        nip: isM ? '' : norm_(r[1]),
+        kat: k8, kode: String(r[8] || ''), id: String(r[1] || ''),
+        nip: k8 === 'Internal' ? norm_(r[1]) : '',
         nama: String(r[2] || ''),
         sat: String(r[3] || ''),
         hasil: String(r[4] || ''),
@@ -275,4 +310,91 @@ function setReg_(p) {
   const open = String(p.open) === '1';
   setSheet_().getRange(2, 1, 1, 2).setValues([[open ? 'Buka' : 'Tutup', new Date()]]);
   return { ok: true, open: open };
+}
+
+// ---------- FORM REGISTRASI DI LOKASI ----------
+const REG_TAG = '[Form registrasi] ';
+
+function maskId_(d) { return d.length >= 10 ? d.slice(0, 4) + new Array(d.length - 7).join('•') + d.slice(-4) : d; }
+function idCode_(d) { return hash_('id:' + d).slice(0, 16); }
+
+// Sheet PRIVAT berisi data lengkap Form Registrasi (NIP/NIK & WhatsApp tidak masuk ke log publik)
+function regData_() {
+  const props = PropertiesService.getScriptProperties();
+  let id = props.getProperty('REG_DATA_ID'), ss = null;
+  if (id) { try { ss = SpreadsheetApp.openById(id); } catch (e) { ss = null; } }
+  if (!ss) {
+    ss = SpreadsheetApp.create('Registrasi Langsung Digiwave 2026');
+    props.setProperty('REG_DATA_ID', ss.getId());
+    const s = ss.getSheets()[0];
+    s.setName('Registrasi');
+    s.appendRow(['Waktu', 'Peserta', 'Kategori', 'NIP/NIK', 'Nama', 'Satuan Kerja/Instansi/Perusahaan', 'WhatsApp']);
+    s.setFrozenRows(1); s.getRange('1:1').setFontWeight('bold');
+    s.getRange('A:A').setNumberFormat('dd/mm/yyyy HH:mm:ss'); s.getRange('D:D').setNumberFormat('@'); s.getRange('G:G').setNumberFormat('@');
+  }
+  return ss.getSheets()[0];
+}
+
+function regRows_() {
+  const sh = regData_(), last = sh.getLastRow();
+  if (last < 2) return [];
+  return sh.getRange(2, 1, last - 1, 7).getValues().map(function (r) {
+    return { kat: String(r[2]), id: norm_(r[3]), nama: String(r[4]), sat: String(r[5]), wa: normWa_(r[6]) };
+  });
+}
+function regFind_(fn) { const rows = regRows_().filter(fn); return rows.length ? rows[rows.length - 1] : null; }
+
+function sheetOf_(id, gid) {
+  const ss = SpreadsheetApp.openById(id);
+  return (gid && ss.getSheets().find(function (s) { return s.getSheetId() === gid; })) || ss.getSheets()[0];
+}
+function appendByHeader_(sh, map) {
+  const h = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(function (x) { return String(x).toLowerCase(); });
+  sh.appendRow(h.map(function (col) { for (const k in map) { if (new RegExp(k).test(col)) return map[k]; } return ''; }));
+  const iT = h.findIndex(function (c) { return /timestamp|waktu|cap waktu/.test(c); });
+  if (iT >= 0) sh.getRange(sh.getLastRow(), iT + 1).setNumberFormat('dd/MM/yyyy HH:mm:ss');
+}
+
+function walkin_(p) {
+  if (!regOpen_()) return { ok: true, status: 'closed' };
+  const peserta = String(p.peserta || '');
+  const kat = (peserta === 'Internal' || peserta === 'Eksternal' || peserta === 'Mitra') ? peserta : '';
+  const idn = norm_(p.id), nama = String(p.nama || '').trim().slice(0, 120), sat = String(p.sat || '').trim().slice(0, 200);
+  const wa = normWa_(p.wa);
+  if (!kat) return { ok: false, error: 'Pilih jenis peserta.' };
+  if (kat === 'Internal' ? idn.length !== 18 : (idn.length !== 16 && idn.length !== 18))
+    return { ok: false, error: kat === 'Internal' ? 'NIP harus 18 digit.' : 'NIP/NIK harus 16 atau 18 digit.' };
+  if (!nama || !sat) return { ok: false, error: 'Data belum lengkap.' };
+  if (!/^08\d{8,11}$/.test(wa)) return { ok: false, error: 'Nomor WhatsApp tidak valid.' };
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    // 1) simpan data lengkap ke sheet privat (sekali per orang)
+    if (!regFind_(function (r) { return r.id === idn; })) {
+      regData_().appendRow([new Date(), peserta, kat, "'" + idn, nama, sat, "'" + wa]);
+      // Internal → masuk data konfirmasi pegawai (Offline); Mitra → masuk data konfirmasi mitra
+      try {
+        if (kat === 'Internal' && !pesertaRows_().some(function (r) { return r.nip === idn; }))
+          appendByHeader_(sheetOf_(PESERTA_ID, PESERTA_GID), { 'timestamp|waktu': new Date(), 'nama': nama, 'nip': "'" + idn, 'satuan|satker|unit': sat, 'kehadiran|konfirmasi': 'Offline' });
+        if (kat === 'Mitra' && !mitraRows_().some(function (r) { return r.wa === wa; }))
+          appendByHeader_(sheetOf_(MITRA_ID), { 'timestamp|waktu': new Date(), 'nama': nama, 'instansi|perusahaan|lembaga': sat, 'whatsapp|telepon|ponsel|hp': "'" + wa });
+      } catch (e) { /* tanpa akses edit ke sheet konfirmasi: data tetap aman di sheet privat & log */ }
+    }
+    // 2) catat ke log sebagai registrasi disetujui
+    let id, kode = '';
+    if (kat === 'Internal') id = idn;
+    else if (kat === 'Eksternal') { id = maskId_(idn); kode = idCode_(idn); }
+    else { id = maskWa_(wa); kode = waCode_(wa); }
+    const sh = logSheet_(), last = sh.getLastRow();
+    let prev = [];
+    if (last > 1) prev = sh.getRange(2, 1, last - 1, 9).getValues().filter(function (r) {
+      return kode ? (katN_(r[7]) === kat && r[8] === kode) : (katN_(r[7]) === 'Internal' && norm_(r[1]) === idn);
+    });
+    const ke = prev.length + 1;
+    sh.appendRow([new Date(), "'" + id, nama, sat, 'Isi Form Registrasi', ke, REG_TAG + String(p.ua || '').slice(0, 120), kat, kode]);
+    return { ok: true, status: 'ok', kategori: kat, nama: nama, satker: sat, ke: ke };
+  } finally {
+    lock.releaseLock();
+  }
 }
