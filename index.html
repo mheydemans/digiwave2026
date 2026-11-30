@@ -258,7 +258,7 @@ body.vmode #vpage{display:flex}
 .kit-int{background:#1a73e8} .kit-mit{background:#d32f2f} .kit-eks{background:#fbc02d;color:#3e2c00}
 .tag.kit{color:#fff;margin-left:4px} .tag.kit.i{background:#1a73e8} .tag.kit.m{background:#d32f2f} .tag.kit.e{background:#fbc02d;color:#3e2c00}
 .tag.kom{background:#e3f2fd;color:#0d47a1;margin-left:4px}
-.kat-r{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.kat-r{display:inline-block;padding:3px 12px;font-variant-numeric:tabular-nums;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
 .kat-r.ki{background:#1a73e8;color:#fff}
 .kat-r.ke{background:#fbc02d;color:#3e2c00}
 .kat-r.km{background:#d32f2f;color:#fff}
@@ -463,7 +463,7 @@ body.vmode #vpage{display:flex}
       </div>
       <div class="tscroll">
         <table>
-          <thead><tr><th>#</th><th>Nama</th><th>Satker / Instansi / Perusahaan</th><th>WhatsApp</th><th>Kategori</th><th>Waktu Regis</th></tr></thead>
+          <thead><tr><th>#</th><th>Nama</th><th>Satker / Instansi / Perusahaan</th><th>WhatsApp</th><th>No. Antrean</th><th>Kategori</th><th>Waktu Regis</th></tr></thead>
           <tbody id="rbody"></tbody>
         </table>
       </div>
@@ -3641,9 +3641,10 @@ function renderReg(){
   state.curR={list:list};
   var pg=paginate(list,'r','pgR');
   $('rbody').innerHTML=pg.items.map(function(x,i){i+=pg.start;
-    var tag=x.kat==='Mitra'?'<span class="kat-r km">Mitra</span>':(x.kat==='Eksternal'?'<span class="kat-r ke">Eksternal</span>':'<span class="kat-r ki">Internal</span>');
-    return '<tr><td class="c-no muted">'+(i+1)+'</td><td class="c-nama" data-k="">'+esc(x.nama||'—')+'</td><td data-k="Satker / instansi">'+esc(x.sat||'—')+'</td><td data-k="WhatsApp" class="mono">'+esc(x.wa||'—')+'</td><td data-k="Kategori">'+tag+'</td><td data-k="Waktu regis" class="muted">'+fmtDT(x.t)+'</td></tr>';
-  }).join('') || '<tr><td colspan="6" class="muted" style="text-align:center;padding:24px">'+(A.length?'Tidak ada data yang cocok.':'Belum ada yang registrasi.')+'</td></tr>';
+    var katL=x.kat==='Hadir'?'Internal':x.kat, kc=x.kat==='Mitra'?'km':(x.kat==='Eksternal'?'ke':'ki');
+    var kit=x.kit?'<span class="kat-r '+kc+'">'+esc(x.kit)+'</span>':'<span class="muted">—</span>';
+    return '<tr><td class="c-no muted">'+(i+1)+'</td><td class="c-nama" data-k="">'+esc(x.nama||'—')+'</td><td data-k="Satker / instansi">'+esc(x.sat||'—')+'</td><td data-k="WhatsApp" class="mono">'+esc(x.wa||'—')+'</td><td data-k="No. antrean">'+kit+'</td><td data-k="Kategori">'+katL+'</td><td data-k="Waktu regis" class="muted">'+fmtDT(x.t)+'</td></tr>';
+  }).join('') || '<tr><td colspan="7" class="muted" style="text-align:center;padding:24px">'+(A.length?'Tidak ada data yang cocok.':'Belum ada yang registrasi.')+'</td></tr>';
 }
 function renderEks(){
   var E=eksList();
@@ -4106,9 +4107,9 @@ function makePdf(kind){
     cfg={title:'Daftar Internal',color:[26,115,232],head:head,body:body,file:'Daftar-Internal',unit:c.all?'respons':'orang'};
   } else if(kind==='reg'){
     var rr=state.curR||{list:[]};
-    cfg={title:'Daftar Registrasi',color:[26,115,232],head:['No','Nama','Satker / Instansi / Perusahaan','WhatsApp','Kategori','Waktu Regis'],
-      body:rr.list.map(function(x,i){return [i+1,x.nama||'-',x.sat||'-',x.wa||'-',x.kat==='Hadir'?'Internal':x.kat,fmtFull(x.t)]}),file:'Daftar-Registrasi',unit:'orang',
-      katCol:4};
+    cfg={title:'Daftar Registrasi',color:[26,115,232],head:['No','Nama','Satker / Instansi / Perusahaan','WhatsApp','No. Antrean','Kategori','Waktu Regis'],
+      body:rr.list.map(function(x,i){return [i+1,x.nama||'-',x.sat||'-',x.wa||'-',x.kit||'-',x.kat==='Hadir'?'Internal':x.kat,fmtFull(x.t)]}),file:'Daftar-Registrasi',unit:'orang',
+      katCol:4, kats:rr.list.map(function(x){return x.kat})};
   } else if(kind==='eks'){
     var e=state.curE||{list:[]};
     cfg={title:'Daftar Eksternal',color:[13,71,161],head:['No','Nama','NIP / NIK','Unit Kerja','Hasil','Waktu Registrasi'],
@@ -4145,7 +4146,8 @@ function makePdf(kind){
     alternateRowStyles:{fillColor:[248,250,253]},
     columnStyles:{0:{halign:'right',cellWidth:10}},
     didParseCell:function(d){ if(cfg.katCol===undefined||d.section!=='body'||d.column.index!==cfg.katCol) return;
-      var v=String(d.cell.raw), c=v==='Mitra'?[[211,47,47],255]:(v==='Eksternal'?[[251,192,45],[62,44,0]]:[[26,115,232],255]);
+      if(String(d.cell.raw)==='-') return;
+      var v=cfg.kats?cfg.kats[d.row.index]:String(d.cell.raw); v=v==='Hadir'?'Internal':v; var c=v==='Mitra'?[[211,47,47],255]:(v==='Eksternal'?[[251,192,45],[62,44,0]]:[[26,115,232],255]);
       d.cell.styles.fillColor=c[0]; d.cell.styles.textColor=c[1]; d.cell.styles.fontStyle='bold'; d.cell.styles.halign='center'; },
     didDrawPage:function(d){var ph=doc.internal.pageSize.getHeight(); doc.setFontSize(8); doc.setTextColor(140,150,165);
       doc.text(pdfClean('NIP / nomor WhatsApp disamarkan untuk menjaga privasi.'),M,ph-6);
