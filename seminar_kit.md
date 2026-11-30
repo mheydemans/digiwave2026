@@ -11,7 +11,7 @@ Aplikasi HTML untuk mencatat penerimaan **seminar kit** secara digital. Peserta 
 ## Alur di lokasi
 
 1. **Peserta scan QR** di meja seminar kit, lalu form terbuka di HP.
-2. Peserta mengisi **NIP/NIK/ID, nama, unit kerja**, lalu **tanda tangan**, dan menekan **Kirim**. Muncul **tiket dengan no. antrean**.
+2. Peserta memilih **kategori (Internal / Mitra)**, lalu mengisi **NIP/NIK/ID, nama, unit kerja**, lalu **tanda tangan**, dan menekan **Kirim**. Muncul **tiket dengan no. antrean**.
 3. Peserta menunjukkan tiket ke petugas. Petugas membuka tab **Antrean**, mencari nama atau no. antrean, lalu menekan **Serahkan Kit**.
 4. Kit diserahkan. Tiket di HP peserta berubah hijau menjadi *"Seminar kit sudah diterima"*.
 
@@ -43,7 +43,8 @@ File PNG tanda tangan juga disimpan di folder Drive **"TTD Seminar Kit Digiwave 
 2. Pilih fungsi **`setup`**, klik **Run**. Fungsi ini menambah kolom baru ke tab Penerima.
 3. **Project Settings (⚙) → Script Properties**, periksa isinya:
    - `PIN_PETUGAS`: PIN petugas
-   - `TARGET_KIT`: jumlah stok kit (opsional)
+   - `TARGET_KIT_INTERNAL`: stok kit Internal (UPT & Kantor Pusat, kit + kaos)
+   - `TARGET_KIT_MITRA`: stok kit Mitra
 4. **Deploy → Manage deployments → ✏️ Edit → Version: New version → Deploy**. URL Web App **tetap sama**, jadi `API_URL` di HTML tidak perlu diubah.
    > Jika baru pertama kali: **Deploy → New deployment → Web app**, Execute as **Me**, Who has access **Anyone**, lalu salin URL ke `API_URL` di `seminar_kit.html`.
 
