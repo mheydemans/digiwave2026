@@ -4278,6 +4278,8 @@ $('frView').addEventListener('submit',function(e){
     var who='<b>'+esc(d.nama||nama)+'</b><br>'+esc(d.satker||sat);
     var again=d.ke>1?'<div class="again">Verifikasi ke-'+d.ke+'</div>':'';
     showResult(d.kategori==='Mitra'? {k:'ok',msg:'Anda terdaftar sebagai Mitra Kerja - silahkan masuk',note:who+again} : {k:'ok',msg:'Anda terdaftar offline - silahkan masuk',note:who+again});
+    // isi ulang kolom verifikasi dengan ID dari form: NIP/NIK (Internal & Eksternal) atau No. WhatsApp (Mitra)
+    $('vnip').value = pes==='Mitra' ? $('frWa').value.trim() : $('frId').value.trim();
     ['frPes','frId','frNama','frSatSel','frSatKom','frSatTxt','frWa'].forEach(function(i){$(i).value=''}); frSyncSat();
     setTimeout(function(){ if(!isV) load().catch(function(){}) },2500);
   }).catch(function(x){ err(x.message==='Tidak dapat terhubung'||x.message==='Waktu habis'?'Gagal terhubung. Periksa sinyal lalu coba lagi, atau hubungi petugas registrasi.':x.message); })
