@@ -588,6 +588,7 @@ body.vmode #vpage{display:flex}
       <div class="frf"><label for="frNama">Nama</label><input id="frNama" maxlength="120" placeholder="Nama lengkap"></div>
       <div class="frf"><label for="frSatSel" id="frSatLbl">Satuan Kerja/Instansi/Perusahaan</label>
         <select id="frSatSel" class="hidden"></select>
+        <select id="frSatKom" class="hidden"></select>
         <input id="frSatTxt" maxlength="200" placeholder="Nama instansi / perusahaan"></div>
       <div class="frf"><label for="frWa">WhatsApp</label><input id="frWa" inputmode="tel" maxlength="20" placeholder="08xxxxxxxxxx"></div>
       <div class="rmsg hidden" id="frMsg"></div>
@@ -4237,11 +4238,13 @@ $('vform').addEventListener('submit',function(e){
 $('vnip').addEventListener('input',function(){$('vres').className='result'; state.lastNF=false; $('frOpen').classList.add('hidden');});
 // ---------- FORM REGISTRASI DI LOKASI ----------
 $('frSatSel').innerHTML='<option value="">— Pilih satuan kerja —</option>'+UNIT_PUSAT.concat(UNIT_UPT).map(function(u){return '<option>'+esc(u)+'</option>'}).join('');
+var UNIT_KOMDIGI = ["Menteri Komunikasi dan Digital", "Wakil Menteri Komunikasi dan Digital", "Staf Ahli dan Staf Khusus Menteri Komunikasi dan Digital", "Sekretariat Jenderal", "Inspektorat Jenderal", "Direktorat Jenderal Teknologi Pemerintah Digital", "Direktorat Jenderal Ekosistem Digital", "Direktorat Jenderal Pengawasan Ruang Digital", "Direktorat Jenderal Komunikasi Publik dan Media", "Badan Pengembangan Sumber Daya Manusia Komunikasi dan Digital", "Badan Aksesibilitas Telekomunikasi dan Informasi"];
+$('frSatKom').innerHTML='<option value="">— Pilih unit kerja —</option>'+UNIT_KOMDIGI.map(function(u){return '<option>'+esc(u)+'</option>'}).join('');
 function frSyncSat(){
-  var v=$('frPes').value, internal=v==='Internal';
-  $('frSatSel').classList.toggle('hidden',!internal); $('frSatTxt').classList.toggle('hidden',internal);
-  $('frSatLbl').textContent= internal?'Satuan Kerja' : (v==='Komdigi'?'Satuan Kerja/Instansi':(v==='Mitra'?'Instansi/Perusahaan':'Satuan Kerja/Instansi/Perusahaan'));
-  $('frSatLbl').setAttribute('for',internal?'frSatSel':'frSatTxt');
+  var v=$('frPes').value, internal=v==='Internal', kom=v==='Komdigi';
+  $('frSatSel').classList.toggle('hidden',!internal); $('frSatKom').classList.toggle('hidden',!kom); $('frSatTxt').classList.toggle('hidden',internal||kom);
+  $('frSatLbl').textContent= internal?'Satuan Kerja' : (kom?'Unit Kerja':(v==='Mitra'?'Instansi/Perusahaan':'Satuan Kerja/Instansi/Perusahaan'));
+  $('frSatLbl').setAttribute('for',internal?'frSatSel':(kom?'frSatKom':'frSatTxt'));
   $('frId').placeholder= internal?'NIP 18 digit':'NIP 18 digit atau NIK 16 digit';
 }
 $('frPes').addEventListener('change',frSyncSat); frSyncSat();
@@ -4258,12 +4261,12 @@ $('frView').addEventListener('input',function(){ $('frMsg').className='rmsg hidd
 $('frView').addEventListener('submit',function(e){
   e.preventDefault();
   var pes=$('frPes').value, id=normNip($('frId').value), nama=$('frNama').value.trim(), wa=normWa($('frWa').value);
-  var sat= pes==='Internal'? $('frSatSel').value : $('frSatTxt').value.trim();
+  var sat= pes==='Internal'? $('frSatSel').value : (pes==='Komdigi'? $('frSatKom').value : $('frSatTxt').value.trim());
   function err(t){var x=$('frMsg'); x.className='rmsg no'; x.textContent=t;}
   if(!pes) return err('Pilih jenis peserta.');
   if(pes==='Internal' ? id.length!==18 : (id.length!==16 && id.length!==18)) return err(pes==='Internal'?'NIP harus 18 digit.':'NIP/NIK harus 16 atau 18 digit.');
   if(!nama) return err('Nama wajib diisi.');
-  if(!sat) return err(pes==='Internal'?'Satuan kerja wajib dipilih.':'Satuan kerja/instansi/perusahaan wajib diisi.');
+  if(!sat) return err(pes==='Internal'?'Satuan kerja wajib dipilih.':(pes==='Komdigi'?'Unit kerja wajib dipilih.':'Instansi/perusahaan wajib diisi.'));
   if(!/^08\d{8,11}$/.test(wa)) return err('Nomor WhatsApp tidak valid (contoh: 0812xxxxxxxx).');
   if(!LOG_API_URL) return err('Pencatatan belum aktif. Hubungi petugas registrasi.');
   var b=$('frSend'); b.disabled=true; b.textContent='Memproses…';
@@ -4275,7 +4278,7 @@ $('frView').addEventListener('submit',function(e){
     var who='<b>'+esc(d.nama||nama)+'</b><br>'+esc(d.satker||sat);
     var again=d.ke>1?'<div class="again">Verifikasi ke-'+d.ke+'</div>':'';
     showResult(d.kategori==='Mitra'? {k:'ok',msg:'Anda terdaftar sebagai Mitra Kerja - silahkan masuk',note:who+again} : {k:'ok',msg:'Anda terdaftar offline - silahkan masuk',note:who+again});
-    ['frPes','frId','frNama','frSatSel','frSatTxt','frWa'].forEach(function(i){$(i).value=''}); frSyncSat();
+    ['frPes','frId','frNama','frSatSel','frSatKom','frSatTxt','frWa'].forEach(function(i){$(i).value=''}); frSyncSat();
     setTimeout(function(){ if(!isV) load().catch(function(){}) },2500);
   }).catch(function(x){ err(x.message==='Tidak dapat terhubung'||x.message==='Waktu habis'?'Gagal terhubung. Periksa sinyal lalu coba lagi, atau hubungi petugas registrasi.':x.message); })
   .finally(function(){ b.disabled=false; b.textContent='Proses Registrasi'; });
