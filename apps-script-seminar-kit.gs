@@ -1,6 +1,8 @@
 /**
- * LAST UPDATE: 01 Dec 2026 02.55 WIB
- * Perubahan terakhir: stats menambahkan jumlah antrean dari Log Verifikasi (nomor = sudah dapat
+ * LAST UPDATE: 01 Dec 2026 03.05 WIB
+ * Perubahan terakhir: daftar antrean petugas (queue) menyertakan Kategori dari Log Verifikasi
+ * (Internal / Mitra / Eksternal) untuk label berwarna.
+ * Sebelumnya: stats menambahkan jumlah antrean dari Log Verifikasi (nomor = sudah dapat
  * nomor seminar kit, belumTtd = sudah dapat nomor tapi belum tanda tangan) untuk dashboard.
  * Sebelumnya: arsipkanDataUjiCoba tidak lagi mereset nomor antrean (ANTRE_SEQ dihapus).
  */
@@ -441,12 +443,12 @@ function kitQueue_() {
     const k = keyOf_(v[C.id - 1]); if (!k) return;
     const st = statusOf_(v[C.status - 1]);
     rec[k] = { status: st, ttd: fmt_(v[0], 'dd/MM HH:mm'), waktu: fmt_(st === DISERAHKAN ? (v[C.serah - 1] instanceof Date ? v[C.serah - 1] : v[0]) : null, 'dd/MM HH:mm'),
-               petugas: st === DISERAHKAN ? String(v[C.petugas - 1] || '') : '', nama: String(v[C.nama - 1] || ''), unit: String(v[C.unit - 1] || '') };
+               petugas: st === DISERAHKAN ? String(v[C.petugas - 1] || '') : '', nama: String(v[C.nama - 1] || ''), unit: String(v[C.unit - 1] || ''), kat: String(v[C.kat - 1] || '') };
   });
   const keys = {}; Object.keys(idx).forEach(function (k) { keys[k] = 1; }); Object.keys(rec).forEach(function (k) { if (/^\d{3,}$/.test(k)) keys[k] = 1; });
   const list = Object.keys(keys).map(function (k) {
     const L = idx[k] || {}, R = rec[k];
-    return { kit: k, nama: L.nama || (R && R.nama) || '', unit: L.unit || (R && R.unit) || '',
+    return { kit: k, nama: L.nama || (R && R.nama) || '', unit: L.unit || (R && R.unit) || '', kat: L.kat || (R && R.kat) || '',
              st: !R ? 'belum' : (R.status === DISERAHKAN ? 'serah' : 'ttd'), ttd: R ? R.ttd : '', waktu: R ? R.waktu : '', petugas: R ? R.petugas : '' };
   }).sort(function (a, b) { return Number(a.kit) - Number(b.kit); });
   return { ok: true, list: list };

@@ -115,6 +115,7 @@ table.rec mark{background:#fff3b0;color:inherit;border-radius:3px;padding:0 1px}
 .katsel button[data-k=Mitra].on{border-color:#d81b60;background:#fde4ea;box-shadow:0 0 0 3px rgba(216,27,96,.13)} .katsel button[data-k=Mitra].on b{color:#ad1457}
 .kb{display:inline-block;font-size:11.5px;font-weight:700;border-radius:99px;padding:1px 8px;white-space:nowrap;background:#e8f0fe;color:var(--brand)}
 .kb.m{background:#fde4ea;color:#ad1457}
+.kb.e{background:#fff3cd;color:#8a6100}
 .cntd{margin-top:4px;display:flex;gap:6px;justify-content:flex-end}
 .cntd .kb{font-size:12.5px;padding:2px 9px}
 .mini .cnt .cntd b{font-size:13.5px;color:inherit;margin-left:2px}
@@ -3248,7 +3249,7 @@ var Demo = (function(){
   var units=['Dit. Penataan Spektrum','Dit. Pengendalian','Sekretariat Ditjen','Dit. Infrastruktur Digital','Balmon Kelas I Jakarta','PT Telkomsel','PT Contoh Digital'];
   var nm=['Andi Saputra','Budi Santoso','Citra Lestari','Dewi Anggraini','Eko Prasetyo','Fajar Nugroho','Gita Permata','Hendra Wijaya','Indah Sari','Joko Susilo','Kartika Putri','Lukman Hakim','Maya Rahma','Nanda Pratama','Oki Setiawan','Putri Ayu','Rizky Ramadhan','Sinta Dewi','Teguh Firmansyah','Umar Fauzi'];
   var LOG={}, rows=[], tolak=1, base=new Date(); base.setHours(7,25,0,0);
-  for (var i=1;i<=45;i++){ var k=pad3(i); LOG[k]={nama:nm[i%nm.length],unit:units[(i*5+i%3)%units.length]}; }
+  for (var i=1;i<=45;i++){ var k=pad3(i); LOG[k]={nama:nm[i%nm.length],unit:units[(i*5+i%3)%units.length],kat:['Internal','Mitra','Eksternal'][i%3]}; }
   for (var j=1;j<=38;j++){ var t=base.getTime()+Math.round(Math.pow(j/38,1.25)*4.2*3600e3), k2=pad3(j), pend=j>=36;
     rows.push({t:t,id:k2,nama:LOG[k2].nama,unit:LOG[k2].unit,petugas:pend?'':'Demo',status:pend?'Menunggu':'Diserahkan',serah:pend?null:t,antre:j}); }
   var sigC=null; function demoSig(){ if(sigC) return sigC; var c=document.createElement('canvas'); c.width=600; c.height=240; var x=c.getContext('2d'); x.strokeStyle='#0d1b3e'; x.lineWidth=5; x.lineCap='round'; x.beginPath(); for(var i=0;i<=60;i++){ var px=60+i*8, py=130+Math.sin(i/4)*45*Math.cos(i/13); i?x.lineTo(px,py):x.moveTo(px,py); } x.stroke(); return (sigC=c.toDataURL('image/png')); }
@@ -3272,7 +3273,7 @@ var Demo = (function(){
       if (!self && String(b.pin)!=='123456') return {ok:false,auth:false,error:'PIN petugas salah.'};
       if (a==='login') return {ok:true,units:[]};
       if (a==='pdf'){ var sg=demoSig(); return {ok:true,list:rows.slice().sort(function(x,y){return x.antre-y.antre;}).map(function(r){ return {antrean:r.antre,id:r.id,nama:r.nama,unit:r.unit,jab:'',hp:'',petugas:r.petugas,status:r.status,serah:r.serah,ttd:sg}; })}; }
-      if (a==='queue'){ return {ok:true,list:Object.keys(LOG).map(function(k){ var r=find(k); return {kit:k,nama:LOG[k].nama,unit:LOG[k].unit,st:!r?'belum':(r.status==='Diserahkan'?'serah':'ttd'),ttd:r?f(r.t):'',waktu:r&&r.serah?f(r.serah):'',petugas:r&&r.status==='Diserahkan'?r.petugas:''}; })}; }
+      if (a==='queue'){ return {ok:true,list:Object.keys(LOG).map(function(k){ var r=find(k); return {kit:k,nama:LOG[k].nama,unit:LOG[k].unit,kat:LOG[k].kat,st:!r?'belum':(r.status==='Diserahkan'?'serah':'ttd'),ttd:r?f(r.t):'',waktu:r&&r.serah?f(r.serah):'',petugas:r&&r.status==='Diserahkan'?r.petugas:''}; })}; }
       var id=kitNorm(b.id||(b.data||{}).kit), r=find(id);
       if (a==='check'||a==='self_kit'||a==='self_check') return kinfo(id);
       if (a==='self_status') return r?{ok:true,exists:true,status:r.status,antrean:r.antre,waktu:r.serah?f(r.serah):'',petugas:r.status==='Diserahkan'?r.petugas:''}:{ok:true,exists:false};
@@ -3711,6 +3712,7 @@ function kitNorm(s){ var d=String(s||'').replace(/\D/g,'').replace(/^0+/,''); re
 var SIG_ERR='Tanda tangan belum valid. Silakan tanda tangan dengan jelas (bukan titik, coretan pendek, atau garis lurus).';
 function regBadge(){ return ''; }
 function katBadge(){ return ''; }
+function katLbl(k){ k=String(k||'').trim(); if(!k) return ''; var c=/mitra/i.test(k)?' m':(/ekstern|komdigi/i.test(k)?' e':''); var n=c===' m'?'Mitra':(c===' e'?'Eksternal':'Internal'); return '<span class="kb'+c+'">'+n+'</span> '; }
 function kitTxt(){ return 'seminar kit'; }
 
 /* ================= OVERLAY ================= */
@@ -3800,7 +3802,7 @@ function renderQueue(){
   $('qList').innerHTML=list.map(function(x){
     var btn = x.st==='serah' ? '<span class="qst serah">✓ '+esc(x.waktu)+(x.petugas?' · '+esc(x.petugas):'')+'</span>'
             : '<button class="btn go" type="button" data-id="'+esc(x.kit)+'"'+(x.st==='ttd'?'':' disabled title="Peserta belum tanda tangan"')+'>Serahkan Kit</button>';
-    return '<div class="q"><div class="no '+x.st+'">'+esc(x.kit)+'</div><div><div class="nm">'+esc(x.nama||'(tanpa nama)')+'</div><div class="meta">'+esc(x.unit)+' · <span class="qst '+x.st+'">'+QST[x.st]+'</span>'+(x.st==='ttd'&&x.ttd?' · TTD '+esc(x.ttd.split(' ').pop()):'')+'</div></div>'+btn+'</div>'; }).join('');
+    return '<div class="q"><div class="no '+x.st+'">'+esc(x.kit)+'</div><div><div class="nm">'+esc(x.nama||'(tanpa nama)')+'</div><div class="meta">'+katLbl(x.kat)+esc(x.unit)+' · <span class="qst '+x.st+'">'+QST[x.st]+'</span>'+(x.st==='ttd'&&x.ttd?' · TTD '+esc(x.ttd.split(' ').pop()):'')+'</div></div>'+btn+'</div>'; }).join('');
   [].forEach.call($('qList').querySelectorAll('button[data-id]:not([disabled])'),function(b){ b.onclick=function(){ var id=b.getAttribute('data-id'), x=S.queue.filter(function(y){return y.kit===id;})[0]; confirmSerah({id:x.kit,nama:x.nama,unit:x.unit}); }; });
 }
 $('qSearch').addEventListener('input',renderQueue);
