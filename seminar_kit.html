@@ -129,6 +129,19 @@ table.rec mark{background:#fff3b0;color:inherit;border-radius:3px;padding:0 1px}
 .kbody.off{display:none}
 .kathint{font-size:13.5px;color:var(--muted);background:#f4f6fa;border:1px dashed #cfd6e2;border-radius:10px;padding:12px;text-align:center}
 .regx{display:inline-block;font-size:11px;font-weight:700;border-radius:99px;padding:1px 7px;background:#eef1f6;color:#5b6678;white-space:nowrap}
+.pinfo{display:grid;gap:10px;background:#f4f7fc;border:1px solid #dfe6f2;border-radius:12px;padding:14px 16px;margin-bottom:14px}
+.pinfo small{display:block;font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+.pinfo b{font-size:17px}
+.srch{display:flex;gap:8px} .srch input{flex:1;min-width:0}
+.srch .btn{flex:none;padding:0 16px;font-size:14.5px;border-radius:10px;display:inline-flex;align-items:center;gap:6px}
+.kitin{font-size:22px!important;font-weight:700;letter-spacing:2px;font-variant-numeric:tabular-nums}
+.qtool{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.qtool .search{flex:1 1 220px;margin:0}
+.qtool select{padding:10px;border:1.5px solid #cfd6e2;border-radius:10px;background:#fff;font-size:14px}
+.qst{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:2px 9px;white-space:nowrap}
+.qst.belum{background:#eef1f6;color:#5b6678} .qst.ttd{background:var(--warn-bg);color:var(--warn)} .qst.serah{background:var(--ok-bg);color:var(--ok)}
+.q .no.belum{background:#eef1f6;color:#7a8597} .q .no.serah{background:var(--ok-bg);color:var(--ok)}
+.q .btn:disabled{background:#cfd6e2;color:#6b7686;cursor:not-allowed}
 .kitnote{margin-top:10px;font-size:13.5px;border-radius:10px;padding:9px 12px;background:#fff4e0;color:#8a5200;font-weight:600}
 .lapopt{display:grid;gap:8px;margin:6px 0 14px}
 .lapopt button{border:1.5px solid #cfd6e2;background:#fff;border-radius:12px;padding:12px;font-weight:700;font-size:15px;cursor:pointer;color:var(--ink);text-align:left}
@@ -318,8 +331,8 @@ table.dt td.nw{white-space:nowrap;font-variant-numeric:tabular-nums}
       </div>
     </div>
     <div class="card">
-      <div class="mini" style="margin-bottom:6px"><div><h2>Penerima Terbaru</h2><p class="note" style="margin:0">Nomor HP disamarkan</p></div><a class="linkbtn" href="#daftar" id="recAll" style="text-decoration:none">Lihat semua di Daftar Penerima →</a></div>
-      <div style="overflow-x:auto"><table class="rec"><thead><tr><th>Jam</th><th>Nama</th><th>Unit Kerja / Instansi / Perusahaan</th><th>No. HP</th></tr></thead><tbody id="tRec"></tbody></table></div>
+      <div class="mini" style="margin-bottom:6px"><div><h2>Penerima Terbaru</h2><p class="note" style="margin:0">Gabungan semua penerima</p></div><a class="linkbtn" href="#daftar" id="recAll" style="text-decoration:none">Lihat semua di Daftar Penerima →</a></div>
+      <div style="overflow-x:auto"><table class="rec"><thead><tr><th>Jam</th><th>Nama</th><th>Unit Kerja / Instansi / Perusahaan</th><th>No. Kit</th></tr></thead><tbody id="tRec"></tbody></table></div>
     </div>
     <div class="status"><span class="dot" id="sDot"></span><span id="sTxt">Memuat…</span><span>· Pembaruan otomatis tiap 30 detik</span><button class="btn sec" id="btnRef" type="button">↻ Perbarui</button></div>
   </section>
@@ -338,9 +351,9 @@ table.dt td.nw{white-space:nowrap;font-variant-numeric:tabular-nums}
         <select id="dSumber" aria-label="Sumber"><option value="">Semua sumber</option><option value="Mandiri">HP peserta</option><option value="Petugas">Input petugas</option></select>
         <select id="dTgl" aria-label="Tanggal"><option value="">Semua tanggal</option></select>
         <select id="dJam" aria-label="Jam"><option value="">Semua jam</option></select>
-        <select id="dSort" aria-label="Urutan"><option value="baru">Terbaru</option><option value="lama">Terlama</option><option value="nama">Nama A–Z</option><option value="antre">No. antrean</option></select>
+        <select id="dSort" aria-label="Urutan"><option value="baru">Terbaru</option><option value="lama">Terlama</option><option value="nama">Nama A–Z</option><option value="antre">No. seminar kit</option></select>
       </div>
-      <div style="overflow-x:auto"><table class="rec dt"><thead><tr><th>No.</th><th>Nama</th><th>Unit Kerja / Instansi / Perusahaan</th><th class="o">No. HP</th><th>Status</th><th class="o">Daftar</th><th>Diserahkan</th><th class="o">Petugas</th><th class="o">Sumber</th></tr></thead><tbody id="dBody"><tr><td colspan="9" class="empty">Memuat…</td></tr></tbody></table></div>
+      <div style="overflow-x:auto"><table class="rec dt"><thead><tr><th>No. Kit</th><th>Nama</th><th>Unit Kerja / Instansi / Perusahaan</th><th>Status</th><th class="o">Tanda Tangan</th><th>Diserahkan</th><th class="o">Petugas</th><th class="o">Sumber</th></tr></thead><tbody id="dBody"><tr><td colspan="8" class="empty">Memuat…</td></tr></tbody></table></div>
       <div class="pager">
         <span id="dInfo"></span>
         <div class="pg" id="dPg"></div>
@@ -377,10 +390,11 @@ table.dt td.nw{white-space:nowrap;font-variant-numeric:tabular-nums}
         <!-- Antrean -->
         <div class="card" id="sAntre">
           <div class="mini">
-            <div><h2 style="margin:0">Menunggu Penyerahan</h2><span class="note" style="margin:0">Peserta yang sudah isi form di HP. Cocokkan nama, lalu serahkan kit.</span></div>
+            <div><h2 style="margin:0">Daftar Nomor Seminar Kit</h2><span class="note" style="margin:0">Dari Log Verifikasi. Tombol Serahkan aktif setelah peserta tanda tangan.</span></div>
             <div class="cnt" style="text-align:right">Total diterima: <b class="mTotal">–</b></div>
           </div>
-          <input class="search" id="qSearch" placeholder="Cari no. antrean, nama, atau NIP/NIK/ID…" autocomplete="off">
+          <div class="qtool"><input class="search" id="qSearch" placeholder="Cari no. kit, nama, atau satker…" autocomplete="off"><select id="qFil" aria-label="Status"><option value="open">Belum diserahkan</option><option value="ttd">Siap diserahkan (sudah TTD)</option><option value="belum">Belum tanda tangan</option><option value="serah">Sudah diserahkan</option><option value="all">Semua</option></select></div>
+          <div class="chips" id="qChips" style="margin-bottom:6px"></div>
           <div id="qList"><div class="empty">Memuat…</div></div>
           <div class="status"><span class="dot" id="qDot"></span><span id="qTxt"></span></div>
         </div>
@@ -388,32 +402,32 @@ table.dt td.nw{white-space:nowrap;font-variant-numeric:tabular-nums}
         <!-- Input manual -->
         <form class="card hidden" id="fKit" autocomplete="off" novalidate>
           <div class="mini">
-            <div><h2 style="margin:0">Input Manual</h2><span class="note" style="margin:0">Untuk peserta tanpa HP. Kit langsung tercatat diserahkan.</span></div>
+            <div><h2 style="margin:0">Input Manual</h2><span class="note" style="margin:0">Untuk peserta tanpa HP: masukkan nomor kit, peserta tanda tangan di perangkat ini, kit langsung tercatat diserahkan.</span></div>
             <div class="cnt" style="text-align:right">Total diterima: <b class="mTotal">–</b></div>
           </div>
-          <div class="f"><label for="iNama">Nama Lengkap <span class="req">*</span></label><input id="iNama" maxlength="100" autocapitalize="words"></div>
-          <div class="f"><label for="iUnit">Unit Kerja / Instansi / Perusahaan <span class="req">*</span></label><input id="iUnit" maxlength="100" list="dlUnit"><datalist id="dlUnit"></datalist></div>
           <div class="f">
-            <label for="iId">Nomor HP / WhatsApp <span class="req">*</span></label>
-            <input id="iId" type="tel" inputmode="tel" maxlength="20" placeholder="08…">
-            <div class="hint">Dipakai untuk mencegah seminar kit diambil dua kali.</div>
+            <label for="iId">Nomor Seminar Kit <span class="req">*</span></label>
+            <div class="srch"><input id="iId" class="kitin" inputmode="numeric" maxlength="6" placeholder="001" autocomplete="off"><button type="button" class="btn sec" id="iCari"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg> Cek</button></div>
             <div class="idstat" id="idStat"></div>
           </div>
-          <fieldset id="grp" style="border:0;padding:0;margin:0">
+          <div id="iBody" class="hidden">
+            <div class="pinfo"><div><small>Nama</small><b id="iNamaV"></b></div><div><small>Satker / Instansi / PT</small><b id="iUnitV"></b></div></div>
+            <fieldset id="grp" style="border:0;padding:0;margin:0">
             <div class="f">
               <label>Tanda Tangan Peserta <span class="req">*</span></label>
               <div class="sigbox" id="sigBoxM"><div class="base"></div><div class="ph">Tanda tangan di sini</div><canvas id="sigM"></canvas></div>
               <div class="sigbar"><span>Dengan bertanda tangan, peserta menyatakan telah menerima seminar kit.</span><button class="btn sec" id="clrM" type="button">Ulangi</button></div>
             </div>
-          </fieldset>
-          <button class="btn pri" id="btnSave" type="submit">Simpan &amp; Serahkan Kit</button>
+            </fieldset>
+            <button class="btn pri" id="btnSave" type="submit">Proses TTD &amp; Serahkan Kit</button>
+          </div>
           <div class="msg bad hidden" id="kMsg"></div>
         </form>
 
         <!-- QR -->
         <div class="card hidden" id="sQr">
           <h2>QR Code untuk Peserta</h2>
-          <p class="note">Cetak dan tempel di meja seminar kit, atau tampilkan di layar. Peserta scan, isi data dan tanda tangan di HP, lalu tunjukkan tiketnya ke petugas.</p>
+          <p class="note">Cetak dan tempel di meja seminar kit, atau tampilkan di layar. Peserta scan, masukkan nomor seminar kit dan tanda tangan di HP, lalu tunjukkan layarnya ke petugas.</p>
           <div class="qrbox">
             <canvas id="qrC"></canvas>
             <div class="qrlink" id="qrLink"></div>
@@ -433,43 +447,43 @@ table.dt td.nw{white-space:nowrap;font-variant-numeric:tabular-nums}
     <div class="kitwrap">
 
       <form class="card hidden" id="fSelf" autocomplete="off" novalidate>
-        <div class="steps"><span class="on">1. Isi data &amp; tanda tangan</span><span>2. Tunjukkan tiket ke petugas</span><span>3. Terima kit</span></div>
-        <h2>Penerimaan Seminar Kit</h2>
-        <p class="note">Isi data Anda, lalu tanda tangan. Setelah itu tunjukkan layar tiket ke petugas untuk mengambil seminar kit.</p>
-        <div class="f"><label for="pNama">Nama Lengkap <span class="req">*</span></label><input id="pNama" maxlength="100" autocapitalize="words" autocomplete="name"></div>
-        <div class="f"><label for="pUnit">Unit Kerja / Instansi / Perusahaan <span class="req">*</span></label><input id="pUnit" maxlength="100" autocomplete="organization"></div>
+        <div class="steps"><span class="on">1. Masukkan no. kit &amp; tanda tangan</span><span>2. Tunjukkan ke petugas</span><span>3. Terima kit</span></div>
+        <h2>Pengambilan Seminar Kit</h2>
+        <p class="note">Masukkan <b>Nomor Seminar Kit</b> yang Anda terima saat registrasi.</p>
         <div class="f">
-          <label for="pId">Nomor HP / WhatsApp <span class="req">*</span></label>
-          <input id="pId" type="tel" inputmode="tel" maxlength="20" placeholder="08…" autocomplete="tel">
-          <div class="hint">Dipakai untuk mencegah seminar kit diambil dua kali.</div>
+          <label for="pId">Nomor Seminar Kit <span class="req">*</span></label>
+          <div class="srch"><input id="pId" class="kitin" inputmode="numeric" maxlength="6" placeholder="001" autocomplete="off"><button type="button" class="btn sec" id="pCari"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg> Cek</button></div>
           <div class="idstat" id="pStat"></div>
         </div>
-        <fieldset id="pGrp" style="border:0;padding:0;margin:0">
+        <div id="pBody" class="hidden">
+          <div class="pinfo"><div><small>Nama</small><b id="pNamaV"></b></div><div><small>Satker / Instansi / PT</small><b id="pUnitV"></b></div></div>
+          <fieldset id="pGrp" style="border:0;padding:0;margin:0">
           <div class="f">
             <label>Tanda Tangan <span class="req">*</span></label>
             <div class="sigbox" id="sigBoxP"><div class="base"></div><div class="ph">Tanda tangan di sini</div><canvas id="sigP"></canvas></div>
-            <div class="sigbar"><span>Putar HP ke posisi mendatar agar lebih leluasa.</span><button class="btn sec" id="clrP" type="button">Ulangi</button></div>
+            <div class="sigbar"><span>Wajib tanda tangan dengan jelas. Putar HP ke posisi mendatar agar lebih leluasa.</span><button class="btn sec" id="clrP" type="button">Ulangi</button></div>
           </div>
-        </fieldset>
-        <button class="btn pri" id="pSave" type="submit">Kirim &amp; Dapatkan Tiket</button>
+          </fieldset>
+          <button class="btn pri" id="pSave" type="submit">Proses Tanda Tangan</button>
+        </div>
         <div class="msg bad hidden" id="pMsg"></div>
       </form>
 
       <div class="card ticket hidden" id="tiket">
-        <div class="lb">No. Antrean</div>
+        <div class="lb">No. Seminar Kit</div>
         <div class="big" id="tNo">–</div>
         <div class="nm" id="tNama"></div>
         <div class="un" id="tUnit"></div>
         <div class="st wait" id="tSt"></div>
         <p class="note" style="margin-top:14px" id="tNote">Halaman ini diperbarui otomatis.</p>
-        <button class="linkbtn" id="tReset" type="button">Isi untuk peserta lain</button>
+        <button class="linkbtn" id="tReset" type="button">Masukkan nomor lain</button>
       </div>
     </div>
   </section>
 </main>
 
 <div class="ov hidden" id="ov"><div class="ovc" id="ovc"></div></div>
-<div class="qrfull hidden" id="qrFullV"><h2>Scan untuk Ambil Seminar Kit</h2><p>Isi data &amp; tanda tangan di HP Anda, lalu tunjukkan tiket ke petugas</p><canvas id="qrBig"></canvas><button class="btn sec" id="qrClose" type="button">Tutup</button></div>
+<div class="qrfull hidden" id="qrFullV"><h2>Scan untuk Ambil Seminar Kit</h2><p>Masukkan nomor seminar kit &amp; tanda tangan di HP Anda, lalu tunjukkan ke petugas</p><canvas id="qrBig"></canvas><button class="btn sec" id="qrClose" type="button">Tutup</button></div>
 
 <script>
 //---------------------------------------------------------------------
@@ -3231,45 +3245,45 @@ function apiPost(body,ms){
 
 /* ---------------- Mode demo ---------------- */
 var Demo = (function(){
-  var units=['Dit. Penataan Spektrum','Dit. Pengendalian','Sekretariat Ditjen','Dit. Infrastruktur Digital','Balmon Kelas I Jakarta','Dit. Telekomunikasi','Mitra Industri'];
+  var units=['Dit. Penataan Spektrum','Dit. Pengendalian','Sekretariat Ditjen','Dit. Infrastruktur Digital','Balmon Kelas I Jakarta','PT Telkomsel','PT Contoh Digital'];
   var nm=['Andi Saputra','Budi Santoso','Citra Lestari','Dewi Anggraini','Eko Prasetyo','Fajar Nugroho','Gita Permata','Hendra Wijaya','Indah Sari','Joko Susilo','Kartika Putri','Lukman Hakim','Maya Rahma','Nanda Pratama','Oki Setiawan','Putri Ayu','Rizky Ramadhan','Sinta Dewi','Teguh Firmansyah','Umar Fauzi'];
-  var rows=[], tolak=2, seq=0, base=new Date(); base.setHours(7,25,0,0);
-  for (var i=0;i<41;i++){ var t=base.getTime()+Math.round(Math.pow(i/41,1.25)*4.2*3600e3), pend=i>=38;
-    rows.push({t:t,id:'08123'+pad2(i)+'4567'+pad2(i%7),nama:nm[i%nm.length],unit:units[(i*5+i%3)%units.length],petugas:pend?'':'Demo',status:pend?'Menunggu':'Diserahkan',serah:pend?null:t,antre:++seq,kat:i%3===1?'Mitra':'Internal'}); }
-  var REG={Internal:{'199001012015011001':{nama:'Joni Contoh, S.Kom',unit:'Dit. Pengendalian',jab:'Analis Kebijakan'}},Mitra:{'081234567890':{nama:'Rina Mitra',unit:'PT Contoh Telekomunikasi',jab:'Account Manager'}}};
-  function dkey(kat,raw){ return normWa(raw); }
-  function dreg(kat,k){ var x=(REG[kat]||{})[k]; return x?{found:true,nama:x.nama,unit:x.unit,jab:x.jab}:{found:false}; }
-  var sigC=null; function demoSig(){ if(sigC) return sigC; var c=document.createElement('canvas'); c.width=600; c.height=240; var x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,600,240); x.strokeStyle='#0d1b3e'; x.lineWidth=5; x.lineCap='round'; x.beginPath(); for(var i=0;i<=60;i++){ var px=60+i*8, py=130+Math.sin(i/4)*45*Math.cos(i/13); i?x.lineTo(px,py):x.moveTo(px,py); } x.stroke(); return (sigC=c.toDataURL('image/png')); }
+  var LOG={}, rows=[], tolak=1, base=new Date(); base.setHours(7,25,0,0);
+  for (var i=1;i<=45;i++){ var k=pad3(i); LOG[k]={nama:nm[i%nm.length],unit:units[(i*5+i%3)%units.length]}; }
+  for (var j=1;j<=38;j++){ var t=base.getTime()+Math.round(Math.pow(j/38,1.25)*4.2*3600e3), k2=pad3(j), pend=j>=36;
+    rows.push({t:t,id:k2,nama:LOG[k2].nama,unit:LOG[k2].unit,petugas:pend?'':'Demo',status:pend?'Menunggu':'Diserahkan',serah:pend?null:t,antre:j}); }
+  var sigC=null; function demoSig(){ if(sigC) return sigC; var c=document.createElement('canvas'); c.width=600; c.height=240; var x=c.getContext('2d'); x.strokeStyle='#0d1b3e'; x.lineWidth=5; x.lineCap='round'; x.beginPath(); for(var i=0;i<=60;i++){ var px=60+i*8, py=130+Math.sin(i/4)*45*Math.cos(i/13); i?x.lineTo(px,py):x.moveTo(px,py); } x.stroke(); return (sigC=c.toDataURL('image/png')); }
   function find(id){ for(var i=0;i<rows.length;i++) if(rows[i].id===id) return rows[i]; return null; }
   function f(t){ var d=new Date(t); return pad2(d.getDate())+'/'+pad2(d.getMonth()+1)+' '+pad2(d.getHours())+':'+pad2(d.getMinutes()); }
-  function info(r){ return {nama:r.nama,unit:r.unit,status:r.status,antrean:r.antre,kategori:r.kat,daftar:f(r.t),waktu:r.serah?f(r.serah):'',petugas:r.petugas}; }
+  function info(r){ return {nama:r.nama,unit:r.unit,status:r.status,antrean:r.antre,daftar:f(r.t),waktu:r.serah?f(r.serah):'',petugas:r.petugas}; }
   function done(){ return rows.filter(function(r){return r.status==='Diserahkan';}).length; }
+  function kinfo(id){ var L=LOG[id], r=find(id); if(!L&&!r) return {ok:true,found:false,id:id};
+    var o={ok:true,found:true,id:id,nama:L?L.nama:r.nama,unit:L?L.unit:r.unit,signed:!!r};
+    if (r){ o.status=r.status; o.ttd=f(r.t); o.waktu=r.serah?f(r.serah):''; o.petugas=r.status==='Diserahkan'?r.petugas:''; o.exists=true; o.info=info(r); } return o; }
   return {
-    rows:function(){ return rows.map(function(r){ return {reg:r.reg||'',kat:r.kat,id:r.id,nama:r.nama,unit:r.unit,jab:'',petugas:r.petugas,status:r.status,sumber:r.petugas?'Petugas':'Mandiri',antre:r.antre,daftar:r.t,serah:r.serah}; }); },
-    stats:function(){
-      function g(k){ var src=rows.filter(function(r){ return k==='all'||r.kat===k; }), pu={},pj={},dl=src.filter(function(r){return r.status==='Diserahkan';});
-        dl.forEach(function(r){pu[r.unit]=(pu[r.unit]||0)+1; var h=pad2(new Date(r.serah).getHours()); pj[h]=(pj[h]||0)+1;});
-        var srt=dl.slice().sort(function(a,b){return b.serah-a.serah;});
-        return {total:dl.length,menunggu:src.length-dl.length,target:k==='all'?150:(k==='Mitra'?50:100),ditolak:k==='all'?tolak:0,perJam:pj,
-          perUnit:Object.keys(pu).map(function(x){return{unit:x,n:pu[x]};}).sort(function(a,b){return b.n-a.n;}),
-          terbaru:srt.slice(0,12).map(function(r){return{t:r.serah,nama:r.nama,unit:r.unit,id:maskId(r.id),kategori:r.kat};})}; }
-      return {ok:true,hari:'',updated:Date.now(),all:g('all'),Internal:g('Internal'),Mitra:g('Mitra')}; },
+    rows:function(){ return rows.map(function(r){ return {id:r.id,nama:r.nama,unit:r.unit,jab:'',petugas:r.petugas,status:r.status,sumber:r.petugas&&r.status==='Diserahkan'&&r.src!=='Mandiri'?'Petugas':'Mandiri',antre:r.antre,daftar:r.t,serah:r.serah,reg:'',kat:''}; }); },
+    stats:function(){ var pu={},pj={},dl=rows.filter(function(r){return r.status==='Diserahkan';});
+      dl.forEach(function(r){pu[r.unit]=(pu[r.unit]||0)+1; var h=pad2(new Date(r.serah).getHours()); pj[h]=(pj[h]||0)+1;});
+      var srt=dl.slice().sort(function(a,b){return b.serah-a.serah;});
+      var g={total:dl.length,menunggu:rows.length-dl.length,ditolak:tolak,perJam:pj,perUnit:Object.keys(pu).map(function(x){return{unit:x,n:pu[x]};}).sort(function(a,b){return b.n-a.n;}),
+        terbaru:srt.slice(0,12).map(function(r){return{t:r.serah,nama:r.nama,unit:r.unit,id:r.id};})};
+      return {ok:true,hari:'',updated:Date.now(),all:g}; },
     post:function(b){
       var a=b.action, self=a.indexOf('self_')===0;
       if (!self && String(b.pin)!=='123456') return {ok:false,auth:false,error:'PIN petugas salah.'};
-      if (a==='login') return {ok:true,units:units.slice().sort(),target:150};
-      if (a==='pdf'){ var sg=demoSig(); return {ok:true,list:rows.slice().sort(function(x,y){return x.antre-y.antre;}).map(function(r,i){ return {antrean:r.antre,id:r.id,nama:r.nama,unit:r.unit,jab:i%3?'Analis Kebijakan':'',hp:'0812'+pad2(i)+'345678',petugas:r.petugas,status:r.status,serah:r.serah,ttd:sg,kategori:r.kat}; })}; }
-      if (a==='queue') return {ok:true,list:rows.filter(function(r){return r.status==='Menunggu';}).map(function(r){return{id:r.id,nama:r.nama,unit:r.unit,antrean:r.antre,t:r.t,kategori:r.kat,reg:r.reg||''};})};
-      var dk=b.kategori||(b.data||{}).kategori||'Internal', id=dkey(dk,b.id||(b.data||{}).hp), r=find(id);
-      if (a==='check') return r?{ok:true,exists:true,id:id,info:info(r)}:{ok:true,exists:false,id:id,reg:dreg(dk,id)};
-      if (a==='self_check'||a==='self_status') return r?{ok:true,exists:true,id:id,status:r.status,antrean:r.antre,nama:r.nama.split(' ')[0]+' '+(r.nama.split(' ')[1]||'').charAt(0)+'.',waktu:r.serah?f(r.serah):''}:{ok:true,exists:false,id:id,reg:dreg(dk,id)};
+      if (a==='login') return {ok:true,units:[]};
+      if (a==='pdf'){ var sg=demoSig(); return {ok:true,list:rows.slice().sort(function(x,y){return x.antre-y.antre;}).map(function(r){ return {antrean:r.antre,id:r.id,nama:r.nama,unit:r.unit,jab:'',hp:'',petugas:r.petugas,status:r.status,serah:r.serah,ttd:sg}; })}; }
+      if (a==='queue'){ return {ok:true,list:Object.keys(LOG).map(function(k){ var r=find(k); return {kit:k,nama:LOG[k].nama,unit:LOG[k].unit,st:!r?'belum':(r.status==='Diserahkan'?'serah':'ttd'),ttd:r?f(r.t):'',waktu:r&&r.serah?f(r.serah):'',petugas:r&&r.status==='Diserahkan'?r.petugas:''}; })}; }
+      var id=kitNorm(b.id||(b.data||{}).kit), r=find(id);
+      if (a==='check'||a==='self_kit'||a==='self_check') return kinfo(id);
+      if (a==='self_status') return r?{ok:true,exists:true,status:r.status,antrean:r.antre,waktu:r.serah?f(r.serah):'',petugas:r.status==='Diserahkan'?r.petugas:''}:{ok:true,exists:false};
       if (a==='serah'){ if(!r) return {ok:false,error:'Data tidak ditemukan'}; if(r.status==='Diserahkan'){tolak++; return {ok:false,dup:true,id:id,info:info(r)};}
-        r.status='Diserahkan'; r.serah=Date.now(); r.petugas=b.petugas; return {ok:true,no:done(),waktu:hhmm(r.serah),id:id,nama:r.nama,antrean:r.antre,kategori:r.kat}; }
+        r.status='Diserahkan'; r.serah=Date.now(); r.petugas=b.petugas; return {ok:true,no:done(),waktu:hhmm(r.serah),id:id,nama:r.nama,antrean:r.antre}; }
       if (a==='submit'||a==='self_submit'){ var m=a==='self_submit';
-        if (r){ if(r.status==='Diserahkan'){ tolak++; return {ok:false,dup:true,id:id,status:'Diserahkan',info:m?{waktu:info(r).waktu}:info(r)}; }
-          return {ok:false,pending:true,id:id,status:'Menunggu',antrean:r.antre,info:m?{antrean:r.antre}:info(r)}; }
-        var now=Date.now(); r={t:now,id:id,nama:b.data.nama,unit:b.data.unit,petugas:m?'':b.petugas,status:m?'Menunggu':'Diserahkan',serah:m?null:now,antre:++seq,kat:b.data.kategori,reg:dreg(dk,id).found?'Terdaftar':'Tidak terdaftar'}; rows.push(r);
-        return {ok:true,id:id,nama:r.nama,kategori:r.kat,antrean:r.antre,status:r.status,no:m?undefined:done(),waktu:hhmm(now)}; }
+        if (!LOG[id]) return {ok:false,notfound:true,error:'Nomor seminar kit '+id+' tidak ditemukan di Log Verifikasi'};
+        if (r){ if(r.status==='Diserahkan'){ tolak++; return {ok:false,dup:true,id:id,status:'Diserahkan',info:m?{waktu:info(r).waktu,petugas:r.petugas}:info(r)}; }
+          return {ok:false,pending:true,id:id,status:'Menunggu',antrean:r.antre,info:info(r)}; }
+        var now=Date.now(); r={t:now,id:id,nama:LOG[id].nama,unit:LOG[id].unit,petugas:m?'':b.petugas,status:m?'Menunggu':'Diserahkan',serah:m?null:now,antre:Number(id),src:m?'Mandiri':'Petugas'}; rows.push(r);
+        return {ok:true,id:id,nama:r.nama,unit:r.unit,antrean:r.antre,status:r.status,no:m?undefined:done(),waktu:hhmm(now)}; }
       return {ok:false,error:'Aksi tidak dikenal'};
     }
   };
@@ -3452,14 +3466,14 @@ function loadDaftar(force){
   if (D.busy) return; if (!force && D.rows && Date.now()-D.at<15000){ drawDaftar(); return; }
   var ref=sheetRef();
   if (DEMO && !ref){ D.rows=Demo.rows(); D.at=Date.now(); $('dSrc').textContent='Sumber: data contoh (mode demo)'; dStatus(true,'Diperbarui '+new Date().toLocaleTimeString('id-ID')); fillFilters(); drawDaftar(); return; }
-  if (!ref){ $('dBody').innerHTML='<tr><td colspan="9"><div class="warnbox"><b>Link Google Sheet belum diatur.</b><br>Isi <code>SHEET_URL</code> di bagian KONFIGURASI <code>seminar_kit.html</code> dengan link Google Sheet seminar kit (dibagikan: <i>Siapa saja yang memiliki link → Viewer</i>).</div></td></tr>'; $('dInfo').textContent=''; $('dPg').innerHTML=''; dStatus(false,'Sumber belum diatur'); return; }
-  D.busy=true; if(!D.rows) $('dBody').innerHTML='<tr><td colspan="9" class="empty">Memuat data dari Google Sheet…</td></tr>';
+  if (!ref){ $('dBody').innerHTML='<tr><td colspan="8"><div class="warnbox"><b>Link Google Sheet belum diatur.</b><br>Isi <code>SHEET_URL</code> di bagian KONFIGURASI <code>seminar_kit.html</code> dengan link Google Sheet seminar kit (dibagikan: <i>Siapa saja yang memiliki link → Viewer</i>).</div></td></tr>'; $('dInfo').textContent=''; $('dPg').innerHTML=''; dStatus(false,'Sumber belum diatur'); return; }
+  D.busy=true; if(!D.rows) $('dBody').innerHTML='<tr><td colspan="8" class="empty">Memuat data dari Google Sheet…</td></tr>';
   $('dSrc').textContent='Sumber: Google Sheet · tab "'+(SHEET_TAB||'pertama')+'"';
   fetchSheetCSV(ref).catch(function(){ return fetchSheetJSONP(ref); }).then(function(a){
     D.rows=buildRows(a); D.at=Date.now(); dStatus(true,'Diperbarui '+new Date().toLocaleTimeString('id-ID')); fillFilters(); drawDaftar();
   }).catch(function(e){
     dStatus(false,'Gagal memuat: '+e.message);
-    if(!D.rows) $('dBody').innerHTML='<tr><td colspan="9"><div class="warnbox"><b>Data tidak bisa dibaca.</b> '+esc(e.message)+'<br>Pastikan Google Sheet dibagikan <i>Siapa saja yang memiliki link → Viewer</i> dan nama tab adalah <b>'+esc(SHEET_TAB)+'</b>.</div></td></tr>';
+    if(!D.rows) $('dBody').innerHTML='<tr><td colspan="8"><div class="warnbox"><b>Data tidak bisa dibaca.</b> '+esc(e.message)+'<br>Pastikan Google Sheet dibagikan <i>Siapa saja yang memiliki link → Viewer</i> dan nama tab adalah <b>'+esc(SHEET_TAB)+'</b>.</div></td></tr>';
   }).then(function(){ D.busy=false; });
 }
 function dStatus(ok,txt){ $('dDot').className='dot'+(ok?'':' err'); $('dTxt').textContent=txt; }
@@ -3512,9 +3526,9 @@ function drawDaftar(){
   var pages=Math.max(1,Math.ceil(list.length/D.size)); if(D.page>pages) D.page=pages;
   var a=(D.page-1)*D.size, rows=list.slice(a,a+D.size), q=D.q.trim();
   $('dBody').innerHTML = rows.length ? rows.map(function(r){
-    return '<tr><td class="no">'+(r.antre?pad3(r.antre):'–')+'</td><td><b>'+hl(r.nama,q)+'</b>'+regBadge(r.reg)+(r.jab?'<span class="sm">'+esc(r.jab)+'</span>':'')+'</td><td>'+hl(r.unit,q)+'</td><td class="o nw">'+esc(maskId(r.id))+'</td>'+
+    return '<tr><td class="no">'+esc(r.id||(r.antre?pad3(r.antre):'–'))+'</td><td><b>'+hl(r.nama,q)+'</b>'+regBadge(r.reg)+(r.jab?'<span class="sm">'+esc(r.jab)+'</span>':'')+'</td><td>'+hl(r.unit,q)+'</td>'+
       '<td><span class="bdg '+(r.status==='Diserahkan'?'ok':'wait')+'">'+r.status+'</span></td><td class="o nw">'+fmtDT(r.daftar)+'</td><td class="nw">'+fmtDT(r.serah)+'</td><td class="o">'+esc(r.petugas||'–')+'</td><td class="o">'+esc(r.sumber)+'</td></tr>'; }).join('')
-    : '<tr><td colspan="9" class="empty">'+(D.rows.length?'Tidak ada data yang cocok dengan filter/pencarian':'Belum ada data di Google Sheet')+'</td></tr>';
+    : '<tr><td colspan="8" class="empty">'+(D.rows.length?'Tidak ada data yang cocok dengan filter/pencarian':'Belum ada data di Google Sheet')+'</td></tr>';
   $('dInfo').textContent = list.length ? 'Menampilkan '+nf(a+1)+'–'+nf(a+rows.length)+' dari '+nf(list.length)+(list.length<D.rows.length?' (total '+nf(D.rows.length)+')':'') : '';
   var pg=$('dPg'), h='', P=D.page;
   if (pages>1){
@@ -3606,15 +3620,15 @@ $('dPdf').onclick=function(){
     var y=21; doc.splitTextToSize(pdfClean('Filter: '+dFilterText().join('  |  ')),W-2*M).forEach(function(l){ doc.text(l,M,y); y+=4.6; });
     doc.text(pdfClean('Jumlah data: '+list.length+' orang ('+ok+' diserahkan, '+(list.length-ok)+' menunggu)   |   Dicetak: '+fmtFull(now.getTime())+' WIB   |   Sumber: Google Sheet seminar kit'),M,y); y+=3;
     doc.autoTable({
-      head:[['No.','Nama','Unit Kerja / Instansi / Perusahaan','No. HP','Status','Waktu Daftar','Waktu Diserahkan','Petugas','Sumber']],
-      body:list.map(function(r){ return [r.antre?pad3(r.antre):'-', r.nama, r.unit, maskPdf(r.id), r.status, fmtFull(r.daftar), r.serah?fmtFull(r.serah):'-', r.petugas||'-', r.sumber].map(pdfClean); }),
+      head:[['No. Kit','Nama','Unit Kerja / Instansi / Perusahaan','Status','Waktu TTD','Waktu Diserahkan','Petugas','Sumber']],
+      body:list.map(function(r){ return [r.id||'-', r.nama, r.unit, r.status, fmtFull(r.daftar), r.serah?fmtFull(r.serah):'-', r.petugas||'-', r.sumber].map(pdfClean); }),
       startY:y+2, margin:{left:M,right:M,bottom:14},
       styles:{font:'helvetica',fontSize:8.5,cellPadding:1.8,textColor:[21,32,51],lineColor:[227,231,239],lineWidth:0.1,overflow:'linebreak'},
       headStyles:{fillColor:[11,61,145],textColor:255,fontStyle:'bold'},
       alternateRowStyles:{fillColor:[248,250,253]},
       columnStyles:{0:{halign:'center',cellWidth:12}},
       didDrawPage:function(){ var ph=doc.internal.pageSize.getHeight(); doc.setFontSize(8); doc.setTextColor(140,150,165);
-        doc.text('Nomor HP disamarkan untuk menjaga privasi.',M,ph-6); doc.text('Halaman '+doc.internal.getNumberOfPages(),W-M,ph-6,{align:'right'}); }
+        doc.text('Sumber: Google Sheet seminar kit.',M,ph-6); doc.text('Halaman '+doc.internal.getNumberOfPages(),W-M,ph-6,{align:'right'}); }
     });
     if (!list.length){ doc.setFontSize(10); doc.setTextColor(91,102,120); doc.text('Tidak ada data sesuai filter.',M,y+16); }
     var file='Daftar-Penerima_'+now.getFullYear()+pad2(now.getMonth()+1)+pad2(now.getDate())+'-'+pad2(now.getHours())+pad2(now.getMinutes())+'.pdf';
@@ -3665,22 +3679,25 @@ setInterval(function(){ if(!document.hidden && view!=='isi') loadStats(); }, REF
 
 /* ================= TANDA TANGAN (reusable) ================= */
 function makePad(canvasId, boxId, clrId){
-  var cv=$(canvasId), box=$(boxId), cx=cv.getContext('2d'), st={down:false,has:false,off:false,last:null,mid:null};
+  var cv=$(canvasId), box=$(boxId), cx=cv.getContext('2d'), st={down:false,has:false,off:false,last:null,mid:null,len:0,n:0,x0:1e9,x1:-1e9,y0:1e9,y1:-1e9};
   var ph=box.querySelector('.ph');
-  function clear(){ cx.save(); cx.setTransform(1,0,0,1,0,0); cx.clearRect(0,0,cv.width,cv.height); cx.restore(); st.has=false; ph.classList.remove('hidden'); box.classList.remove('has'); }
+  function clear(){ cx.save(); cx.setTransform(1,0,0,1,0,0); cx.clearRect(0,0,cv.width,cv.height); cx.restore(); st.has=false; st.len=0; st.n=0; st.x0=st.y0=1e9; st.x1=st.y1=-1e9; ph.classList.remove('hidden'); box.classList.remove('has'); }
   function resize(){ var r=cv.getBoundingClientRect(); if(!r.width) return; var dpr=window.devicePixelRatio||1, w=Math.round(r.width*dpr), h=Math.round(r.height*dpr);
     if (cv.width===w && cv.height===h) return; cv.width=w; cv.height=h; cx.setTransform(dpr,0,0,dpr,0,0); cx.lineCap='round'; cx.lineJoin='round'; cx.strokeStyle='#0d1b3e'; clear(); }
   function pt(e){ var r=cv.getBoundingClientRect(); return {x:e.clientX-r.left,y:e.clientY-r.top,p:e.pressure||0.5}; }
+  function bb(p){ if(p.x<st.x0) st.x0=p.x; if(p.x>st.x1) st.x1=p.x; if(p.y<st.y0) st.y0=p.y; if(p.y>st.y1) st.y1=p.y; }
   function mark(){ if(!st.has){ st.has=true; ph.classList.add('hidden'); box.classList.add('has'); } }
-  cv.addEventListener('pointerdown',function(e){ if(st.off) return; e.preventDefault(); if(!st.has) resize(); cv.setPointerCapture(e.pointerId); st.down=true; var p=pt(e); st.last=p; st.mid=p;
+  cv.addEventListener('pointerdown',function(e){ if(st.off) return; e.preventDefault(); if(!st.has) resize(); cv.setPointerCapture(e.pointerId); st.down=true; var p=pt(e); st.last=p; st.mid=p; st.n++; bb(p);
     cx.beginPath(); cx.arc(p.x,p.y,1.3,0,Math.PI*2); cx.fillStyle='#0d1b3e'; cx.fill(); mark(); });
   cv.addEventListener('pointermove',function(e){ if(!st.down) return; e.preventDefault(); var p=pt(e), m={x:(st.last.x+p.x)/2,y:(st.last.y+p.y)/2};
-    cx.lineWidth = e.pointerType==='pen' ? 1.2+p.p*2.4 : 2.6; cx.beginPath(); cx.moveTo(st.mid.x,st.mid.y); cx.quadraticCurveTo(st.last.x,st.last.y,m.x,m.y); cx.stroke(); st.last=p; st.mid=m; });
+    cx.lineWidth = e.pointerType==='pen' ? 1.2+p.p*2.4 : 2.6; cx.beginPath(); cx.moveTo(st.mid.x,st.mid.y); cx.quadraticCurveTo(st.last.x,st.last.y,m.x,m.y); cx.stroke(); st.len+=Math.hypot(p.x-st.last.x,p.y-st.last.y); bb(p); st.last=p; st.mid=m; });
   ['pointerup','pointercancel','pointerleave'].forEach(function(t){ cv.addEventListener(t,function(){ st.down=false; }); });
   $(clrId).onclick=clear;
   window.addEventListener('resize',function(){ if(!st.has) resize(); });
   return {
-    clear:clear, resize:resize, has:function(){ return st.has; }, setOff:function(v){ st.off=v; },
+    clear:clear, resize:resize, has:function(){ return st.has; },
+    valid:function(){ var r=cv.getBoundingClientRect(), w=r.width||1, h=r.height||1;   // TTD wajib jelas: bukan titik / garis pendek
+      return st.has && st.len>=Math.max(120,w*0.35) && (st.x1-st.x0)>=Math.max(60,w*0.18) && (st.y1-st.y0)>=h*0.12; }, setOff:function(v){ st.off=v; },
     data:function(){ var o=document.createElement('canvas'); o.width=600; o.height=240; var c=o.getContext('2d'); c.drawImage(cv,0,0,600,240); return o.toDataURL('image/png'); }   // latar transparan
   };
 }
@@ -3689,6 +3706,8 @@ var padM=makePad('sigM','sigBoxM','clrM'), padP=makePad('sigP','sigBoxP','clrP')
 /* ================= HELPER ================= */
 function normWa(s){ var d=String(s||'').replace(/\D/g,''); if(d.indexOf('62')===0) d='0'+d.slice(2); else if(d.charAt(0)==='8') d='0'+d; return d; }
 function hpOk(k){ return /^08\d{7,12}$/.test(k); }
+function kitNorm(s){ var d=String(s||'').replace(/\D/g,'').replace(/^0+/,''); return d ? (d.length<3?('00'+d).slice(-3):d) : ''; }
+var SIG_ERR='Tanda tangan belum valid. Silakan tanda tangan dengan jelas (bukan titik, coretan pendek, atau garis lurus).';
 function regBadge(){ return ''; }
 function katBadge(){ return ''; }
 function kitTxt(){ return 'seminar kit'; }
@@ -3698,13 +3717,13 @@ var ovT=null, ovAfter=null;
 function closeOv(){ clearTimeout(ovT); $('ov').classList.add('hidden'); var f=ovAfter; ovAfter=null; if(f) f(); }
 function showOk(d, after){
   ovAfter=after||null; $('ovc').className='ovc ok';
-  $('ovc').innerHTML='<div class="ic"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h3>Kit Diserahkan!</h3><div class="no">Penerima ke-<b>'+nf(d.no)+'</b></div><p>Silakan serahkan <b>'+kitTxt(d.kategori)+'</b> kepada <b>'+esc(d.nama)+'</b>'+(d.antrean?' (antrean '+pad3(d.antrean)+')':'')+'.'+(d.kategori?'<br>'+katBadge(d.kategori):'')+'</p><button class="btn pri" id="ovBtn" type="button">OK</button><div class="bar"><i id="ovBar"></i></div>';
+  $('ovc').innerHTML='<div class="ic"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h3>Kit Diserahkan!</h3><div class="no">Penerima ke-<b>'+nf(d.no)+'</b></div><p>Silakan serahkan <b>'+kitTxt(d.kategori)+'</b> kepada <b>'+esc(d.nama)+'</b>'+(d.id?' (no. kit '+esc(d.id)+')':'')+'.'+(d.kategori?'<br>'+katBadge(d.kategori):'')+'</p><button class="btn pri" id="ovBtn" type="button">OK</button><div class="bar"><i id="ovBar"></i></div>';
   $('ov').classList.remove('hidden'); $('ovBtn').onclick=closeOv; $('ovBtn').focus();
   var bar=$('ovBar'); bar.style.transition='none'; bar.style.width='100%';
   requestAnimationFrame(function(){ requestAnimationFrame(function(){ bar.style.transition='width 4s linear'; bar.style.width='0%'; }); });
   ovT=setTimeout(closeOv,4000);
 }
-function dupHtml(i){ return '<b class="big">✕ SUDAH MENERIMA SEMINAR KIT</b>'+esc(i.nama||'')+(i.unit?' — '+esc(i.unit):'')+'<br>Diserahkan pada <b>'+esc(i.waktu)+'</b>'+(i.petugas?' (petugas: '+esc(i.petugas)+')':'')+'.<br><b>Jangan berikan kit lagi.</b>'; }
+function dupHtml(i){ return '<b class="big">✕ SEMINAR KIT SUDAH DIAMBIL</b>'+esc(i.nama||'')+(i.unit?' — '+esc(i.unit):'')+'<br>Diserahkan pada <b>'+esc(i.waktu)+'</b>'+(i.petugas?' (petugas: '+esc(i.petugas)+')':'')+'.<br><b>Jangan berikan kit lagi.</b>'; }
 function showDup(info, after){
   ovAfter=after||null; $('ovc').className='ovc bad';
   $('ovc').innerHTML='<div class="ic"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></div><h3>Sudah Pernah Menerima</h3><p>'+dupHtml(info).replace(/<b class="big">.*?<\/b>/,'')+'</p><button class="btn pri" id="ovBtn" type="button">Tutup</button>';
@@ -3712,7 +3731,7 @@ function showDup(info, after){
 }
 function confirmSerah(q){
   $('ovc').className='ovc ask';
-  $('ovc').innerHTML='<div class="ic">'+pad3(q.antrean)+'</div><h3>Serahkan Kit?</h3><p><b style="color:#152033;font-size:17px">'+esc(q.nama)+'</b><br>'+esc(q.unit)+'<br>'+esc(q.id)+'</p>'+'<p style="font-size:13px;margin-top:-8px">Pastikan nama di tiket peserta sesuai.</p><div class="two"><button class="btn sec" id="ovNo" type="button">Batal</button><button class="btn go" id="ovYes" type="button">Ya, Serahkan</button></div>';
+  $('ovc').innerHTML='<div class="ic">'+esc(q.id)+'</div><h3>Serahkan Kit?</h3><p><b style="color:#152033;font-size:17px">'+esc(q.nama)+'</b><br>'+esc(q.unit)+'</p>'+'<p style="font-size:13px;margin-top:-8px">Pastikan nama di layar HP peserta sesuai.</p><div class="two"><button class="btn sec" id="ovNo" type="button">Batal</button><button class="btn go" id="ovYes" type="button">Ya, Serahkan</button></div>';
   $('ov').classList.remove('hidden'); $('ovNo').onclick=closeOv;
   $('ovYes').onclick=function(){ var b=this; b.disabled=true; b.textContent='Menyimpan…'; doSerah(q.id); };
 }
@@ -3731,7 +3750,7 @@ function alertMsg(t){ ovAfter=null; $('ovc').className='ovc bad'; $('ovc').inner
 function setLogged(on){
   $('fLogin').classList.toggle('hidden',on); $('kitIn').classList.toggle('hidden',!on);
   $('who').classList.toggle('hidden',!on); $('whoName').textContent=on?('Petugas'+(S.petugas&&S.petugas!=='(unduh PDF)'?': '+S.petugas:'')):'';
-  if (on){ $('dlUnit').innerHTML=S.units.map(function(u){return '<option value="'+esc(u)+'">';}).join(''); showSub(S.sub); loadStats(); }
+  if (on){ showSub(S.sub); loadStats(); }
 }
 $('fLogin').onsubmit=function(e){
   e.preventDefault(); var b=$('btnLogin'); $('lMsg').classList.add('hidden');
@@ -3762,20 +3781,29 @@ function loadQueue(){
   if (!S.pin || qBusy) return; qBusy=true;
   apiPost({action:'queue'}).then(function(d){
     if (!d.ok){ if(d.auth===false) return forceRelogin(d.error); throw new Error(d.error); }
-    S.queue=d.list||[]; $('qBadge').textContent=S.queue.length; renderQueue();
+    S.queue=d.list||[]; $('qBadge').textContent=S.queue.filter(function(x){return x.st==='ttd';}).length; renderQueue();
     $('qDot').className='dot'; $('qTxt').textContent='Diperbarui '+new Date().toLocaleTimeString('id-ID')+' · otomatis tiap 5 detik';
-  }).catch(function(e){ $('qDot').className='dot err'; $('qTxt').textContent='Gagal memuat antrean: '+e.message; })
+  }).catch(function(e){ $('qDot').className='dot err'; $('qTxt').textContent='Gagal memuat daftar: '+e.message; })
   .then(function(){ qBusy=false; });
 }
+var QST={belum:'Belum tanda tangan',ttd:'Sudah tanda tangan',serah:'Sudah diserahkan'};
 function renderQueue(){
-  var q=$('qSearch').value.trim().toLowerCase(), qn=q.replace(/^0+/,''), qi=normId(q);
-  var list=S.queue.filter(function(x){ if(!q) return true; return String(x.antrean)===qn || x.nama.toLowerCase().indexOf(q)>=0 || (qi.length>=3 && x.id.indexOf(qi)>=0); });
-  if (!S.queue.length){ $('qList').innerHTML='<div class="empty">Belum ada peserta yang menunggu.<br>Peserta yang mengisi lewat QR akan muncul di sini.</div>'; return; }
+  var q=$('qSearch').value.trim().toLowerCase(), qk=kitNorm(q), fil=$('qFil').value, cnt={belum:0,ttd:0,serah:0};
+  S.queue.forEach(function(x){ cnt[x.st]++; });
+  $('qChips').innerHTML='<span class="chip">'+nf(cnt.belum)+' belum TTD</span><span class="chip wait">'+nf(cnt.ttd)+' siap diserahkan</span><span class="chip ok">'+nf(cnt.serah)+' sudah diserahkan</span>';
+  var list=S.queue.filter(function(x){
+    if (fil==='open' && x.st==='serah') return false; if (fil!=='open' && fil!=='all' && x.st!==fil) return false;
+    if (!q) return true; return (qk && x.kit===qk) || x.nama.toLowerCase().indexOf(q)>=0 || x.unit.toLowerCase().indexOf(q)>=0; });
+  if (!S.queue.length){ $('qList').innerHTML='<div class="empty">Belum ada nomor seminar kit di Log Verifikasi.</div>'; return; }
   if (!list.length){ $('qList').innerHTML='<div class="empty">Tidak ditemukan.</div>'; return; }
-  $('qList').innerHTML=list.map(function(x,i){ return '<div class="q"><div class="no">'+pad3(x.antrean)+'</div><div><div class="nm">'+esc(x.nama)+regBadge(x.reg)+'</div><div class="meta">'+katBadge(x.kategori)+' '+esc(x.unit)+' · '+esc(maskId(x.id))+(x.t?' · daftar '+hhmm(x.t):'')+'</div></div><button class="btn go" type="button" data-id="'+esc(x.id)+'">Serahkan Kit</button></div>'; }).join('');
-  [].forEach.call($('qList').querySelectorAll('button[data-id]'),function(b){ b.onclick=function(){ var id=b.getAttribute('data-id'); confirmSerah(S.queue.filter(function(x){return x.id===id;})[0]); }; });
+  $('qList').innerHTML=list.map(function(x){
+    var btn = x.st==='serah' ? '<span class="qst serah">✓ '+esc(x.waktu)+(x.petugas?' · '+esc(x.petugas):'')+'</span>'
+            : '<button class="btn go" type="button" data-id="'+esc(x.kit)+'"'+(x.st==='ttd'?'':' disabled title="Peserta belum tanda tangan"')+'>Serahkan Kit</button>';
+    return '<div class="q"><div class="no '+x.st+'">'+esc(x.kit)+'</div><div><div class="nm">'+esc(x.nama||'(tanpa nama)')+'</div><div class="meta">'+esc(x.unit)+' · <span class="qst '+x.st+'">'+QST[x.st]+'</span>'+(x.st==='ttd'&&x.ttd?' · TTD '+esc(x.ttd.split(' ').pop()):'')+'</div></div>'+btn+'</div>'; }).join('');
+  [].forEach.call($('qList').querySelectorAll('button[data-id]:not([disabled])'),function(b){ b.onclick=function(){ var id=b.getAttribute('data-id'), x=S.queue.filter(function(y){return y.kit===id;})[0]; confirmSerah({id:x.kit,nama:x.nama,unit:x.unit}); }; });
 }
 $('qSearch').addEventListener('input',renderQueue);
+$('qFil').addEventListener('change',renderQueue);
 setInterval(function(){ if(!document.hidden && view==='kit' && S.sub==='antre' && $('ov').classList.contains('hidden')) loadQueue(); }, 5000);
 
 /* ---- input manual ---- */
@@ -3783,45 +3811,40 @@ var tId=null;
 function setGroup(on){ $('grp').disabled=!on; padM.setOff(!on); $('btnSave').disabled=!on; }
 function idStat(cls,html){ var el=$('idStat'); el.className='idstat'+(cls?' show '+cls:''); el.innerHTML=html||''; }
 function checkId(){
-  var id=normWa($('iId').value); S.idState=null; S.idInfo=null; S.lastChecked=id;
-  if (!hpOk(id)){ idStat(''); setGroup(true); return; }
-  if (S.sent[id]){ S.idState='dup'; idStat('bad',dupHtml(S.sent[id])); setGroup(false); return; }
-  var seq=++S.checkSeq; idStat('chk','Memeriksa nomor…');
+  var id=kitNorm($('iId').value); S.idState=null; S.idInfo=null; S.lastChecked=id; $('iBody').classList.add('hidden');
+  if (!id){ idStat(''); return; }
+  var seq=++S.checkSeq; idStat('chk','Mencari nomor '+esc(id)+'…');
   apiPost({action:'check',id:id}).then(function(d){
     if (seq!==S.checkSeq) return;
     if (!d.ok){ if(d.auth===false){ forceRelogin(d.error); return; } throw new Error(d.error); }
-    if (!d.exists){ S.idState='new'; idStat('ok','✓ Nomor belum tercatat — silakan lanjut tanda tangan.'); setGroup(true); return; }
-    S.idInfo=d.info;
-    if (d.info.status==='Diserahkan'){ S.idState='dup'; idStat('bad',dupHtml(d.info)); setGroup(false); }
-    else { S.idState='wait'; setGroup(false);
-      idStat('wait','<b class="big">Sudah isi form lewat HP — kit BELUM diserahkan</b>'+esc(d.info.nama)+' — '+esc(d.info.unit)+' · antrean <b>'+pad3(d.info.antrean)+'</b><br><button class="btn go" type="button" id="btnSerahNow">Serahkan Kit Sekarang</button>');
-      $('btnSerahNow').onclick=function(){ confirmSerah({id:id,nama:d.info.nama,unit:d.info.unit,antrean:d.info.antrean}); }; }
-  }).catch(function(e){ if(seq!==S.checkSeq) return; S.idState='err'; idStat('err','Tidak bisa memeriksa ('+esc(e.message)+'). Pengecekan dobel tetap dilakukan saat menyimpan.'); setGroup(true); });
+    if (!d.found){ S.idState='nf'; idStat('bad','<b class="big">Nomor '+esc(id)+' tidak ditemukan</b>Nomor seminar kit belum ada di Log Verifikasi. Pastikan peserta sudah registrasi.'); return; }
+    $('iNamaV').textContent=d.nama||'–'; $('iUnitV').textContent=d.unit||'–'; S.idInfo={id:id,nama:d.nama,unit:d.unit};
+    if (d.status==='Diserahkan'){ S.idState='dup'; idStat('bad',dupHtml({nama:d.nama,unit:d.unit,waktu:d.waktu,petugas:d.petugas})); return; }
+    if (d.signed){ S.idState='wait'; idStat('wait','<b class="big">Sudah tanda tangan — kit BELUM diserahkan</b>'+esc(d.nama)+' — '+esc(d.unit)+'<br><button class="btn go" type="button" id="btnSerahNow">Serahkan Kit Sekarang</button>');
+      $('btnSerahNow').onclick=function(){ confirmSerah({id:id,nama:d.nama,unit:d.unit}); }; return; }
+    S.idState='new'; idStat('ok','✓ Nomor ditemukan — minta peserta tanda tangan.'); $('iBody').classList.remove('hidden'); setGroup(true); padM.resize();
+  }).catch(function(e){ if(seq!==S.checkSeq) return; S.idState='err'; idStat('err','Tidak bisa memeriksa ('+esc(e.message)+'). Coba lagi.'); });
 }
-$('iId').addEventListener('input',function(){ clearTimeout(tId); tId=setTimeout(checkId,550); });
-$('iId').addEventListener('blur',function(){ clearTimeout(tId); if(normWa($('iId').value)!==(S.lastChecked||'')) checkId(); });
+$('iId').addEventListener('input',function(){ clearTimeout(tId); tId=setTimeout(checkId,650); });
+$('iCari').onclick=function(){ clearTimeout(tId); checkId(); };
+$('iId').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); clearTimeout(tId); checkId(); } });
 function kMsg(t){ var el=$('kMsg'); if(!t){el.classList.add('hidden');return;} el.textContent=t; el.classList.remove('hidden'); }
-function resetForm(){ ['iNama','iUnit','iId'].forEach(function(k){$(k).value='';}); S.idState=null; S.lastChecked=''; idStat(''); setGroup(true); padM.clear(); kMsg(''); setTimeout(function(){ if(view==='kit'&&S.sub==='manual') $('iNama').focus(); },50); }
+function resetForm(){ $('iId').value=''; S.idState=null; S.lastChecked=''; idStat(''); $('iBody').classList.add('hidden'); setGroup(true); padM.clear(); kMsg(''); setTimeout(function(){ if(view==='kit'&&S.sub==='manual') $('iId').focus(); },50); }
 $('fKit').onsubmit=function(e){
   e.preventDefault(); kMsg('');
-  var nama=$('iNama').value.trim(), unit=$('iUnit').value.trim(), id=normWa($('iId').value);
-  if (!nama) return kMsg('Nama lengkap wajib diisi.'), $('iNama').focus();
-  if (!unit) return kMsg('Unit kerja / instansi / perusahaan wajib diisi.'), $('iUnit').focus();
-  if (!hpOk(id)) return kMsg('Nomor HP / WhatsApp wajib diisi dengan benar (08…).'), $('iId').focus();
-  if (S.idState==='dup'||S.idState==='wait') return;
-  if (!padM.has()) return kMsg('Tanda tangan peserta belum ada.');
+  var id=kitNorm($('iId').value);
+  if (S.idState!=='new' || !S.idInfo || S.idInfo.id!==id) return kMsg('Cek nomor seminar kit terlebih dahulu.');
+  if (!padM.valid()) return kMsg(SIG_ERR);
   var b=$('btnSave'); b.disabled=true; b.textContent='Menyimpan…';
-  apiPost({action:'submit',data:{nama:nama,unit:unit,hp:id},ttd:padM.data(),ua:navigator.userAgent.slice(0,150)})
+  apiPost({action:'submit',data:{kit:id},ttd:padM.data(),ua:navigator.userAgent.slice(0,150)})
   .then(function(d){
-    if (d.ok){ S.sent[id]={nama:nama,unit:unit,waktu:'hari ini '+d.waktu,petugas:S.petugas};
-      if (S.units.indexOf(unit)<0){ S.units.push(unit); $('dlUnit').insertAdjacentHTML('beforeend','<option value="'+esc(unit)+'">'); }
-      showOk(d,resetForm); loadStats(); return; }
-    if (d.dup){ S.sent[id]=d.info; showDup(d.info,resetForm); loadStats(); return; }
+    if (d.ok){ showOk(d,resetForm); loadStats(); return; }
+    if (d.dup){ showDup(d.info,resetForm); loadStats(); return; }
     if (d.pending){ checkId(); return; }
     if (d.auth===false) return forceRelogin(d.error);
     throw new Error(d.error||'Gagal menyimpan');
-  }).catch(function(e){ kMsg('Data BELUM tersimpan: '+e.message+'. Periksa koneksi lalu tekan Simpan lagi.'); })
-  .then(function(){ b.textContent='Simpan & Serahkan Kit'; if(S.idState!=='dup'&&S.idState!=='wait') b.disabled=false; });
+  }).catch(function(e){ kMsg('Data BELUM tersimpan: '+e.message+'. Periksa koneksi lalu coba lagi.'); })
+  .then(function(){ b.textContent='Proses TTD & Serahkan Kit'; b.disabled=false; });
 };
 
 /* ---- QR ---- */
@@ -3852,7 +3875,7 @@ $('qrDl').onclick=function(){   // PDF A4 portrait siap cetak, QR digambar vekto
     doc.setFillColor(11,31,74);
     for (var r=0;r<n;r++) for (var c=0;c<n;c++) if (q.isDark(r,c)) doc.rect(x0+(c+4)*m,y0+(r+4)*m,m+0.02,m+0.02,'F');
     var y=y0+size+16;
-    var steps=[['1','Scan QR code di atas dengan kamera HP'],['2','Isi data dan tanda tangan, lalu tekan Kirim'],['3','Tunjukkan tiket (no. antrean) ke petugas'],['4','Terima seminar kit']];
+    var steps=[['1','Scan QR code di atas dengan kamera HP'],['2','Masukkan nomor seminar kit, lalu tanda tangan'],['3','Tunjukkan layar HP ke petugas'],['4','Terima seminar kit']];
     steps.forEach(function(st,i){ var yy=y+i*13, bx=cx-62;
       doc.setFillColor(227,236,251); doc.circle(bx,yy-1.6,4.6,'F'); doc.setTextColor(11,61,145); doc.setFont('helvetica','bold'); doc.setFontSize(12); doc.text(st[0],bx,yy+0.6,{align:'center'});
       doc.setTextColor(21,32,51); doc.setFont('helvetica','normal'); doc.setFontSize(13); doc.text(st[1],bx+9,yy);
@@ -3865,77 +3888,70 @@ $('qrDl').onclick=function(){   // PDF A4 portrait siap cetak, QR digambar vekto
   }catch(e){ alertMsg('Gagal membuat PDF: '+e.message); }
 };
 
-/* ================= PESERTA (ISI MANDIRI) ================= */
-var tk=null, tkTimer=null, pSeq=0, pState=null;
-function initSelf(){
-  try{ tk=JSON.parse(ls('sk_ticket')||'null'); }catch(e){ tk=null; }
-  $('fSelf').classList.add('hidden'); $('tiket').classList.add('hidden');
-  if (tk){ showTicket(); return; }
-  $('fSelf').classList.remove('hidden'); padP.resize();
-}
+/* ================= PESERTA (PENGAMBILAN MANDIRI) ================= */
+var tk=null, tkTimer=null, pSeq=0, pState=null, pInfo=null;
+function initSelf(){ clearInterval(tkTimer); $('tiket').classList.add('hidden'); $('fSelf').classList.remove('hidden'); }
 function pStat(cls,html){ var el=$('pStat'); el.className='idstat'+(cls?' show '+cls:''); el.innerHTML=html||''; }
 function pGroup(on){ $('pGrp').disabled=!on; padP.setOff(!on); $('pSave').disabled=!on; }
 function pMsg(t){ var el=$('pMsg'); if(!t){el.classList.add('hidden');return;} el.textContent=t; el.classList.remove('hidden'); }
+function doneHtml(w,pt){ return '<b class="big">✓ Seminar kit sudah diambil</b>Diserahkan pada <b>'+esc(w||'-')+'</b>'+(pt?' oleh petugas <b>'+esc(pt)+'</b>':'')+'.'; }
 function selfCheck(){
-  var id=normWa($('pId').value); pState=null; S.pLast=id;
-  if (!hpOk(id)){ pStat(''); pGroup(true); return; }
-  var seq=++pSeq; pStat('chk','Memeriksa nomor…');
-  apiPost({action:'self_check',id:id}).then(function(d){
+  var id=kitNorm($('pId').value); pState=null; pInfo=null; S.pLast=id; $('pBody').classList.add('hidden'); pMsg('');
+  if (!id){ pStat(''); return; }
+  var seq=++pSeq; pStat('chk','Mencari nomor '+esc(id)+'…');
+  apiPost({action:'self_kit',id:id}).then(function(d){
     if (seq!==pSeq) return;
     if (!d.ok) throw new Error(d.error);
-    if (!d.exists){ pState='new'; pStat('ok','✓ Nomor belum tercatat — silakan tanda tangan.'); pGroup(true); return; }
-    if (d.status==='Diserahkan'){ pState='dup'; pGroup(false); pStat('bad','<b class="big">Seminar kit sudah diterima</b>Nomor ini tercatat sudah menerima seminar kit pada '+esc(d.waktu)+'. Jika ini keliru, silakan hubungi petugas.'); }
-    else { pState='wait'; pGroup(false); pStat('wait','<b class="big">Anda sudah terdaftar</b>'+esc(d.nama)+' · antrean <b>'+pad3(d.antrean)+'</b>. Kit belum diambil.<br><button class="btn go" type="button" id="pShowTk">Tampilkan Tiket</button>');
-      $('pShowTk').onclick=function(){ tk={id:id,nama:d.nama,unit:'',antrean:d.antrean}; ls('sk_ticket',JSON.stringify(tk)); showTicket(); }; }
-  }).catch(function(e){ if(seq!==pSeq) return; pState=null; pStat('err','Tidak bisa memeriksa ('+esc(e.message)+'). Anda tetap bisa melanjutkan.'); pGroup(true); });
+    if (!d.found){ pState='nf'; pStat('bad','<b class="big">Nomor '+esc(id)+' tidak ditemukan</b>Periksa kembali nomor seminar kit Anda, atau hubungi petugas.'); return; }
+    pInfo={id:id,nama:d.nama,unit:d.unit};
+    if (d.status==='Diserahkan'){ pState='dup'; pStat('ok',doneHtml(d.waktu,d.petugas)+'<br><span style="font-size:13px">'+esc(d.nama)+' — '+esc(d.unit)+'</span>'); return; }
+    if (d.signed){ pState='wait'; pStat('wait','<b class="big">Sudah ditandatangani</b>'+esc(d.nama)+' — '+esc(d.unit)+'. Silakan ambil seminar kit di meja petugas.<br><button class="btn go" type="button" id="pShowTk">Tampilkan ke Petugas</button>');
+      $('pShowTk').onclick=function(){ tk={id:id,nama:d.nama,unit:d.unit}; showTicket(); }; return; }
+    pState='new'; pStat(''); $('pNamaV').textContent=d.nama||'–'; $('pUnitV').textContent=d.unit||'–';
+    $('pBody').classList.remove('hidden'); pGroup(true); padP.resize();
+  }).catch(function(e){ if(seq!==pSeq) return; pState=null; pStat('err','Tidak bisa memeriksa ('+esc(e.message)+'). Periksa sinyal lalu tekan Cek lagi.'); });
 }
 var pT=null;
-$('pId').addEventListener('input',function(){ clearTimeout(pT); pT=setTimeout(selfCheck,600); });
-$('pId').addEventListener('blur',function(){ clearTimeout(pT); if(normWa($('pId').value)!==(S.pLast||'')) selfCheck(); });
+$('pId').addEventListener('input',function(){ clearTimeout(pT); pT=setTimeout(selfCheck,700); });
+$('pCari').onclick=function(){ clearTimeout(pT); selfCheck(); };
+$('pId').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); clearTimeout(pT); selfCheck(); } });
 $('fSelf').onsubmit=function(e){
   e.preventDefault(); pMsg('');
-  var nama=$('pNama').value.trim(), unit=$('pUnit').value.trim(), id=normWa($('pId').value);
-  if (!nama) return pMsg('Nama lengkap wajib diisi.'), $('pNama').focus();
-  if (!unit) return pMsg('Unit kerja / instansi / perusahaan wajib diisi.'), $('pUnit').focus();
-  if (!hpOk(id)) return pMsg('Nomor HP / WhatsApp wajib diisi dengan benar (08…).'), $('pId').focus();
-  if (pState==='dup'||pState==='wait') return;
-  if (!padP.has()) return pMsg('Tanda tangan belum ada.');
-  var b=$('pSave'); b.disabled=true; b.textContent='Mengirim…';
-  apiPost({action:'self_submit',data:{nama:nama,unit:unit,hp:id},ttd:padP.data(),ua:navigator.userAgent.slice(0,150)})
+  var id=kitNorm($('pId').value);
+  if (pState!=='new' || !pInfo || pInfo.id!==id) return pMsg('Masukkan nomor seminar kit lalu tekan Cek.');
+  if (!padP.valid()) return pMsg(SIG_ERR);
+  var b=$('pSave'); b.disabled=true; b.textContent='Memproses…';
+  apiPost({action:'self_submit',data:{kit:id},ttd:padP.data(),ua:navigator.userAgent.slice(0,150)})
   .then(function(d){
-    if (d.ok || d.pending){ tk={id:id,nama:nama,unit:unit,antrean:d.antrean}; ls('sk_ticket',JSON.stringify(tk)); showTicket(); return; }
-    if (d.dup){ pState='dup'; pGroup(false); pStat('bad','<b class="big">Seminar kit sudah diterima</b>Nomor ini tercatat sudah menerima seminar kit pada '+esc((d.info||{}).waktu||'')+'.'); return; }
-    throw new Error(d.error||'Gagal mengirim');
-  }).catch(function(e){ pMsg('Data BELUM terkirim: '+e.message+'. Periksa sinyal lalu tekan Kirim lagi.'); })
-  .then(function(){ b.textContent='Kirim & Dapatkan Tiket'; if(pState!=='dup'&&pState!=='wait') b.disabled=false; });
+    if (d.ok || d.pending){ tk={id:id,nama:pInfo.nama,unit:pInfo.unit}; showTicket(); return; }
+    if (d.dup){ pState='dup'; $('pBody').classList.add('hidden'); pStat('ok',doneHtml((d.info||{}).waktu,(d.info||{}).petugas)); return; }
+    throw new Error(d.error||'Gagal memproses');
+  }).catch(function(e){ pMsg('Tanda tangan BELUM tersimpan: '+e.message+'. Periksa sinyal lalu coba lagi.'); })
+  .then(function(){ b.textContent='Proses Tanda Tangan'; b.disabled=false; });
 };
 function showTicket(){
   $('fSelf').classList.add('hidden'); $('tiket').classList.remove('hidden');
-  $('tNo').textContent=pad3(tk.antrean); $('tNama').textContent=tk.nama; $('tUnit').textContent=(tk.unit?tk.unit+' · ':'')+maskId(tk.id);
-  setTicket(tk.done?'done':'wait', tk.waktu); window.scrollTo(0,0);
+  $('tNo').textContent=tk.id; $('tNama').textContent=tk.nama; $('tUnit').textContent=tk.unit||'';
+  setTicket(tk.done?'done':'wait', tk.waktu, tk.petugas); window.scrollTo(0,0);
   clearInterval(tkTimer); if (!tk.done){ tkTimer=setInterval(pollTicket,8000); pollTicket(); }
 }
-function setTicket(st, waktu){
+function setTicket(st, waktu, petugas){
   $('tiket').classList.toggle('done',st==='done');
   var el=$('tSt'); el.className='st '+(st==='done'?'done':'wait');
-  el.innerHTML = st==='done' ? '✓ Seminar kit sudah diterima'+(waktu?' pukul '+esc(String(waktu).split(' ').pop().replace(':','.')):'')+'. Terima kasih!'
-                             : '<span class="pulse"></span>Tunjukkan layar ini ke petugas untuk mengambil seminar kit';
-  $('tNote').textContent = st==='done' ? 'Selamat mengikuti acara.' : 'Halaman ini diperbarui otomatis setelah petugas menyerahkan kit.';
+  el.innerHTML = st==='done' ? '✓ Seminar kit sudah diambil pada '+esc(waktu||'-')+(petugas?'<br>diserahkan oleh petugas '+esc(petugas):'')+'.'
+                             : '<span class="pulse"></span>Tanda tangan tersimpan. Tunjukkan layar ini ke petugas untuk mengambil seminar kit.';
+  $('tNote').textContent = st==='done' ? 'Terima kasih, selamat mengikuti acara.' : 'Halaman ini diperbarui otomatis setelah petugas menyerahkan kit.';
 }
 function pollTicket(){
   if (!tk || document.hidden || view!=='isi') return;
   apiPost({action:'self_status',id:tk.id}).then(function(d){
-    if (!d.ok) return;
-    if (!d.exists){ return; }
-    if (d.antrean && d.antrean!==tk.antrean){ tk.antrean=d.antrean; $('tNo').textContent=pad3(d.antrean); }
-    if (d.status==='Diserahkan'){ tk.done=true; tk.waktu=d.waktu; ls('sk_ticket',JSON.stringify(tk)); clearInterval(tkTimer); setTicket('done',d.waktu); }
+    if (!d.ok || !d.exists) return;
+    if (d.status==='Diserahkan'){ tk.done=true; tk.waktu=d.waktu; tk.petugas=d.petugas; clearInterval(tkTimer); setTicket('done',d.waktu,d.petugas); }
   }).catch(function(){});
 }
 $('tReset').onclick=function(){
-  if (!tk.done && !confirm('Tiket ini akan ditutup dari HP ini. Lanjutkan?')) return;
-  clearInterval(tkTimer); ls('sk_ticket',null); tk=null;
-  ['pId','pNama','pUnit'].forEach(function(k){$(k).value='';}); pStat(''); pGroup(true); pMsg(''); padP.clear(); pState=null; S.pLast='';
-  initSelf();
+  clearInterval(tkTimer); tk=null; $('pId').value=''; pStat(''); pMsg(''); padP.clear(); pState=null; pInfo=null; S.pLast=''; $('pBody').classList.add('hidden');
+  initSelf(); setTimeout(function(){ $('pId').focus(); },50);
 };
 
 /* ---------------- start ---------------- */

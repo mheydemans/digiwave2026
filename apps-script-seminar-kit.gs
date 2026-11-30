@@ -1,27 +1,41 @@
 /**
- * API Seminar Kit – Digiwave 2026  (v2: peserta isi mandiri + konfirmasi petugas)
- * ------------------------------------------------------------------------------
+ * LAST UPDATE: 01 Dec 2026 02.40 WIB
+ * Perubahan terakhir: Pengambilan seminar kit berbasis Nomor Seminar Kit dari Log Verifikasi
+ * (Dashboard Kehadiran). Peserta cukup memasukkan nomor kit → nama & satker tampil otomatis →
+ * tanda tangan → tersimpan. Meja petugas menampilkan semua nomor kit + status
+ * (Belum TTD / Sudah TTD / Sudah diserahkan); tombol Serahkan aktif setelah TTD.
+ */
+
+/**
+ * API Seminar Kit – Digiwave 2026
+ * --------------------------------
  * Dipasang di Google Spreadsheet "Seminar Kit Digiwave 2026"
  * (Extensions / Ekstensi → Apps Script), lalu di-deploy sebagai Web App.
+ * Setelah mengubah kode: Deploy → Manage deployments → ✏️ Edit → Version: New version (URL /exec tetap).
  *
- * ALUR (Cara C):
- *  1. Peserta scan QR di meja → isi data + tanda tangan di HP sendiri → status "Menunggu".
- *  2. Peserta menunjukkan tiket (no. antrean) ke petugas.
- *  3. Petugas menekan "Serahkan Kit" → status "Diserahkan". Hanya yang "Diserahkan" dihitung.
- *  Input manual oleh petugas (peserta tanpa HP) tetap tersedia → langsung "Diserahkan".
+ * ALUR:
+ *  1. Peserta scan QR → masukkan Nomor Seminar Kit → Nama & Satuan Kerja diambil dari Log Verifikasi.
+ *  2. Peserta tanda tangan → "Proses Tanda Tangan" → baris baru di tab "Penerima" (status "Menunggu").
+ *  3. Petugas menekan "Serahkan Kit" → status "Diserahkan" (+ waktu & nama petugas).
+ *     Input Manual petugas (peserta tanpa HP): nomor kit + TTD di perangkat petugas → langsung "Diserahkan".
+ *  Hanya yang "Diserahkan" dihitung sebagai penerima. Satu nomor kit hanya bisa diambil sekali.
  *
  * Endpoint:
- *  GET  ?action=stats                       : ringkasan dashboard (publik)
- *  POST peserta (tanpa kode/PIN):
- *       self_check {id} · self_submit {data,ttd} · self_status {id}
+ *  GET  ?action=stats                         : ringkasan dashboard (publik)
+ *  POST peserta (tanpa PIN):
+ *       self_kit {id}           : info nomor kit (nama, satker, status TTD/serah, waktu, petugas)
+ *       self_submit {data:{kit}, ttd} : simpan tanda tangan
+ *       self_status {id}        : cek status (untuk layar HP peserta)
  *  POST petugas (butuh PIN):
- *       login · check {id} · submit {data,ttd} · serah {id} · queue · pdf (semua data + No. HP + TTD)
+ *       login · check {id} · submit {data:{kit}, ttd} · serah {id} · queue (semua nomor kit + status) · pdf
  *
  * Script Properties (Project Settings → Script Properties):
  *  PIN_PETUGAS   : PIN petugas (WAJIB)
- *  TARGET_KIT_INTERNAL : stok kit Internal (UPT & Kantor Pusat) – opsional
- *  TARGET_KIT_MITRA    : stok kit Mitra – opsional
- *  TTD_FOLDER_ID, ANTRE_SEQ : diisi otomatis
+ *  TTD_FOLDER_ID : diisi otomatis (folder Drive file PNG tanda tangan)
+ *
+ * Fungsi manual (jalankan dari editor):
+ *  setup()               : buat/upgrade tab & folder, minta izin akses
+ *  arsipkanDataUjiCoba() : pindahkan data uji coba ke tab arsip, tab baru kosong
  */
 
 // ===== KONFIGURASI =====
@@ -29,13 +43,16 @@ const SHEET_PENERIMA = 'Penerima';
 const SHEET_DITOLAK  = 'Ditolak (Dobel)';
 const TZ             = 'Asia/Jakarta';
 const FOLDER_NAME    = 'TTD Seminar Kit Digiwave 2026';
-// Data registrasi (sama dengan Dashboard Kehadiran) – hanya untuk mengisi form otomatis
+// Log Verifikasi (Dashboard Kehadiran) – sumber Nomor Seminar Kit, Nama, Satuan Kerja
+const LOG_ID  = '1puDx_c6esQT04rgcn8URENB4PKCy0BLlDZpzco99l00';
+const LOG_TAB = 'Log Verifikasi';
+// (lama, tidak dipakai) data registrasi
 const REG_INTERNAL_ID  = '11uyg53RsbUQqK-bgdVyq8e8flY898r07yi82ooB-HsY'; // Form Konfirmasi Kehadiran
 const REG_INTERNAL_GID = 285352326;
 const REG_MITRA_ID     = '1NGtIN89bHyVUo7xG1pTENzwLWsj-NaN_HI9jUziOu5M'; // Form Mitra Kerja (tab pertama)
 // =======================
 
-const HEAD = ['Waktu Daftar', 'NIP / No. WA (kunci)', 'Nama', 'Unit Kerja / Instansi', 'Jabatan', 'No. HP / WA',
+const HEAD = ['Waktu Tanda Tangan', 'No. Seminar Kit', 'Nama', 'Unit Kerja / Instansi', 'Jabatan', 'No. HP / WA',
               'Tanda Tangan', 'File TTD (Drive)', 'Petugas', 'Perangkat',
               'Status', 'Waktu Diserahkan', 'Sumber', 'No. Antrean', 'Kategori', 'ID/KTP (Mitra)', 'Registrasi'];
 const C = { waktu: 1, id: 2, nama: 3, unit: 4, jab: 5, hp: 6, ttd: 7, file: 8, petugas: 9, ua: 10,
@@ -83,7 +100,7 @@ function doPost(e) {
     const b = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     const a = String(b.action || '');
     if (a.indexOf('self_') === 0) {
-      if (a === 'self_check') out = selfCheck_(b.id, b.kategori);
+      if (a === 'self_check' || a === 'self_kit') out = kitInfo_(b.id, false);
       else if (a === 'self_submit') out = save_(b, 'Mandiri');
       else if (a === 'self_status') out = selfStatus_(b.id, b.kategori);
       else out = { ok: false, error: 'Aksi tidak dikenal' };
@@ -91,10 +108,10 @@ function doPost(e) {
       const auth = checkPin_(b.pin);
       if (!auth.ok) out = auth;
       else if (a === 'login') out = { ok: true, units: units_(), target: targets_() };
-      else if (a === 'check') out = check_(b.id, b.kategori);
+      else if (a === 'check') out = kitInfo_(b.id, true);
       else if (a === 'submit') out = save_(b, 'Petugas');
       else if (a === 'serah') out = serah_(b);
-      else if (a === 'queue') out = queue_();
+      else if (a === 'queue') out = kitQueue_();
       else if (a === 'pdf') out = pdf_();
       else out = { ok: false, error: 'Aksi tidak dikenal' };
     }
@@ -112,9 +129,11 @@ function normHp_(s) {
   return d;
 }
 /** Kunci unik: Internal = NIP/NIK/ID, Mitra = nomor WhatsApp (dinormalisasi ke 08…). */
-function keyOf_(raw, kat) { return katOf_(kat) === MITRA ? normHp_(raw) : normId_(raw); }
-function keyOk_(k, kat) { return katOf_(kat) === MITRA ? /^08\d{7,12}$/.test(k) : k.length >= 4; }
-function keyErr_(kat) { return katOf_(kat) === MITRA ? 'Nomor WhatsApp tidak valid' : 'NIP/NIK/ID terlalu pendek'; }
+/** Kunci unik penerima = Nomor Seminar Kit dari Log Verifikasi (3 digit: 001…999, lalu 1000…). */
+function kitFmt_(n) { n = String(n); return n.length < 3 ? ('00' + n).slice(-3) : n; }
+function keyOf_(raw) { const d = String(raw || '').replace(/\D/g, '').replace(/^0+/, ''); return d ? kitFmt_(d) : ''; }
+function keyOk_(k) { return /^\d{3,}$/.test(k); }
+function keyErr_() { return 'Nomor seminar kit tidak valid'; }
 function mask_(id) { return id.length > 6 ? id.slice(0, 4) + '••••' + id.slice(-3) : id; }
 function maskNama_(n) { return String(n || '').split(/\s+/).map(function (w, i) { return i === 0 ? w : (w.charAt(0) + '.'); }).join(' '); }
 function fmt_(d, f) { return (d instanceof Date) ? Utilities.formatDate(d, TZ, f || 'HH:mm') : ''; }
@@ -136,7 +155,7 @@ function sheetPenerima_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let sh = ss.getSheetByName(SHEET_PENERIMA);
   if (!sh) { sh = ss.insertSheet(SHEET_PENERIMA, 0); sh.appendRow(HEAD); }
-  if (sh.getRange(1, C.reg).getValue() !== HEAD[C.reg - 1]) {   // buat / upgrade header ke versi terbaru
+  if (sh.getRange(1, C.reg).getValue() !== HEAD[C.reg - 1] || sh.getRange(1, C.id).getValue() !== HEAD[C.id - 1]) {   // buat / upgrade header ke versi terbaru
     sh.getRange(1, 1, 1, HEAD.length).setValues([HEAD]);
     sh.setFrozenRows(1);
     sh.getRange(1, 1, 1, HEAD.length).setFontWeight('bold').setBackground('#0b3d91').setFontColor('#ffffff');
@@ -199,25 +218,25 @@ function logDitolak_(id, nama, info, oleh) {
 // ---------- Aksi peserta ----------
 function selfCheck_(raw, kat) {
   const id = keyOf_(raw, kat);
-  if (!keyOk_(id, kat)) return { ok: false, error: keyErr_(kat) };
+  if (!keyOk_(id)) return { ok: false, error: keyErr_() };
   const sh = sheetPenerima_(), r = findRow_(sh, id);
-  if (!r) return { ok: true, exists: false, id: id, reg: regLookup_(id, kat) };
+  if (!r) return { ok: true, exists: false, id: id };
   const i = rowInfo_(sh, r);
   return { ok: true, exists: true, id: id, status: i.status, antrean: i.antrean, nama: maskNama_(i.nama), waktu: i.waktu, kategori: i.kategori };
 }
 function selfStatus_(raw, kat) {
-  const id = kat ? keyOf_(raw, kat) : normId_(raw), sh = sheetPenerima_(), r = findRow_(sh, id);
+  const id = keyOf_(raw), sh = sheetPenerima_(), r = findRow_(sh, id);
   if (!r) return { ok: true, exists: false };
   const i = rowInfo_(sh, r);
-  return { ok: true, exists: true, status: i.status, antrean: i.antrean, waktu: i.waktu, kategori: i.kategori };
+  return { ok: true, exists: true, status: i.status, antrean: i.antrean, waktu: i.waktu, petugas: i.status === DISERAHKAN ? i.petugas : '' };
 }
 
 // ---------- Aksi petugas ----------
 function check_(raw, kat) {
   const id = keyOf_(raw, kat);
-  if (!keyOk_(id, kat)) return { ok: false, error: keyErr_(kat) };
+  if (!keyOk_(id)) return { ok: false, error: keyErr_() };
   const sh = sheetPenerima_(), r = findRow_(sh, id);
-  return r ? { ok: true, exists: true, id: id, info: rowInfo_(sh, r) } : { ok: true, exists: false, id: id, reg: regLookup_(id, kat) };
+  return r ? { ok: true, exists: true, id: id, info: rowInfo_(sh, r) } : { ok: true, exists: false, id: id };
 }
 
 function queue_() {
@@ -256,15 +275,14 @@ function serah_(b) {
  */
 function save_(b, sumber) {
   const d = b.data || {};
-  if (!d.kategori) return { ok: false, error: 'Pilih kategori Internal atau Mitra' };
-  const kat = katOf_(d.kategori), isM = kat === MITRA;
-  const id = keyOf_(isM ? d.wa : d.id, kat), nama = String(d.nama || '').trim(), unit = String(d.unit || '').trim();
-  if (!keyOk_(id, kat)) return { ok: false, error: keyErr_(kat) };
-  if (!nama || !unit) return { ok: false, error: 'Nama dan Unit Kerja wajib diisi' };
+  const id = keyOf_(d.kit);
+  if (!keyOk_(id)) return { ok: false, error: keyErr_() };
+  const L = kitIndex_(false)[id] || kitIndex_(true)[id];   // data resmi dari Log Verifikasi
+  if (!L) return { ok: false, notfound: true, error: 'Nomor seminar kit ' + id + ' tidak ditemukan di Log Verifikasi' };
+  const nama = L.nama, unit = L.unit, kat = L.kat;
   const ttd = String(b.ttd || '');
   if (ttd.indexOf('data:image/png;base64,') !== 0) return { ok: false, error: 'Tanda tangan belum ada' };
   const mandiri = sumber === 'Mandiri';
-  const reg = regLookup_(id, kat).found ? 'Terdaftar' : 'Tidak terdaftar';
 
   const lock = LockService.getScriptLock(); lock.waitLock(25000);
   let row, now, antre, no;
@@ -276,19 +294,18 @@ function save_(b, sumber) {
       if (info.status === DISERAHKAN) {
         logDitolak_(id, nama, info, mandiri ? 'Mandiri (HP peserta)' : 'Petugas: ' + (b.petugas || ''));
         clearStats_();
-        return { ok: false, dup: true, id: id, status: DISERAHKAN, info: mandiri ? { waktu: info.waktu } : info };
+        return { ok: false, dup: true, id: id, status: DISERAHKAN, info: mandiri ? { waktu: info.waktu, petugas: info.petugas } : info };
       }
       // sudah daftar, belum diserahkan
       return { ok: false, pending: true, id: id, status: MENUNGGU, antrean: info.antrean, info: mandiri ? { antrean: info.antrean } : info };
     }
-    const P = PropertiesService.getScriptProperties();
-    antre = (Number(P.getProperty('ANTRE_SEQ')) || 0) + 1; P.setProperty('ANTRE_SEQ', String(antre));
+    antre = Number(id) || 0;
     now = new Date();
     row = sh.getLastRow() + 1;
     sh.getRange(row, 1, 1, HEAD.length).setValues([[
-      now, id, nama, unit, String(d.jabatan || '').trim(), isM ? id : normHp_(d.hp), '', '',
+      now, id, nama, unit, '', '', '', '',
       mandiri ? '' : String(b.petugas || '').slice(0, 60), String(b.ua || '').slice(0, 150),
-      mandiri ? MENUNGGU : DISERAHKAN, mandiri ? '' : now, sumber, antre, kat, isM ? normId_(d.ktp) : '', reg
+      mandiri ? MENUNGGU : DISERAHKAN, mandiri ? '' : now, sumber, antre, kat, '', ''
     ]]);
     SpreadsheetApp.flush();
     if (!mandiri) no = countDiserahkan_(sh);
@@ -306,7 +323,7 @@ function save_(b, sumber) {
   } catch (err) { sh.getRange(row, C.ttd).setValue('(lihat File TTD)'); }
   try { if (ttd.length < 95000) CacheService.getScriptCache().put('ttd_' + id, ttd, 21600); } catch (e) {}   // percepat unduh PDF
   clearStats_();
-  return { ok: true, id: id, nama: nama, kategori: kat, reg: reg, antrean: antre, status: mandiri ? MENUNGGU : DISERAHKAN, no: no, waktu: fmt_(now, 'HH:mm') };
+  return { ok: true, id: id, nama: nama, unit: unit, antrean: antre, status: mandiri ? MENUNGGU : DISERAHKAN, no: no, waktu: fmt_(now, 'HH:mm') };
 }
 
 /** Data untuk PDF Daftar Penerima (petugas): semua baris, urut no. antrean, termasuk No. HP & TTD (base64). */
@@ -373,6 +390,68 @@ function regIndex_(kat) {
 function regLookup_(key, kat) {
   try { const x = regIndex_(kat)[key]; return x ? { found: true, nama: x.nama, unit: x.unit, jab: x.jab } : { found: false }; }
   catch (e) { return { found: false, error: String(e) }; }
+}
+
+// ---------- Nomor Seminar Kit (Log Verifikasi) ----------
+function logRows_() {
+  try {
+    const sh = SpreadsheetApp.openById(LOG_ID).getSheetByName(LOG_TAB);
+    return sh.getDataRange().getDisplayValues();
+  } catch (e) {   // cadangan: versi publik (Viewer) lewat gviz CSV
+    const url = 'https://docs.google.com/spreadsheets/d/' + LOG_ID + '/gviz/tq?tqx=out:csv&sheet=' + encodeURIComponent(LOG_TAB);
+    return Utilities.parseCsv(UrlFetchApp.fetch(url, { muteHttpExceptions: true }).getContentText());
+  }
+}
+/** Indeks {kit: {kit, nama, unit, kat, t}} – cache 20 detik (fresh=true untuk baca ulang). */
+function kitIndex_(fresh) {
+  const cache = CacheService.getScriptCache();
+  if (!fresh) { const hit = cache.get('kitidx'); if (hit) return JSON.parse(hit); }
+  const v = logRows_(), idx = {};
+  if (v && v.length > 1) {
+    const h = v[0].map(function (x) { return String(x).toLowerCase().replace(/\s+/g, ''); });
+    const ci = function (re, fb) { const i = h.findIndex(function (x) { return re.test(x); }); return i < 0 ? fb : i; };
+    const K = { t: 0, nama: ci(/^nama/, 2), unit: ci(/satuan|satker|instansi|perusahaan/, 3), hasil: ci(/^hasil/, 4), kat: ci(/^kategori/, 7), kit: ci(/seminarkit|nokit/, 9) };
+    v.slice(1).forEach(function (r) {
+      const k = keyOf_(r[K.kit]); if (!k || idx[k]) return;          // nomor pertama yang tercatat
+      const hs = String(r[K.hasil] || ''); if (hs && !/disetujui|isi form/i.test(hs)) return;
+      idx[k] = { kit: k, nama: String(r[K.nama] || '').trim(), unit: String(r[K.unit] || '').trim(), kat: String(r[K.kat] || '').trim(), t: String(r[K.t] || '') };
+    });
+  }
+  try { cache.put('kitidx', JSON.stringify(idx), 20); } catch (e) {}
+  return idx;
+}
+/** Info satu nomor kit: data log + status di Sheet seminar kit. */
+function kitInfo_(raw, petugas) {
+  const id = keyOf_(raw);
+  if (!keyOk_(id)) return { ok: false, error: keyErr_() };
+  const L = kitIndex_(false)[id] || kitIndex_(true)[id];
+  const sh = sheetPenerima_(), r = findRow_(sh, id);
+  if (!L && !r) return { ok: true, found: false, id: id };
+  const out = { ok: true, found: true, id: id, nama: L ? L.nama : '', unit: L ? L.unit : '', signed: !!r };
+  if (r) {
+    const i = rowInfo_(sh, r);
+    out.nama = i.nama || out.nama; out.unit = i.unit || out.unit;
+    out.status = i.status; out.ttd = i.daftar; out.waktu = i.waktu; out.petugas = i.status === DISERAHKAN ? i.petugas : '';
+    out.exists = true; out.info = i;
+  }
+  return out;
+}
+/** Daftar nomor kit untuk meja petugas: belum TTD / sudah TTD (siap diserahkan) / sudah diserahkan. */
+function kitQueue_() {
+  const idx = kitIndex_(false), sh = sheetPenerima_(), n = sh.getLastRow() - 1, rec = {};
+  if (n > 0) sh.getRange(2, 1, n, HEAD.length).getValues().forEach(function (v) {
+    const k = keyOf_(v[C.id - 1]); if (!k) return;
+    const st = statusOf_(v[C.status - 1]);
+    rec[k] = { status: st, ttd: fmt_(v[0], 'dd/MM HH:mm'), waktu: fmt_(st === DISERAHKAN ? (v[C.serah - 1] instanceof Date ? v[C.serah - 1] : v[0]) : null, 'dd/MM HH:mm'),
+               petugas: st === DISERAHKAN ? String(v[C.petugas - 1] || '') : '', nama: String(v[C.nama - 1] || ''), unit: String(v[C.unit - 1] || '') };
+  });
+  const keys = {}; Object.keys(idx).forEach(function (k) { keys[k] = 1; }); Object.keys(rec).forEach(function (k) { if (/^\d{3,}$/.test(k)) keys[k] = 1; });
+  const list = Object.keys(keys).map(function (k) {
+    const L = idx[k] || {}, R = rec[k];
+    return { kit: k, nama: L.nama || (R && R.nama) || '', unit: L.unit || (R && R.unit) || '',
+             st: !R ? 'belum' : (R.status === DISERAHKAN ? 'serah' : 'ttd'), ttd: R ? R.ttd : '', waktu: R ? R.waktu : '', petugas: R ? R.petugas : '' };
+  }).sort(function (a, b) { return Number(a.kit) - Number(b.kit); });
+  return { ok: true, list: list };
 }
 
 function clearStats_() { CacheService.getScriptCache().remove('stats'); }
