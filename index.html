@@ -50,6 +50,9 @@ header.top .wrap{padding-top:0;padding-bottom:0}
 .d-nav button.d-mitra{color:#d32f2f} .d-nav button.d-mitra svg{color:#e57373} .d-nav button.d-mitra.on{background:#fde4ea}
 .d-foot{margin-top:auto;padding:14px 16px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
 body.noscroll{overflow:hidden}
+.btn.homebtn{padding:0;width:42px;height:42px;flex:none}
+@media (max-width:640px){.status .btn.homebtn{width:36px;height:36px;padding:0}}
+@media (max-width:400px){.status .rlbl{display:none}.status #btnRefresh{padding:8px 11px}}
 .btn.qrbtn{background:#fff;color:var(--brand)}
 .btn.qrbtn:hover{background:#eef3fd}
 .btn.ghost{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35)}
@@ -63,7 +66,7 @@ main.wrap{margin-top:-44px}
 .card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:16px}
 .card h2{font-size:15px;margin:0 0 12px;font-weight:700}
 .card h2 small{font-weight:500;color:var(--muted);font-size:12.5px;margin-left:6px}
-.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:12px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:12px}
 .kpi{padding:14px 16px}
 .kpi[data-go]{cursor:pointer;transition:transform .15s ease,box-shadow .15s ease;position:relative;-webkit-tap-highlight-color:transparent;user-select:none}
 .kpi[data-go]::after{content:"›";position:absolute;top:10px;right:14px;font-size:20px;line-height:1;color:#b8c2d3;transition:transform .15s,color .15s}
@@ -74,7 +77,7 @@ main.wrap{margin-top:-44px}
 .kpi.mitra[data-go]::after{color:#e7a3b8}
 .kpi.cek .val{color:var(--ok)}
 .kpi.cek{background:#e9f7ef;border:1px solid #bfe5cf}
-.kpis.k8{grid-template-columns:repeat(4,1fr)}
+.kpis.k8{grid-template-columns:repeat(3,1fr)}
 @media (max-width:640px){.kpis.k8{grid-template-columns:repeat(2,1fr)}}
 .kpi.logbtn{background:#fff;border:1.5px dashed #9fd3b5}
 .kpi.logbtn .val{display:flex;align-items:center;gap:8px;color:var(--ok)}
@@ -302,8 +305,9 @@ body.vmode #vpage{display:flex}
         </div>
       </div>
       <div class="status">
+        <button class="btn ghost homebtn" id="btnHome" title="Ringkasan" aria-label="Kembali ke Ringkasan"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg></button>
         <span class="pill"><span class="dot" id="liveDot"></span><span id="liveTxt">Memuat data…</span></span>
-        <button class="btn ghost" id="btnRefresh" title="Muat ulang data">↻ Perbarui</button>
+        <button class="btn ghost" id="btnRefresh" title="Muat ulang data" aria-label="Perbarui data">↻<span class="rlbl"> Perbarui</span></button>
         <button class="btn qrbtn" id="btnQrTop" title="Tampilkan QR verifikasi layar penuh"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M3 3h8v8H3V3zm2 2v4h4V5H5zm8-2h8v8h-8V3zm2 2v4h4V5h-4zM3 13h8v8H3v-8zm2 2v4h4v-4H5zm11-2h2v2h-2v-2zm-3 0h2v3h-2v-3zm5 3h3v2h-3v-2zm-5 2h3v3h-3v-3zm5 2h3v1h-3v-1zm1-7h2v3h-2v-3z"/></svg> QR Verifikasi</button>
       </div>
     </div>
@@ -361,12 +365,10 @@ body.vmode #vpage{display:flex}
     <div class="kpis">
       <div class="card kpi cek hidden" id="kpiCek" data-go="cek" role="button" tabindex="0" title="Buka Log Regis"><div class="lab">Sudah Registrasi</div><div class="val" id="kCek">–</div><div class="sub" id="kCekSub">&nbsp;</div></div>
       <div class="card kpi logbtn hidden" id="kpiLog" data-go="log" role="button" tabindex="0" title="Buka Log Regis"><div class="lab">Log Regis</div><div class="val"><svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor" aria-hidden="true"><path d="M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></svg><span id="kLog">–</span></div><div class="sub">riwayat verifikasi</div></div>
-      <div class="card kpi" data-go="all" role="button" tabindex="0" title="Lihat Daftar Hadir"><div class="lab">Hadir (unik)</div><div class="val" id="kUnik">–</div><div class="sub" id="kUnikSub">&nbsp;</div></div>
-      <div class="card kpi off" data-go="off" role="button" tabindex="0" title="Lihat yang hadir offline"><div class="lab">Hadir Offline</div><div class="val" id="kOff">–</div><div class="sub" id="kOffSub">&nbsp;</div></div>
-      <div class="card kpi on" data-go="on" role="button" tabindex="0" title="Lihat yang hadir online"><div class="lab">Hadir Online</div><div class="val" id="kOn">–</div><div class="sub" id="kOnSub">&nbsp;</div></div>
+      <div class="card kpi" data-go="all" role="button" tabindex="0" title="Lihat Daftar Hadir"><div class="lab">Internal DJID</div><div class="val" id="kUnik">–</div><div class="sub" id="kUnikSub">&nbsp;</div></div>
+      <div class="card kpi mitra" data-go="mitra" role="button" tabindex="0" title="Lihat Daftar Mitra"><div class="lab">Mitra Kerja</div><div class="val" id="kMitra">–</div><div class="sub">hadir</div></div>
       <div class="card kpi" data-go="satker" role="button" tabindex="0" title="Lihat semua satuan kerja"><div class="lab">Satuan Kerja</div><div class="val" id="kSatker">–</div><div class="sub">yang mengonfirmasi</div></div>
       <div class="card kpi dup" data-go="dup" role="button" tabindex="0" title="Lihat catatan kualitas data"><div class="lab">Isian Ganda</div><div class="val" id="kDup">–</div><div class="sub">respons duplikat</div></div>
-      <div class="card kpi mitra" data-go="mitra" role="button" tabindex="0" title="Lihat Daftar Mitra"><div class="lab">Mitra Kerja</div><div class="val" id="kMitra">–</div><div class="sub">hadir</div></div>
     </div>
     <div class="grid2">
       <div class="stack">
@@ -3686,9 +3688,7 @@ function renderAll(){
   var dupResp=R.length-P.length;
   var bySat={}; P.forEach(function(p){(bySat[p.satker]=bySat[p.satker]||{n:0,o:0,l:0}).n++; if(p.hadir==='Offline')bySat[p.satker].o++; else bySat[p.satker].l++;});
   var sats=Object.keys(bySat).sort(function(a,b){return bySat[b].n-bySat[a].n||a.localeCompare(b)});
-  $('kUnik').textContent=P.length; $('kUnikSub').textContent='dari '+R.length+' respons formulir';
-  $('kOff').textContent=off; $('kOffSub').textContent=P.length?Math.round(off/P.length*100)+'% hadir':'';
-  $('kOn').textContent=on; $('kOnSub').textContent=P.length?Math.round(on/P.length*100)+'% hadir':'';
+  $('kUnik').textContent=P.length; $('kUnikSub').textContent=off+' hadir offline - '+on+' hadir online';
   $('kSatker').textContent=sats.length; $('kDup').textContent=dupResp;
   var useLog=!!(LOG_API_URL||LOG_SHEET_ID);
   $('kpiCek').classList.toggle('hidden',!useLog); document.querySelector('.kpis').classList.toggle('k8',useLog); $('kpiLog').classList.toggle('hidden',!useLog); [].forEach.call(document.querySelectorAll('[data-t=log]'),function(b){b.classList.toggle('hidden',!useLog)}); [].forEach.call(document.querySelectorAll('[data-t=reset]'),function(b){b.classList.toggle('hidden',!LOG_API_URL)}); $('fCek').classList.toggle('hidden',!useLog); $('fCekM').classList.toggle('hidden',!useLog);
@@ -3892,6 +3892,7 @@ document.addEventListener('keydown',function(e){ if(e.key==='Escape' && !$('pwMo
   var card=this.closest('.card'), top=card.getBoundingClientRect().top; if(top<0) card.scrollIntoView({behavior:'smooth',block:'start'});
 })});
 $('btnRefresh').addEventListener('click',function(){load().catch(function(){})});
+$('btnHome').addEventListener('click',function(){ showTab('ringkasan'); window.scrollTo({top:0,behavior:'smooth'}); });
 // ---------- MENU (garis tiga) ----------
 function setMenu(open){
   $('drawer').classList.toggle('open',open); $('scrim').classList.toggle('show',open);
