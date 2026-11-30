@@ -3348,7 +3348,7 @@ function kpiGo(g){
 });
 $('btnUnitAll').onclick=function(){ S.unitAll=!S.unitAll; if(S.stats) renderUnit(S.stats); };
 function renderRec(d){
-  var top=d.terbaru&&d.terbaru[0]?d.terbaru[0].t:null, prev=S.prevTop, list=(d.terbaru||[]).slice(0,8);
+  var top=d.terbaru&&d.terbaru[0]?d.terbaru[0].t:null, prev=S.prevTop, list=(d.terbaru||[]).slice(0,5);
   $('tRec').innerHTML=list.length ? list.map(function(r){
     return '<tr class="'+(prev&&r.t>prev?'new':'')+'"><td class="t">'+hhmm(r.t)+'</td><td>'+esc(r.nama)+'</td><td>'+esc(r.unit)+'</td><td>'+esc(r.id)+'</td></tr>'; }).join('')
     : '<tr><td colspan="4" class="empty">Belum ada penerima</td></tr>';
