@@ -95,6 +95,16 @@ table.rec mark{background:#fff3b0;color:inherit;border-radius:3px;padding:0 1px}
 .spin{width:44px;height:44px;border-radius:50%;border:4px solid #e3ecfb;border-top-color:var(--brand);margin:6px auto 14px;animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
+.kgrp{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.kcol{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:start}
+.kcol .hero{grid-column:1/-1}
+.kpi.hero.m{background:linear-gradient(135deg,#ad1457,#e0457b)}
+.kpi.sm-i{border-top:3px solid #1a73e8} .kpi.sm-m{border-top:3px solid #e0457b}
+.kpi.sm-i .val,.kpi.sm-m .val{font-size:30px}
+.grid2.eq{grid-template-columns:1fr 1fr}
+#chUnitM .hbar .tr i{background:#e0457b}
+#chUnitM .hbar.clk:hover{background:#fdf0f4} #chUnitM .hbar.clk:hover .nm{color:#c2185b}
+@media (max-width:900px){.kgrp,.grid2.eq{grid-template-columns:1fr}}
 .katsel{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .katsel button{border:1.5px solid #cfd6e2;background:#fff;border-radius:12px;padding:11px 12px;cursor:pointer;text-align:left;color:var(--ink);transition:all .15s}
 .katsel button b{display:block;font-size:16px} .katsel button small{color:var(--muted);font-size:12.5px}
@@ -279,34 +289,47 @@ table.dt td.nw{white-space:nowrap;font-variant-numeric:tabular-nums}
 
   <!-- ================= DASHBOARD ================= -->
   <section id="vDash">
-    <div class="catbar" id="catBar"><button type="button" data-c="all" class="on">Semua<span id="cAll"></span></button><button type="button" data-c="Internal">Internal<span id="cInt"></span></button><button type="button" data-c="Mitra">Mitra<span id="cMit"></span></button></div>
-    <div class="kpis">
-      <div class="card kpi hero" data-go="diserahkan" role="button" tabindex="0" title="Lihat daftar penerima yang sudah menerima kit">
-        <div class="lbl" id="kTotalL">Total Penerima Seminar Kit</div>
-        <div class="val"><span id="kTotal">–</span> <small id="kTarget"></small></div>
-        <div class="prog hidden" id="kProgW"><i id="kProg" style="width:0"></i></div>
-        <div class="foot" id="kPct">Kit yang sudah diserahkan petugas · NIP/NIK/ID unik</div>
+    <div class="kgrp">
+      <div class="kcol">
+        <div class="card kpi hero" data-go="tot-I" role="button" tabindex="0" title="Lihat penerima Internal">
+          <div class="lbl">Total Penerima Seminar Kit Internal</div>
+          <div class="val" id="kTotI">–</div>
+          <div class="foot" id="kFootI">Seminar kit + kaos</div>
+        </div>
+        <div class="card kpi sm-i" data-go="wait-I" role="button" tabindex="0" title="Lihat Internal yang menunggu penyerahan"><div class="lbl">Menunggu Penyerahan · Internal</div><div class="val" id="kWaitI">–</div><div class="foot">Sudah isi form, kit belum diambil</div></div>
+        <div class="card kpi sm-i" data-go="last-I" role="button" tabindex="0" title="Lihat penerima Internal terbaru"><div class="lbl">Penerima Terakhir · Internal</div><div class="val" id="kLastI">–</div><div class="foot" id="kLastNI">&nbsp;</div></div>
       </div>
-      <div class="card kpi"><div class="lbl">Sisa Kit</div><div class="val" id="kSisa">–</div><div class="foot" id="kSisaF">Atur TARGET_KIT untuk menampilkan</div></div>
-      <div class="card kpi" data-go="menunggu" role="button" tabindex="0" title="Lihat peserta yang menunggu penyerahan"><div class="lbl">Menunggu Penyerahan</div><div class="val" id="kWait">–</div><div class="foot">Sudah isi form, kit belum diambil</div></div>
-      <div class="card kpi"><div class="lbl">Percobaan Dobel Ditolak</div><div class="val" id="kTolak">–</div><div class="foot">Kit tidak diberikan dua kali</div></div>
-      <div class="card kpi" data-go="terbaru" role="button" tabindex="0" title="Lihat penerima terbaru"><div class="lbl">Penerima Terakhir</div><div class="val" id="kLast">–</div><div class="foot" id="kLastN">&nbsp;</div></div>
+      <div class="kcol">
+        <div class="card kpi hero m" data-go="tot-M" role="button" tabindex="0" title="Lihat penerima Mitra">
+          <div class="lbl">Total Penerima Seminar Kit Mitra</div>
+          <div class="val" id="kTotM">–</div>
+          <div class="foot" id="kFootM">Seminar kit</div>
+        </div>
+        <div class="card kpi sm-m" data-go="wait-M" role="button" tabindex="0" title="Lihat Mitra yang menunggu penyerahan"><div class="lbl">Menunggu Penyerahan · Mitra</div><div class="val" id="kWaitM">–</div><div class="foot">Sudah isi form, kit belum diambil</div></div>
+        <div class="card kpi sm-m" data-go="last-M" role="button" tabindex="0" title="Lihat penerima Mitra terbaru"><div class="lbl">Penerima Terakhir · Mitra</div><div class="val" id="kLastM">–</div><div class="foot" id="kLastNM">&nbsp;</div></div>
+      </div>
     </div>
-    <div class="grid2">
+    <div class="card" style="margin-bottom:12px">
+      <h2>Penyerahan per Jam</h2>
+      <p class="note" id="jamNote">Jumlah kit yang diserahkan tiap jam (Internal + Mitra)</p>
+      <div class="chart" id="chJam"></div>
+    </div>
+    <div class="grid2 eq">
       <div class="card">
-        <h2>Penyerahan per Jam</h2>
-        <p class="note" id="jamNote">Jumlah kit yang diserahkan tiap jam</p>
-        <div class="chart" id="chJam"></div>
+        <h2>Per Unit Kerja · Internal</h2>
+        <p class="note">Jumlah penerima per unit kerja, terbanyak di atas</p>
+        <div id="chUnitI"></div>
+        <button class="linkbtn hidden" id="btnUnitI" type="button"></button>
       </div>
       <div class="card">
-        <h2>Per Unit Kerja / Instansi</h2>
-        <p class="note">Jumlah penerima per unit, terbanyak di atas</p>
-        <div id="chUnit"></div>
-        <button class="linkbtn hidden" id="btnUnitAll" type="button"></button>
+        <h2>Per Instansi / Perusahaan · Mitra</h2>
+        <p class="note">Jumlah penerima per instansi, terbanyak di atas</p>
+        <div id="chUnitM" class="m"></div>
+        <button class="linkbtn hidden" id="btnUnitM" type="button"></button>
       </div>
     </div>
     <div class="card">
-      <div class="mini" style="margin-bottom:6px"><div><h2>Penerima Terbaru</h2><p class="note" style="margin:0">NIP/NIK/ID disamarkan</p></div><a class="linkbtn" href="#daftar" style="text-decoration:none">Lihat semua di Daftar Penerima →</a></div>
+      <div class="mini" style="margin-bottom:6px"><div><h2>Penerima Terbaru</h2><p class="note" style="margin:0">NIP/NIK/ID disamarkan</p></div><a class="linkbtn" href="#daftar" id="recAll" style="text-decoration:none">Lihat semua di Daftar Penerima →</a></div>
       <div style="overflow-x:auto"><table class="rec"><thead><tr><th>Jam</th><th>Nama</th><th>Unit Kerja / Instansi</th><th>NIP/NIK/ID</th></tr></thead><tbody id="tRec"></tbody></table></div>
     </div>
     <div class="status"><span class="dot" id="sDot"></span><span id="sTxt">Memuat…</span><span>· Pembaruan otomatis tiap 30 detik</span><button class="btn sec" id="btnRef" type="button">↻ Perbarui</button></div>
@@ -3330,35 +3353,30 @@ function loadStats(){
   }).catch(function(e){ $('sDot').className='dot err'; $('sTxt').textContent='Gagal memuat: '+e.message; });
 }
 S.cat='all';
-function catView(d){ var v=d[S.cat]||(d.total!=null?d:{total:0,menunggu:0,ditolak:0,target:0,perJam:{},perUnit:[],terbaru:[]}); var o={}; for(var k in v) o[k]=v[k]; o.hari=d.hari; return o; }
-[].forEach.call(document.querySelectorAll('#catBar button'),function(b){ b.onclick=function(){ S.cat=b.getAttribute('data-c'); [].forEach.call(document.querySelectorAll('#catBar button'),function(x){ x.classList.toggle('on',x===b); }); S.prevTop=null; if(S.stats) renderDash(S.stats); }; });
-function catF(){ return S.cat==='all'?'':S.cat; }
+function catF(){ return ''; }
+function grpOf(D0,k){ return D0[k]||{total:0,menunggu:0,ditolak:0,perJam:{},perUnit:[],terbaru:[]}; }
 function renderDash(D0){
-  var d=catView(D0);
-  if (D0.all){ $('cAll').textContent=nf(D0.all.total); $('cInt').textContent=nf((D0.Internal||{}).total); $('cMit').textContent=nf((D0.Mitra||{}).total); }
-  $('kTotalL').textContent='Total Penerima Seminar Kit'+(S.cat==='all'?'':' · '+S.cat);
-  $('kTotal').textContent=nf(d.total);
-  if (d.target>0){ var pct=Math.min(100,Math.round(d.total/d.target*100));
-    $('kTarget').textContent='/ '+nf(d.target); $('kProgW').classList.remove('hidden'); $('kProg').style.width=pct+'%';
-    $('kPct').textContent=pct+'% dari target'+(S.cat==='all'&&D0.Internal?' · Internal '+nf(D0.Internal.total)+' · Mitra '+nf(D0.Mitra.total):' · kit yang sudah diserahkan');
-    $('kSisa').textContent=nf(Math.max(0,d.target-d.total)); $('kSisaF').textContent='dari stok '+nf(d.target)+' kit';
-  } else { $('kTarget').textContent=''; $('kProgW').classList.add('hidden'); $('kSisa').textContent='–'; $('kSisaF').textContent='Atur TARGET_KIT_'+(S.cat==='Mitra'?'MITRA':'INTERNAL')+' untuk menampilkan';
-    $('kPct').textContent=(S.cat==='all'&&D0.Internal)?'Internal '+nf(D0.Internal.total)+' · Mitra '+nf(D0.Mitra.total):'Kit yang sudah diserahkan petugas'; }
-  $('kWait').textContent=nf(d.menunggu||0);
-  $('kTolak').textContent=nf(d.ditolak);
-  if (d.terbaru&&d.terbaru.length){ $('kLast').textContent=hhmm(d.terbaru[0].t); $('kLastN').textContent=d.terbaru[0].nama; }
-  else { $('kLast').textContent='–'; $('kLastN').innerHTML='&nbsp;'; }
-  renderJam(d); renderUnit(d); renderRec(d);
+  var A=D0.all?D0.all:D0, I=grpOf(D0,'Internal'), M=grpOf(D0,'Mitra');
+  [['I',I,'Seminar kit + kaos'],['M',M,'Seminar kit']].forEach(function(x){ var k=x[0], g=x[1];
+    $('kTot'+k).textContent=nf(g.total);
+    $('kFoot'+k).textContent=x[2]+(g.ditolak?' · '+nf(g.ditolak)+' percobaan dobel ditolak':'');
+    $('kWait'+k).textContent=nf(g.menunggu||0);
+    if (g.terbaru&&g.terbaru.length){ $('kLast'+k).textContent=hhmm(g.terbaru[0].t); $('kLastN'+k).textContent=g.terbaru[0].nama; }
+    else { $('kLast'+k).textContent='–'; $('kLastN'+k).innerHTML='&nbsp;'; }
+  });
+  var all={}; for (var q in A) all[q]=A[q]; all.hari=D0.hari;
+  renderJam(all); renderUnits(I,M); renderRec(all);
 }
+var jamRT=null; window.addEventListener('resize',function(){ clearTimeout(jamRT); jamRT=setTimeout(function(){ if(S.stats&&view==='dash') renderDash(S.stats); },250); });
 function renderJam(d){
   var el=$('chJam'), keys=Object.keys(d.perJam||{}).sort();
-  if (d.hari){ var p=d.hari.split('-'); $('jamNote').textContent='Jumlah kit yang diserahkan tiap jam · '+p[2]+'/'+p[1]+'/'+p[0]; }
+  if (d.hari){ var p=d.hari.split('-'); $('jamNote').textContent='Jumlah kit yang diserahkan tiap jam (Internal + Mitra) · '+p[2]+'/'+p[1]+'/'+p[0]; }
   if (!keys.length){ el.innerHTML='<div class="empty">Belum ada data</div>'; return; }
   var h0=+keys[0], h1=+keys[keys.length-1], hrs=[]; for(var h=h0;h<=h1;h++) hrs.push(h);
   while (hrs.length<4) hrs.push(hrs[hrs.length-1]+1);
   var vals=hrs.map(function(h){return d.perJam[pad2(h)]||0;}), max=Math.max.apply(null,vals);
-  var nice=max<=5?5:max<=10?10:Math.ceil(max/10)*10, W=560,H=230,L=34,R=8,T=18,B=28, pw=W-L-R, ph=H-T-B;
-  var bw=pw/hrs.length, bwi=Math.min(54,bw*0.62), peak=vals.indexOf(max);
+  var nice=max<=5?5:max<=10?10:Math.ceil(max/10)*10, W=Math.max(340,Math.round(el.clientWidth||560)),H=240,L=34,R=8,T=18,B=28, pw=W-L-R, ph=H-T-B;
+  var bw=pw/hrs.length, bwi=Math.min(64,bw*0.62), peak=vals.indexOf(max);
   var s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Grafik penyerahan per jam">';
   for (var g=0; g<=5; g++){ var y=T+ph-ph*g/5, v=Math.round(nice*g/5);
     s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'" stroke="'+(g?'#e9edf3':'#c9d1de')+'"/><text class="ax" x="'+(L-6)+'" y="'+(y+4)+'" text-anchor="end">'+v+'</text>'; }
@@ -3378,31 +3396,35 @@ function renderJam(d){
       r.addEventListener('click',go); r.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); go(); } }); }
   });
 }
-function renderUnit(d){
-  var list=d.perUnit||[], el=$('chUnit'), btn=$('btnUnitAll');
+S.unitAllI=false; S.unitAllM=false;
+function unitList(elId,btnId,list,kat,flag){
+  var el=$(elId), btn=$(btnId);
   if (!list.length){ el.innerHTML='<div class="empty">Belum ada data</div>'; btn.classList.add('hidden'); return; }
-  var max=list[0].n, show=S.unitAll?list:list.slice(0,8);
+  var max=list[0].n, show=S[flag]?list:list.slice(0,8);
   el.innerHTML=show.map(function(u){ return '<div class="hbar clk" role="button" tabindex="0" data-unit="'+esc(u.unit)+'" title="Lihat '+u.n+' penerima dari '+esc(u.unit)+'"><span class="nm">'+esc(u.unit)+'</span><span class="tr"><i style="width:'+(u.n/max*100)+'%"></i></span><span class="n">'+u.n+'</span></div>'; }).join('');
-  btn.classList.toggle('hidden',list.length<=8); btn.textContent=S.unitAll?'Tampilkan 8 teratas':'Lihat semua ('+list.length+' unit)';
-  [].forEach.call(el.querySelectorAll('.hbar.clk'),function(b){ var go=function(){ goDaftar({kat:catF(),status:'Diserahkan',unit:b.getAttribute('data-unit'),sort:'baru'}); };
+  btn.classList.toggle('hidden',list.length<=8); btn.textContent=S[flag]?'Tampilkan 8 teratas':'Lihat semua ('+list.length+')';
+  btn.onclick=function(){ S[flag]=!S[flag]; unitList(elId,btnId,list,kat,flag); };
+  [].forEach.call(el.querySelectorAll('.hbar.clk'),function(b){ var go=function(){ goDaftar({kat:kat,status:'Diserahkan',unit:b.getAttribute('data-unit'),sort:'baru'}); };
     b.addEventListener('click',go); b.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); go(); } }); });
 }
+function renderUnits(I,M){ unitList('chUnitI','btnUnitI',I.perUnit||[],'Internal','unitAllI'); unitList('chUnitM','btnUnitM',M.perUnit||[],'Mitra','unitAllM'); }
 /* ---- klik grafik / KPI → Daftar Penerima terfilter (seperti Dashboard Kehadiran) ---- */
 function goDaftar(f){ D.pendingF=f; if(location.hash==='#daftar') loadDaftar(); else location.hash='#daftar'; window.scrollTo({top:0,behavior:'smooth'}); }
 function kpiGo(g){
-  if (g==='diserahkan') goDaftar({kat:catF(),status:'Diserahkan',sort:'baru'});
-  else if (g==='menunggu') goDaftar({kat:catF(),status:'Menunggu',sort:'antre'});
-  else if (g==='terbaru') goDaftar({kat:catF(),status:'Diserahkan',sort:'baru'});
+  var p=g.split('-'), kat=p[1]==='M'?'Mitra':'Internal';
+  if (p[0]==='tot') goDaftar({kat:kat,status:'Diserahkan',sort:'baru'});
+  else if (p[0]==='wait') goDaftar({kat:kat,status:'Menunggu',sort:'antre'});
+  else if (p[0]==='last') goDaftar({kat:kat,status:'Diserahkan',sort:'baru'});
 }
+$('recAll').onclick=function(e){ e.preventDefault(); goDaftar({sort:'baru'}); };
 [].forEach.call(document.querySelectorAll('.kpi[data-go]'),function(k){
   k.addEventListener('click',function(){ kpiGo(k.getAttribute('data-go')); });
   k.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); kpiGo(k.getAttribute('data-go')); } });
 });
-$('btnUnitAll').onclick=function(){ S.unitAll=!S.unitAll; if(S.stats) renderUnit(S.stats); };
 function renderRec(d){
   var top=d.terbaru&&d.terbaru[0]?d.terbaru[0].t:null, prev=S.prevTop, list=(d.terbaru||[]).slice(0,5);
   $('tRec').innerHTML=list.length ? list.map(function(r){
-    return '<tr class="'+(prev&&r.t>prev?'new':'')+'"><td class="t">'+hhmm(r.t)+'</td><td>'+esc(r.nama)+(S.cat==='all'&&r.kategori?' '+katBadge(r.kategori):'')+'</td><td>'+esc(r.unit)+'</td><td>'+esc(r.id)+'</td></tr>'; }).join('')
+    return '<tr class="'+(prev&&r.t>prev?'new':'')+'"><td class="t">'+hhmm(r.t)+'</td><td>'+esc(r.nama)+(r.kategori?' '+katBadge(r.kategori):'')+'</td><td>'+esc(r.unit)+'</td><td>'+esc(r.id)+'</td></tr>'; }).join('')
     : '<tr><td colspan="4" class="empty">Belum ada penerima</td></tr>';
   S.prevTop=top;
 }
