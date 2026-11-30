@@ -3625,7 +3625,8 @@ function unduhLaporan(){
     if (!mobile){ try{ res.doc.save(res.file); }catch(e){} }
     ovShow('<div class="ic"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h3>PDF Siap</h3><p>'+nf(res.rows)+' data penerima'+(mobile?'':' · file sudah terunduh')+'.<br><span style="font-size:12.5px">'+esc(res.file)+'</span></p><div class="two"><button class="btn sec" type="button" id="pdfClose">Tutup</button><button class="btn pri" type="button" id="pdfOpen">'+(mobile?'Buka PDF':'Unduh Lagi')+'</button></div>','ok');
     $('pdfClose').onclick=closeOv;
-    $('pdfOpen').onclick=function(){ if(mobile){ try{ var w=window.open(res.doc.output('bloburl',{filename:res.file}),'_blank'); if(!w) res.doc.save(res.file); }catch(e){ res.doc.save(res.file); } } else res.doc.save(res.file); };
+    $('pdfOpen').onclick=function(){ if(mobile){ try{ var w=window.open(res.doc.output('bloburl',{filename:res.file}),'_blank'); if(!w) res.doc.save(res.file); }catch(e){ res.doc.save(res.file); } } else { closeOv(); unduhLaporan(); } };
+    if (mobile){ $('ovc').insertAdjacentHTML('beforeend','<button class="linkbtn" type="button" id="pdfAgain" style="margin-top:12px">Unduh laporan lain</button>'); $('pdfAgain').onclick=function(){ closeOv(); unduhLaporan(); }; }
   }).catch(function(e){ if(e) alertMsg('Gagal membuat PDF: '+e.message); })
   .then(function(){ lapBusy=false; });
 }
