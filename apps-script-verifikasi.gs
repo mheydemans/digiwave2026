@@ -1,6 +1,6 @@
 /**
- * LAST UPDATE: 30 Nov 2026 22.22 WIB
- * Perubahan terakhir: Kategori Internal / Eksternal / Mitra; Hasil Form Registrasi = "Isi Form Registrasi".
+ * LAST UPDATE: 01 Dec 2026 00.23 WIB
+ * Perubahan terakhir: Nomor seminar kit (kolom NoSeminarKit) untuk Internal & Mitra saat berhasil masuk.
  */
 
 /**
@@ -80,6 +80,16 @@ function norm_(s) { return String(s || '').replace(/\D/g, ''); }
 // Kategori log: Internal (termasuk data lama "Hadir"/kosong), Eksternal (termasuk data lama "Komdigi"), Mitra
 function katN_(v) { v = String(v || ''); return v === 'Mitra' ? 'Mitra' : ((v === 'Eksternal' || v === 'Komdigi') ? 'Eksternal' : 'Internal'); }
 // Hasil yang dihitung sebagai sudah registrasi
+// Nomor seminar kit: 3 digit (001–999), lalu 1000, 1001, … — hanya untuk Internal & Mitra
+function kitFmt_(n) { return String(n).length < 3 ? ('00' + n).slice(-3) : String(n); }
+function kitFor_(all, prev, kat) {
+  if (kat !== 'Internal' && kat !== 'Mitra') return '';
+  const own = prev.map(function (r) { return String(r[9] || '').trim(); }).filter(String)[0];
+  if (own) return own;                                       // orang yang sama → nomor yang sama
+  let max = 0;
+  all.forEach(function (r) { const n = parseInt(String(r[9] || '').replace(/\D/g, ''), 10); if (n > max) max = n; });
+  return kitFmt_(max + 1);
+}
 function isOk_(h) { return h === 'Disetujui' || h === 'Isi Form Registrasi'; }
 
 function pesertaRows_() {
@@ -119,15 +129,18 @@ function logSheet_() {
   let sh = ss.getSheetByName(LOG_SHEET);
   if (!sh) {
     sh = ss.insertSheet(LOG_SHEET);
-    sh.appendRow(['Waktu', 'NIP', 'Nama', 'Satuan Kerja', 'Hasil', 'Verifikasi ke-', 'Perangkat', 'Kategori', 'Kode']);
+    sh.appendRow(['Waktu', 'NIP', 'Nama', 'Satuan Kerja', 'Hasil', 'Verifikasi ke-', 'Perangkat', 'Kategori', 'Kode', 'NoSeminarKit']);
     sh.setFrozenRows(1);
     sh.getRange('1:1').setFontWeight('bold');
     sh.getRange('A:A').setNumberFormat('dd/mm/yyyy HH:mm:ss');
     sh.getRange('B:B').setNumberFormat('@');
   }
   // tambahkan kolom Kategori & Kode pada sheet lama
-  const h = sh.getRange(1, 8, 1, 2).getValues()[0];
-  if (h[0] !== 'Kategori' || h[1] !== 'Kode') sh.getRange(1, 8, 1, 2).setValues([['Kategori', 'Kode']]);
+  const h = sh.getRange(1, 8, 1, 3).getValues()[0];
+  if (h[0] !== 'Kategori' || h[1] !== 'Kode' || h[2] !== 'NoSeminarKit') {
+    sh.getRange(1, 8, 1, 3).setValues([['Kategori', 'Kode', 'NoSeminarKit']]);
+    sh.getRange('J:J').setNumberFormat('@');
+  }
   return sh;
 }
 
@@ -168,7 +181,7 @@ function verify_(p) {
         const off = rows.find(function (r) { return /off/i.test(r.hadir); });
         if (off) { status = 'ok'; who = off; } else { status = 'online'; }
       } else {
-        const w = regFind_(function (r) { return r.id === nip; });   // terdaftar lewat Form Registrasi
+        const w = regFind_(function (r) { return r.id && r.id === nip; });   // terdaftar lewat Form Registrasi
         if (w) {
           status = 'ok'; who = { nama: w.nama, sat: w.sat }; kat = katN_(w.kat);
           if (kat === 'Eksternal') { kode = idCode_(nip); id = maskId_(nip); }
@@ -180,20 +193,19 @@ function verify_(p) {
     // verifikasi sebelumnya untuk orang yang sama
     const sh = logSheet_();
     const last = sh.getLastRow();
-    let prev = [];
-    if (last > 1) {
-      prev = sh.getRange(2, 1, last - 1, 9).getValues().filter(function (r) {
-        return kode ? (katN_(r[7]) === kat && r[8] === kode) : (katN_(r[7]) === 'Internal' && norm_(r[1]) === norm_(id));
-      });
-    }
+    const all = last > 1 ? sh.getRange(2, 1, last - 1, 10).getValues() : [];
+    const prev = all.filter(function (r) {
+      return kode ? (katN_(r[7]) === kat && r[8] === kode) : (katN_(r[7]) === 'Internal' && norm_(r[1]) === norm_(id));
+    });
     const ke = prev.length + 1;
     const firstOk = prev.find(function (r) { return isOk_(r[4]); });
 
     const label = { ok: 'Disetujui', online: 'Ditolak - terdaftar online', notfound: 'Ditolak - belum konfirmasi' }[status];
-    sh.appendRow([new Date(), "'" + id, who ? who.nama : '', who ? who.sat : '', label, ke, String(p.ua || '').slice(0, 150), kat, kode]);
+    const kit = status === 'ok' ? kitFor_(all, prev, kat) : '';
+    sh.appendRow([new Date(), "'" + id, who ? who.nama : '', who ? who.sat : '', label, ke, String(p.ua || '').slice(0, 150), kat, kode, kit ? "'" + kit : '']);
 
     return {
-      ok: true, status: status, kategori: kat, ke: ke,
+      ok: true, status: status, kategori: kat, ke: ke, kit: kit,
       nama: who ? who.nama : '', satker: who ? who.sat : '',
       firstOk: (firstOk && firstOk[0] instanceof Date) ? Utilities.formatDate(firstOk[0], TZ, 'HH:mm') : null
     };
@@ -229,7 +241,7 @@ function log_() {
   const last = sh.getLastRow();
   const rows = [];
   if (last > 1) {
-    sh.getRange(2, 1, last - 1, 9).getValues().forEach(function (r) {
+    sh.getRange(2, 1, last - 1, 10).getValues().forEach(function (r) {
       if (!r[0] && !r[1]) return;
       const k8 = katN_(r[7]);
       rows.push({
@@ -239,7 +251,8 @@ function log_() {
         nama: String(r[2] || ''),
         sat: String(r[3] || ''),
         hasil: String(r[4] || ''),
-        ke: Number(r[5]) || 1
+        ke: Number(r[5]) || 1,
+        kit: String(r[9] || '')
       });
     });
   }
@@ -281,7 +294,7 @@ function reset_(p) {
     if (last < 2) return { ok: true, archived: 0 };
     const name = 'Arsip ' + Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH.mm.ss');
     sh.copyTo(ss).setName(name);                                   // cadangan lengkap
-    sh.getRange(2, 1, last - 1, Math.max(9, sh.getLastColumn())).clearContent(); // kosongkan log (judul tetap)
+    sh.getRange(2, 1, last - 1, Math.max(10, sh.getLastColumn())).clearContent(); // kosongkan log (judul tetap)
     return { ok: true, archived: last - 1, sheet: name };
   } finally {
     lock.releaseLock();
@@ -362,7 +375,8 @@ function walkin_(p) {
   const idn = norm_(p.id), nama = String(p.nama || '').trim().slice(0, 120), sat = String(p.sat || '').trim().slice(0, 200);
   const wa = normWa_(p.wa);
   if (!kat) return { ok: false, error: 'Pilih jenis peserta.' };
-  if (kat === 'Internal' ? idn.length !== 18 : (idn.length !== 16 && idn.length !== 18))
+  // Mitra tidak memakai NIP/NIK (identitas = nomor WhatsApp)
+  if (kat !== 'Mitra' && (kat === 'Internal' ? idn.length !== 18 : (idn.length !== 16 && idn.length !== 18)))
     return { ok: false, error: kat === 'Internal' ? 'NIP harus 18 digit.' : 'NIP/NIK harus 16 atau 18 digit.' };
   if (!nama || !sat) return { ok: false, error: 'Data belum lengkap.' };
   if (!/^08\d{8,11}$/.test(wa)) return { ok: false, error: 'Nomor WhatsApp tidak valid.' };
@@ -371,8 +385,11 @@ function walkin_(p) {
   lock.waitLock(20000);
   try {
     // 1) simpan data lengkap ke sheet privat (sekali per orang)
-    if (!regFind_(function (r) { return r.id === idn; })) {
-      regData_().appendRow([new Date(), peserta, kat, "'" + idn, nama, sat, "'" + wa]);
+    const already = kat === 'Mitra'
+      ? regFind_(function (r) { return katN_(r.kat) === 'Mitra' && r.wa === wa; })
+      : regFind_(function (r) { return r.id === idn; });
+    if (!already) {
+      regData_().appendRow([new Date(), peserta, kat, kat === 'Mitra' ? '' : "'" + idn, nama, sat, "'" + wa]);
       // Internal → masuk data konfirmasi pegawai (Offline); Mitra → masuk data konfirmasi mitra
       try {
         if (kat === 'Internal' && !pesertaRows_().some(function (r) { return r.nip === idn; }))
@@ -387,13 +404,14 @@ function walkin_(p) {
     else if (kat === 'Eksternal') { id = maskId_(idn); kode = idCode_(idn); }
     else { id = maskWa_(wa); kode = waCode_(wa); }
     const sh = logSheet_(), last = sh.getLastRow();
-    let prev = [];
-    if (last > 1) prev = sh.getRange(2, 1, last - 1, 9).getValues().filter(function (r) {
+    const all = last > 1 ? sh.getRange(2, 1, last - 1, 10).getValues() : [];
+    const prev = all.filter(function (r) {
       return kode ? (katN_(r[7]) === kat && r[8] === kode) : (katN_(r[7]) === 'Internal' && norm_(r[1]) === idn);
     });
     const ke = prev.length + 1;
-    sh.appendRow([new Date(), "'" + id, nama, sat, 'Isi Form Registrasi', ke, REG_TAG + String(p.ua || '').slice(0, 120), kat, kode]);
-    return { ok: true, status: 'ok', kategori: kat, nama: nama, satker: sat, ke: ke };
+    const kit = kitFor_(all, prev, kat);
+    sh.appendRow([new Date(), "'" + id, nama, sat, 'Isi Form Registrasi', ke, REG_TAG + String(p.ua || '').slice(0, 120), kat, kode, kit ? "'" + kit : '']);
+    return { ok: true, status: 'ok', kategori: kat, nama: nama, satker: sat, ke: ke, kit: kit };
   } finally {
     lock.releaseLock();
   }

@@ -245,6 +245,12 @@ body.vmode #vpage{display:flex}
 #frView .frf input:focus,#frView .frf select:focus{outline:none;border-color:var(--brand2)}
 #frView .btn{width:100%}
 #frView.nopes .frf ~ .frf,#frView.nopes #frSend,#frView.nopes #frMsg{display:none!important}
+.kitwrap{display:block;text-align:center;width:100%}
+.kitbox{margin:14px auto 2px;display:inline-flex;flex-direction:column;align-items:center;padding:10px 26px;border-radius:14px;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.15)}
+.kitbox small{font-size:12px;font-weight:600;opacity:.9;letter-spacing:.02em}
+.kitbox b{font-size:40px;font-weight:800;line-height:1.1;letter-spacing:.04em;font-variant-numeric:tabular-nums}
+.kit-int{background:#1a73e8} .kit-mit{background:#d32f2f}
+.tag.kit{color:#fff;margin-left:4px} .tag.kit.i{background:#1a73e8} .tag.kit.m{background:#d32f2f}
 .tag.kom{background:#e3f2fd;color:#0d47a1;margin-left:4px}
 .tag.walk{background:#fff4e0;color:#b26a00;margin-left:4px}
 .vforms{margin-top:16px;text-align:center}
@@ -585,7 +591,7 @@ body.vmode #vpage{display:flex}
       <h1 style="font-size:19px">Form Registrasi</h1>
       <p class="s">Isi data Anda untuk registrasi di lokasi acara.</p>
       <div class="frf"><label for="frPes">Peserta</label><select id="frPes"><option value="">— Pilih jenis peserta —</option><option value="Internal">Internal</option><option value="Eksternal">Eksternal</option><option value="Mitra">Mitra</option></select></div>
-      <div class="frf"><label for="frId">NIP/NIK</label><input id="frId" inputmode="numeric" maxlength="24" placeholder="NIP 18 digit atau NIK 16 digit"></div>
+      <div class="frf" id="frIdBox"><label for="frId">NIP/NIK</label><input id="frId" inputmode="numeric" maxlength="24" placeholder="NIP 18 digit atau NIK 16 digit"></div>
       <div class="frf"><label for="frNama">Nama</label><input id="frNama" maxlength="120" placeholder="Nama lengkap"></div>
       <div class="frf"><label for="frSatSel" id="frSatLbl">Satuan Kerja/Instansi/Perusahaan</label>
         <select id="frSatSel" class="hidden"></select>
@@ -3423,9 +3429,9 @@ function buildLog(a){
   if(!a||!a.length) return [];
   var h=a[0].map(function(x){return clean(x).toLowerCase()});
   function col(re,fb){for(var i=0;i<h.length;i++) if(re.test(h[i])) return i; return fb}
-  var C={t:col(/waktu|timestamp/,0),nip:col(/nip/,1),nama:col(/nama/,2),sat:col(/satuan|satker/,3),hasil:col(/hasil/,4),ke:col(/verifikasi/,5),kat:col(/kategori/,-1),kode:col(/^kode/,-1),dev:col(/perangkat/,-1)};
+  var C={t:col(/waktu|timestamp/,0),nip:col(/nip/,1),nama:col(/nama/,2),sat:col(/satuan|satker/,3),hasil:col(/hasil/,4),ke:col(/verifikasi/,5),kat:col(/kategori/,-1),kode:col(/^kode/,-1),dev:col(/perangkat/,-1),kit:col(/noseminarkit|seminar ?kit/,-1)};
   return a.slice(1).map(function(r){var d=parseTs(clean(r[C.t])), kv=C.kat>=0?clean(r[C.kat]):'', kat=kv==='Mitra'?'Mitra':((kv==='Eksternal'||kv==='Komdigi')?'Eksternal':'Hadir');
-    return {t:d?d.getTime():null, kat:kat, kode:C.kode>=0?clean(r[C.kode]):'', id:clean(r[C.nip]), nip:kat==='Hadir'?normNip(r[C.nip]):'', nama:clean(r[C.nama]), sat:clean(r[C.sat]), hasil:clean(r[C.hasil]), ke:parseInt(r[C.ke],10)||1, walk:clean(r[C.hasil])==='Isi Form Registrasi' || (C.dev>=0 && /^\[Form registrasi\]/.test(clean(r[C.dev])))}})
+    return {t:d?d.getTime():null, kat:kat, kode:C.kode>=0?clean(r[C.kode]):'', id:clean(r[C.nip]), nip:kat==='Hadir'?normNip(r[C.nip]):'', nama:clean(r[C.nama]), sat:clean(r[C.sat]), hasil:clean(r[C.hasil]), ke:parseInt(r[C.ke],10)||1, walk:clean(r[C.hasil])==='Isi Form Registrasi' || (C.dev>=0 && /^\[Form registrasi\]/.test(clean(r[C.dev]))), kit:C.kit>=0?clean(r[C.kit]):''}})
     .filter(function(r){return r.t||r.id});
 }
 function applyLog(rows){
@@ -3540,7 +3546,7 @@ function renderLog(){
   L.slice().reverse().forEach(function(r){var k=r.kat==='Mitra'?'m:'+(r.kode||r.id):(r.kat==='Eksternal'?'k:'+(r.kode||r.id):(r.nip||('x'+r.t))); if(!g[k]){g[k]={nip:r.nip,kat:r.kat,id:r.id,rows:[]};people.push(g[k])} g[k].rows.push(r)});
   people.forEach(function(p){var last=p.rows[p.rows.length-1], ok=p.rows.filter(function(r){return isOkH(r.hasil)})[0];
     p.nama=(p.rows.filter(function(r){return r.nama}).pop()||{}).nama||''; p.sat=(p.rows.filter(function(r){return r.sat}).pop()||{}).sat||'';
-    p.hasil=ok?ok.hasil:last.hasil; p.t=ok?ok.t:last.t; p.last=last.t; p.n=p.rows.length; p.firstOk=ok?ok.t:null;});
+    p.hasil=ok?ok.hasil:last.hasil; p.t=ok?ok.t:last.t; p.last=last.t; p.n=p.rows.length; p.firstOk=ok?ok.t:null; p.kit=(p.rows.filter(function(r){return r.kit}).pop()||{}).kit||'';});
   people.sort(function(a,b){return (b.last||0)-(a.last||0)});
   var nOk=people.filter(function(p){return isOkH(p.hasil)}).length, nOn=people.filter(function(p){return /online/i.test(p.hasil)}).length, nNf=people.length-nOk-nOn, nRep=people.filter(function(p){return p.n>1}).length, nMit=people.filter(function(p){return p.kat==='Mitra'}).length, nKom=people.filter(function(p){return p.kat==='Eksternal'}).length;
   $('kLog').textContent=state.logUnsupported?'–':L.length;
@@ -3558,7 +3564,7 @@ function renderLog(){
   $('lbody').innerHTML=pg.items.map(function(x,i){i+=pg.start;
     var rep= all? (x.ke>1?'<span class="tag rep">ke-'+x.ke+'</span>':'') : (x.n>1?'<span class="tag rep">'+x.n+'× verifikasi</span>':'');
     var waktu= all? fmtDT(x.t) : (x.n>1? fmtDT(x.firstOk||x.rows[0].t)+'<br><span class="muted" style="font-size:12px">terakhir '+fmtDT(x.last)+'</span>' : fmtDT(x.t));
-    return '<tr><td class="c-no muted">'+(i+1)+'</td><td class="c-nama" data-k="">'+esc(x.nama||'(tidak terdaftar)')+(x.kat==='Mitra'?'<span class="tag mit">Mitra</span>':(x.kat==='Eksternal'?'<span class="tag kom">Eksternal</span>':''))+rep+'</td><td data-k="NIP / NIK / WA" class="mono">'+esc(x.kat!=='Hadir'?(x.id||'—'):(x.nip?mask(x.nip):'—'))+'</td><td data-k="Satuan kerja / instansi">'+esc(x.sat||'—')+'</td><td data-k="Hasil">'+hasilTag(x.hasil)+'</td><td data-k="Waktu" class="muted">'+waktu+'</td></tr>';
+    return '<tr><td class="c-no muted">'+(i+1)+'</td><td class="c-nama" data-k="">'+esc(x.nama||'(tidak terdaftar)')+(x.kit?'<span class="tag kit '+(x.kat==='Mitra'?'m':'i')+'">Kit '+esc(x.kit)+'</span>':'')+(x.kat==='Mitra'?'<span class="tag mit">Mitra</span>':(x.kat==='Eksternal'?'<span class="tag kom">Eksternal</span>':''))+rep+'</td><td data-k="NIP / NIK / WA" class="mono">'+esc(x.kat!=='Hadir'?(x.id||'—'):(x.nip?mask(x.nip):'—'))+'</td><td data-k="Satuan kerja / instansi">'+esc(x.sat||'—')+'</td><td data-k="Hasil">'+hasilTag(x.hasil)+'</td><td data-k="Waktu" class="muted">'+waktu+'</td></tr>';
   }).join('') || '<tr><td colspan="6" class="muted" style="text-align:center;padding:24px">'+(L.length?'Tidak ada data yang cocok.':'Belum ada verifikasi.')+'</td></tr>';
 }
 var PAGE_SIZE=5;
@@ -4004,11 +4010,11 @@ function makePdf(kind){
   } else {
     var l=state.curL||{list:[]};
     cfg={title:'Log Regis',color:[15,138,75],file:'Log-Regis',unit:l.all?'percobaan':'orang',
-      head:l.all?['No','Kategori','Nama','NIP / NIK / WA','Satuan Kerja / Instansi','Hasil','Verifikasi ke-','Waktu']:['No','Kategori','Nama','NIP / NIK / WA','Satuan Kerja / Instansi','Hasil','Jumlah Verifikasi','Waktu Pertama','Waktu Terakhir'],
+      head:l.all?['No','Kategori','Nama','NIP / NIK / WA','Satuan Kerja / Instansi','Hasil','No. Seminar Kit','Verifikasi ke-','Waktu']:['No','Kategori','Nama','NIP / NIK / WA','Satuan Kerja / Instansi','Hasil','No. Seminar Kit','Jumlah Verifikasi','Waktu Pertama','Waktu Terakhir'],
       body:l.list.map(function(x,i){ var idv=x.kat!=='Hadir'?(x.id||'-'):(x.nip?mask(x.nip):'-');
         var katL=x.kat==='Mitra'?'Mitra':(x.kat==='Eksternal'?'Eksternal':'Internal');
-        return l.all? [i+1,katL,x.nama||'(tidak terdaftar)',idv,x.sat||'-',x.hasil,x.ke||1,fmtFull(x.t)]
-        : [i+1,katL,x.nama||'(tidak terdaftar)',idv,x.sat||'-',x.hasil,x.n+'x',fmtFull(x.firstOk||x.rows[0].t),fmtFull(x.last)] })};
+        return l.all? [i+1,katL,x.nama||'(tidak terdaftar)',idv,x.sat||'-',x.hasil,x.kit||'-',x.ke||1,fmtFull(x.t)]
+        : [i+1,katL,x.nama||'(tidak terdaftar)',idv,x.sat||'-',x.hasil,x.kit||'-',x.n+'x',fmtFull(x.firstOk||x.rows[0].t),fmtFull(x.last)] })};
   }
   var filters=pdfFilters(kind);
   var doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
@@ -4200,6 +4206,7 @@ function verify(nipIn){
   if(hit) return {k:'ok',msg:'Anda terdaftar offline - silahkan masuk',note:'<b>'+esc(hit.nama)+'</b><br>'+esc(hit.satker)};
   return {k:'no',msg:'Anda terdaftar online - ditolak masuk',note:'<b>'+esc(matches[0].nama)+'</b><br>'+esc(matches[0].satker)};
 }
+function kitBadge(kit,kat){ if(!kit) return ''; var m=kat==='Mitra'; return '<div class="kitwrap"><div class="kitbox '+(m?'kit-mit':'kit-int')+'"><small>No. Seminar Kit</small><b>'+esc(kit)+'</b></div></div>'; }
 var NF_MSG='Anda tidak melakukan konfirmasi kehadiran yang dibagikan pada undangan. Lakukan Registrasi pada Form Registrasi';
 function showResult(r){
   var k=r.k||(r.ok?'ok':'no');
@@ -4231,6 +4238,7 @@ $('vform').addEventListener('submit',function(e){
          : d.status==='ok'? {k:'ok',msg:'Anda terdaftar offline - silahkan masuk',note:who+again}
          : d.status==='online'? {k:'no',msg:'Anda terdaftar online - ditolak masuk',note:who+again}
          : {k:'warn',msg:'Anda belum melakukan konfirmasi kehadiran pada tautan berikut:',note:'<a class="flink" href="'+FORM_URL+'" target="_blank" rel="noopener">'+FORM_URL+'</a>'+again};
+    if(r.k==='ok') r.note+=kitBadge(d.kit,d.kategori);
     showResult(r);
   }).catch(function(){
     return local('<div class="again">⚠ Hasil belum tercatat (koneksi ke log gagal)</div>');
@@ -4243,7 +4251,8 @@ var UNIT_KOMDIGI = ["Menteri Komunikasi dan Digital", "Wakil Menteri Komunikasi 
 $('frSatKom').innerHTML='<option value="">— Pilih unit kerja —</option>'+UNIT_KOMDIGI.map(function(u){return '<option>'+esc(u)+'</option>'}).join('');
 function frSyncSat(){
   var v=$('frPes').value, internal=v==='Internal', kom=v==='Eksternal';
-  $('frView').classList.toggle('nopes',!v);   // isian lain disembunyikan sampai jenis peserta dipilih
+  $('frView').classList.toggle('nopes',!v);
+  $('frIdBox').classList.toggle('hidden', v==='Mitra');   // Mitra tidak memakai NIP/NIK   // isian lain disembunyikan sampai jenis peserta dipilih
   $('frSatSel').classList.toggle('hidden',!internal); $('frSatKom').classList.toggle('hidden',!kom); $('frSatTxt').classList.toggle('hidden',internal||kom);
   $('frSatLbl').textContent= internal?'Satuan Kerja' : (kom?'Unit Kerja':(v==='Mitra'?'Instansi/Perusahaan':'Satuan Kerja/Instansi/Perusahaan'));
   $('frSatLbl').setAttribute('for',internal?'frSatSel':(kom?'frSatKom':'frSatTxt'));
@@ -4266,20 +4275,20 @@ $('frView').addEventListener('submit',function(e){
   var sat= pes==='Internal'? $('frSatSel').value : (pes==='Eksternal'? $('frSatKom').value : $('frSatTxt').value.trim());
   function err(t){var x=$('frMsg'); x.className='rmsg no'; x.textContent=t;}
   if(!pes) return err('Pilih jenis peserta.');
-  if(pes==='Internal' ? id.length!==18 : (id.length!==16 && id.length!==18)) return err(pes==='Internal'?'NIP harus 18 digit.':'NIP/NIK harus 16 atau 18 digit.');
+  if(pes!=='Mitra' && (pes==='Internal' ? id.length!==18 : (id.length!==16 && id.length!==18))) return err(pes==='Internal'?'NIP harus 18 digit.':'NIP/NIK harus 16 atau 18 digit.');
   if(!nama) return err('Nama wajib diisi.');
   if(!sat) return err(pes==='Internal'?'Satuan kerja wajib dipilih.':(pes==='Eksternal'?'Unit kerja wajib dipilih.':'Instansi/perusahaan wajib diisi.'));
   if(!/^08\d{8,11}$/.test(wa)) return err('Nomor WhatsApp tidak valid (contoh: 0812xxxxxxxx).');
   if(!LOG_API_URL) return err('Pencatatan belum aktif. Hubungi petugas registrasi.');
   var b=$('frSend'); b.disabled=true; b.textContent='Memproses…';
-  var q='?action=walkin&peserta='+encodeURIComponent(pes)+'&id='+id+'&nama='+encodeURIComponent(nama)+'&sat='+encodeURIComponent(sat)+'&wa='+wa+'&ua='+encodeURIComponent(navigator.userAgent.slice(0,120));
+  var q='?action=walkin&peserta='+encodeURIComponent(pes)+'&id='+(pes==='Mitra'?'':id)+'&nama='+encodeURIComponent(nama)+'&sat='+encodeURIComponent(sat)+'&wa='+wa+'&ua='+encodeURIComponent(navigator.userAgent.slice(0,120));
   jsonpGet(LOG_API_URL+q,20000).then(function(d){
     if(!d||!d.ok) throw new Error((d&&d.error)||'Gagal memproses registrasi.');
     frShow(false);
     if(d.status==='closed'){ state.regOpen=false; renderReg(); return; }
     var who='<b>'+esc(d.nama||nama)+'</b><br>'+esc(d.satker||sat);
     var again=d.ke>1?'<div class="again">Verifikasi ke-'+d.ke+'</div>':'';
-    showResult(d.kategori==='Mitra'? {k:'ok',msg:'Anda terdaftar sebagai Mitra Kerja - silahkan masuk',note:who+again} : {k:'ok',msg:'Anda terdaftar offline - silahkan masuk',note:who+again});
+    showResult(d.kategori==='Mitra'? {k:'ok',msg:'Anda terdaftar sebagai Mitra Kerja - silahkan masuk',note:who+again+kitBadge(d.kit,'Mitra')} : {k:'ok',msg:'Anda terdaftar offline - silahkan masuk',note:who+again+kitBadge(d.kit,d.kategori)});
     // isi ulang kolom verifikasi dengan ID dari form: NIP/NIK (Internal & Eksternal) atau No. WhatsApp (Mitra)
     $('vnip').value = pes==='Mitra' ? $('frWa').value.trim() : $('frId').value.trim();
     ['frPes','frId','frNama','frSatSel','frSatKom','frSatTxt','frWa'].forEach(function(i){$(i).value=''}); frSyncSat();
