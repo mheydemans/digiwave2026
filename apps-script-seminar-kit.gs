@@ -19,7 +19,8 @@
  *
  * Script Properties (Project Settings → Script Properties):
  *  PIN_PETUGAS   : PIN petugas (WAJIB)
- *  TARGET_KIT    : jumlah stok kit (opsional)
+ *  TARGET_KIT_INTERNAL : stok kit Internal (UPT & Kantor Pusat) – opsional
+ *  TARGET_KIT_MITRA    : stok kit Mitra – opsional
  *  TTD_FOLDER_ID, ANTRE_SEQ : diisi otomatis
  */
 
@@ -32,9 +33,11 @@ const FOLDER_NAME    = 'TTD Seminar Kit Digiwave 2026';
 
 const HEAD = ['Waktu Daftar', 'NIP/NIK/ID', 'Nama', 'Unit Kerja / Instansi', 'Jabatan', 'No. HP',
               'Tanda Tangan', 'File TTD (Drive)', 'Petugas', 'Perangkat',
-              'Status', 'Waktu Diserahkan', 'Sumber', 'No. Antrean'];
+              'Status', 'Waktu Diserahkan', 'Sumber', 'No. Antrean', 'Kategori'];
 const C = { waktu: 1, id: 2, nama: 3, unit: 4, jab: 5, hp: 6, ttd: 7, file: 8, petugas: 9, ua: 10,
-            status: 11, serah: 12, sumber: 13, antre: 14 };
+            status: 11, serah: 12, sumber: 13, antre: 14, kat: 15 };
+const INTERNAL = 'Internal', MITRA = 'Mitra';
+function katOf_(v) { return /mitra/i.test(String(v || '')) ? MITRA : INTERNAL; }   // kosong (data lama) = Internal
 const MENUNGGU = 'Menunggu', DISERAHKAN = 'Diserahkan';
 
 /** Jalankan SEKALI dari editor (pilih "setup" → Run). Aman dijalankan ulang (juga untuk upgrade dari v1). */
@@ -42,6 +45,8 @@ function setup() {
   sheetPenerima_(); sheetDitolak_(); folder_();
   const P = PropertiesService.getScriptProperties();
   if (!P.getProperty('PIN_PETUGAS')) P.setProperty('PIN_PETUGAS', '123456');
+  if (!P.getProperty('TARGET_KIT_INTERNAL') && P.getProperty('TARGET_KIT')) P.setProperty('TARGET_KIT_INTERNAL', P.getProperty('TARGET_KIT'));
+  if (!P.getProperty('TARGET_KIT_MITRA')) P.setProperty('TARGET_KIT_MITRA', '0');
   Logger.log('Setup OK.\nPIN_PETUGAS = ' + P.getProperty('PIN_PETUGAS') +
              '\nGanti PIN di Project Settings → Script Properties sebelum acara.');
 }
@@ -81,7 +86,7 @@ function doPost(e) {
     } else {
       const auth = checkPin_(b.pin);
       if (!auth.ok) out = auth;
-      else if (a === 'login') out = { ok: true, units: units_(), target: target_() };
+      else if (a === 'login') out = { ok: true, units: units_(), target: targets_() };
       else if (a === 'check') out = check_(b.id);
       else if (a === 'submit') out = save_(b, 'Petugas');
       else if (a === 'serah') out = serah_(b);
@@ -106,7 +111,7 @@ function mask_(id) { return id.length > 6 ? id.slice(0, 4) + '••••' + id
 function maskNama_(n) { return String(n || '').split(/\s+/).map(function (w, i) { return i === 0 ? w : (w.charAt(0) + '.'); }).join(' '); }
 function fmt_(d, f) { return (d instanceof Date) ? Utilities.formatDate(d, TZ, f || 'HH:mm') : ''; }
 function prop_(k) { return PropertiesService.getScriptProperties().getProperty(k); }
-function target_() { return Number(prop_('TARGET_KIT')) || 0; }
+function targets_() { return { Internal: Number(prop_('TARGET_KIT_INTERNAL')) || 0, Mitra: Number(prop_('TARGET_KIT_MITRA')) || 0 }; }
 function statusOf_(v) { return String(v || '').trim() === MENUNGGU ? MENUNGGU : DISERAHKAN; } // kosong (data v1) = Diserahkan
 
 function checkPin_(pin) {
@@ -123,7 +128,7 @@ function sheetPenerima_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let sh = ss.getSheetByName(SHEET_PENERIMA);
   if (!sh) { sh = ss.insertSheet(SHEET_PENERIMA, 0); sh.appendRow(HEAD); }
-  if (sh.getRange(1, C.antre).getValue() !== HEAD[C.antre - 1]) {   // buat / upgrade header v1 → v2
+  if (sh.getRange(1, C.kat).getValue() !== HEAD[C.kat - 1]) {   // buat / upgrade header ke versi terbaru
     sh.getRange(1, 1, 1, HEAD.length).setValues([HEAD]);
     sh.setFrozenRows(1);
     sh.getRange(1, 1, 1, HEAD.length).setFontWeight('bold').setBackground('#0b3d91').setFontColor('#ffffff');
@@ -141,10 +146,11 @@ function sheetDitolak_() {
   let sh = ss.getSheetByName(SHEET_DITOLAK);
   if (!sh) {
     sh = ss.insertSheet(SHEET_DITOLAK);
-    sh.appendRow(['Waktu Percobaan', 'NIP/NIK/ID', 'Nama yang diisi', 'Sudah menerima pada', 'Diterima oleh petugas', 'Petugas / Sumber (percobaan)']);
+    sh.appendRow(['Waktu Percobaan', 'NIP/NIK/ID', 'Nama yang diisi', 'Sudah menerima pada', 'Diterima oleh petugas', 'Petugas / Sumber (percobaan)', 'Kategori']);
     sh.setFrozenRows(1); sh.getRange('1:1').setFontWeight('bold');
     sh.getRange('A:A').setNumberFormat('dd/mm/yyyy HH:mm:ss'); sh.getRange('B:B').setNumberFormat('@');
   }
+  if (sh.getRange(1, 7).getValue() !== 'Kategori') sh.getRange(1, 7).setValue('Kategori').setFontWeight('bold');
   return sh;
 }
 function folder_() {
@@ -163,7 +169,7 @@ function rowInfo_(sh, r) {
   const st = statusOf_(v[C.status - 1]);
   const serah = v[C.serah - 1] instanceof Date ? v[C.serah - 1] : (st === DISERAHKAN ? v[0] : null);
   return {
-    nama: v[C.nama - 1], unit: v[C.unit - 1], status: st, antrean: Number(v[C.antre - 1]) || 0,
+    nama: v[C.nama - 1], unit: v[C.unit - 1], status: st, antrean: Number(v[C.antre - 1]) || 0, kategori: katOf_(v[C.kat - 1]),
     daftar: fmt_(v[0], 'dd/MM HH:mm'), waktu: fmt_(serah, 'dd/MM HH:mm'), petugas: v[C.petugas - 1]
   };
 }
@@ -178,7 +184,7 @@ function countDiserahkan_(sh) {
   return sh.getRange(2, C.status, sh.getLastRow() - 1, 1).getValues().filter(function (r) { return statusOf_(r[0]) === DISERAHKAN; }).length;
 }
 function logDitolak_(id, nama, info, oleh) {
-  sheetDitolak_().appendRow([new Date(), id, nama, info.waktu, info.petugas, oleh]);
+  sheetDitolak_().appendRow([new Date(), id, nama, info.waktu, info.petugas, oleh, info.kategori || '']);
 }
 
 // ---------- Aksi peserta ----------
@@ -188,13 +194,13 @@ function selfCheck_(raw) {
   const sh = sheetPenerima_(), r = findRow_(sh, id);
   if (!r) return { ok: true, exists: false, id: id };
   const i = rowInfo_(sh, r);
-  return { ok: true, exists: true, id: id, status: i.status, antrean: i.antrean, nama: maskNama_(i.nama), waktu: i.waktu };
+  return { ok: true, exists: true, id: id, status: i.status, antrean: i.antrean, nama: maskNama_(i.nama), waktu: i.waktu, kategori: i.kategori };
 }
 function selfStatus_(raw) {
   const id = normId_(raw), sh = sheetPenerima_(), r = findRow_(sh, id);
   if (!r) return { ok: true, exists: false };
   const i = rowInfo_(sh, r);
-  return { ok: true, exists: true, status: i.status, antrean: i.antrean, waktu: i.waktu };
+  return { ok: true, exists: true, status: i.status, antrean: i.antrean, waktu: i.waktu, kategori: i.kategori };
 }
 
 // ---------- Aksi petugas ----------
@@ -211,7 +217,7 @@ function queue_() {
     sh.getRange(2, 1, n, HEAD.length).getValues().forEach(function (v) {
       if (statusOf_(v[C.status - 1]) !== MENUNGGU) return;
       out.push({ id: String(v[C.id - 1]), nama: v[C.nama - 1], unit: v[C.unit - 1], jab: v[C.jab - 1],
-                 antrean: Number(v[C.antre - 1]) || 0, t: v[0] instanceof Date ? v[0].getTime() : null });
+                 antrean: Number(v[C.antre - 1]) || 0, t: v[0] instanceof Date ? v[0].getTime() : null, kategori: katOf_(v[C.kat - 1]) });
     });
   }
   out.sort(function (a, b) { return a.antrean - b.antrean; });
@@ -230,7 +236,7 @@ function serah_(b) {
     sh.getRange(r, C.status, 1, 2).setValues([[DISERAHKAN, now]]);
     sh.getRange(r, C.petugas).setValue(String(b.petugas || '').slice(0, 60));
     SpreadsheetApp.flush(); clearStats_();
-    return { ok: true, no: countDiserahkan_(sh), waktu: fmt_(now, 'HH:mm'), id: id, nama: info.nama, antrean: info.antrean };
+    return { ok: true, no: countDiserahkan_(sh), waktu: fmt_(now, 'HH:mm'), id: id, nama: info.nama, antrean: info.antrean, kategori: info.kategori };
   } finally { lock.releaseLock(); }
 }
 
@@ -247,6 +253,8 @@ function save_(b, sumber) {
   const ttd = String(b.ttd || '');
   if (ttd.indexOf('data:image/png;base64,') !== 0) return { ok: false, error: 'Tanda tangan belum ada' };
   const mandiri = sumber === 'Mandiri';
+  if (!d.kategori) return { ok: false, error: 'Pilih kategori Internal atau Mitra' };
+  const kat = katOf_(d.kategori);
 
   const lock = LockService.getScriptLock(); lock.waitLock(25000);
   let row, now, antre, no;
@@ -270,7 +278,7 @@ function save_(b, sumber) {
     sh.getRange(row, 1, 1, HEAD.length).setValues([[
       now, id, nama, unit, String(d.jabatan || '').trim(), normHp_(d.hp), '', '',
       mandiri ? '' : String(b.petugas || '').slice(0, 60), String(b.ua || '').slice(0, 150),
-      mandiri ? MENUNGGU : DISERAHKAN, mandiri ? '' : now, sumber, antre
+      mandiri ? MENUNGGU : DISERAHKAN, mandiri ? '' : now, sumber, antre, kat
     ]]);
     SpreadsheetApp.flush();
     if (!mandiri) no = countDiserahkan_(sh);
@@ -288,7 +296,7 @@ function save_(b, sumber) {
   } catch (err) { sh.getRange(row, C.ttd).setValue('(lihat File TTD)'); }
   try { if (ttd.length < 95000) CacheService.getScriptCache().put('ttd_' + id, ttd, 21600); } catch (e) {}   // percepat unduh PDF
   clearStats_();
-  return { ok: true, id: id, nama: nama, antrean: antre, status: mandiri ? MENUNGGU : DISERAHKAN, no: no, waktu: fmt_(now, 'HH:mm') };
+  return { ok: true, id: id, nama: nama, kategori: kat, antrean: antre, status: mandiri ? MENUNGGU : DISERAHKAN, no: no, waktu: fmt_(now, 'HH:mm') };
 }
 
 /** Data untuk PDF Daftar Penerima (petugas): semua baris, urut no. antrean, termasuk No. HP & TTD (base64). */
@@ -301,7 +309,7 @@ function pdf_() {
       const serah = v[C.serah - 1] instanceof Date ? v[C.serah - 1] : (st === DISERAHKAN && v[0] instanceof Date ? v[0] : null);
       out.push({ antrean: Number(v[C.antre - 1]) || 0, id: id, nama: String(v[C.nama - 1]), unit: String(v[C.unit - 1]),
                  jab: String(v[C.jab - 1] || ''), hp: String(v[C.hp - 1] || ''), petugas: String(v[C.petugas - 1] || ''),
-                 status: st, serah: serah ? serah.getTime() : null, file: String(v[C.file - 1] || '') });
+                 status: st, serah: serah ? serah.getTime() : null, file: String(v[C.file - 1] || ''), kategori: katOf_(v[C.kat - 1]) });
     });
     const cache = CacheService.getScriptCache();
     const got = cache.getAll(out.map(function (x) { return 'ttd_' + x.id; }));
@@ -325,33 +333,42 @@ function pdf_() {
 
 function clearStats_() { CacheService.getScriptCache().remove('stats'); }
 
-/** Ringkasan dashboard: hanya yang DISERAHKAN dihitung sebagai penerima. Cache 15 detik. */
+/** Ringkasan dashboard per kategori (all / Internal / Mitra). Hanya DISERAHKAN dihitung penerima. Cache 15 detik. */
 function stats_() {
   const cache = CacheService.getScriptCache(), hit = cache.get('stats');
   if (hit) return JSON.parse(hit);
   const sh = sheetPenerima_(), n = Math.max(0, sh.getLastRow() - 1);
   const rows = n ? sh.getRange(2, 1, n, HEAD.length).getValues() : [];
-  const seen = {}, perUnit = {}, perJam = {}, list = [];
-  let menunggu = 0, lastDay = '';
+  function mk() { return { total: 0, menunggu: 0, ditolak: 0, perUnit: {}, list: [] }; }
+  const G = { all: mk(), Internal: mk(), Mitra: mk() }, seen = {};
+  let lastDay = '';
   rows.forEach(function (v) {
     const id = normId_(v[C.id - 1]); if (!id || seen[id]) return; seen[id] = 1;
-    if (statusOf_(v[C.status - 1]) === MENUNGGU) { menunggu++; return; }
+    const k = katOf_(v[C.kat - 1]), menunggu = statusOf_(v[C.status - 1]) === MENUNGGU;
     const t = v[C.serah - 1] instanceof Date ? v[C.serah - 1] : (v[0] instanceof Date ? v[0] : null);
     const u = String(v[C.unit - 1]).trim() || '(tanpa unit)';
-    perUnit[u] = (perUnit[u] || 0) + 1;
-    if (t) { const day = fmt_(t, 'yyyy-MM-dd'); if (day > lastDay) lastDay = day;
-      list.push({ t: t.getTime(), day: day, jam: fmt_(t, 'HH'), nama: String(v[C.nama - 1]), unit: u, id: mask_(id) }); }
+    [G.all, G[k]].forEach(function (g) {
+      if (menunggu) { g.menunggu++; return; }
+      g.total++; g.perUnit[u] = (g.perUnit[u] || 0) + 1;
+      if (t) { const day = fmt_(t, 'yyyy-MM-dd'); if (day > lastDay) lastDay = day;
+        g.list.push({ t: t.getTime(), day: day, jam: fmt_(t, 'HH'), nama: String(v[C.nama - 1]), unit: u, id: mask_(id), kategori: k }); }
+    });
   });
-  list.forEach(function (x) { if (x.day === lastDay) perJam[x.jam] = (perJam[x.jam] || 0) + 1; });
-  list.sort(function (a, b) { return b.t - a.t; });
-  const total = Object.keys(seen).length - menunggu;
-  const out = {
-    ok: true, total: total, menunggu: menunggu, target: target_(),
-    ditolak: Math.max(0, sheetDitolak_().getLastRow() - 1), hari: lastDay, perJam: perJam,
-    perUnit: Object.keys(perUnit).map(function (k) { return { unit: k, n: perUnit[k] }; }).sort(function (a, b) { return b.n - a.n; }),
-    terbaru: list.slice(0, 12).map(function (x) { return { t: x.t, nama: x.nama, unit: x.unit, id: x.id }; }),
-    updated: Date.now()
-  };
-  try { cache.put('stats', JSON.stringify(out), 15); } catch (e) {}   // batas cache 100 KB; jika lebih, lewati cache
+  const dt = sheetDitolak_();
+  if (dt.getLastRow() > 1) dt.getRange(2, 7, dt.getLastRow() - 1, 1).getValues().forEach(function (r) {
+    G.all.ditolak++; const k = String(r[0] || ''); if (k) G[katOf_(k)].ditolak++;
+  });
+  const T = targets_();
+  function fin(g, target) {
+    const perJam = {};
+    g.list.forEach(function (x) { if (x.day === lastDay) perJam[x.jam] = (perJam[x.jam] || 0) + 1; });
+    g.list.sort(function (a, b) { return b.t - a.t; });
+    return { total: g.total, menunggu: g.menunggu, ditolak: g.ditolak, target: target, perJam: perJam,
+      perUnit: Object.keys(g.perUnit).map(function (k) { return { unit: k, n: g.perUnit[k] }; }).sort(function (a, b) { return b.n - a.n; }),
+      terbaru: g.list.slice(0, 12).map(function (x) { return { t: x.t, nama: x.nama, unit: x.unit, id: x.id, kategori: x.kategori }; }) };
+  }
+  const out = { ok: true, hari: lastDay, updated: Date.now(),
+    all: fin(G.all, T.Internal + T.Mitra), Internal: fin(G.Internal, T.Internal), Mitra: fin(G.Mitra, T.Mitra) };
+  try { cache.put('stats', JSON.stringify(out), 15); } catch (e) {}
   return out;
 }
