@@ -29,13 +29,17 @@ const SHEET_PENERIMA = 'Penerima';
 const SHEET_DITOLAK  = 'Ditolak (Dobel)';
 const TZ             = 'Asia/Jakarta';
 const FOLDER_NAME    = 'TTD Seminar Kit Digiwave 2026';
+// Data registrasi (sama dengan Dashboard Kehadiran) – hanya untuk mengisi form otomatis
+const REG_INTERNAL_ID  = '11uyg53RsbUQqK-bgdVyq8e8flY898r07yi82ooB-HsY'; // Form Konfirmasi Kehadiran
+const REG_INTERNAL_GID = 285352326;
+const REG_MITRA_ID     = '1NGtIN89bHyVUo7xG1pTENzwLWsj-NaN_HI9jUziOu5M'; // Form Mitra Kerja (tab pertama)
 // =======================
 
-const HEAD = ['Waktu Daftar', 'NIP/NIK/ID', 'Nama', 'Unit Kerja / Instansi', 'Jabatan', 'No. HP',
+const HEAD = ['Waktu Daftar', 'NIP / No. WA (kunci)', 'Nama', 'Unit Kerja / Instansi', 'Jabatan', 'No. HP / WA',
               'Tanda Tangan', 'File TTD (Drive)', 'Petugas', 'Perangkat',
-              'Status', 'Waktu Diserahkan', 'Sumber', 'No. Antrean', 'Kategori'];
+              'Status', 'Waktu Diserahkan', 'Sumber', 'No. Antrean', 'Kategori', 'ID/KTP (Mitra)', 'Registrasi'];
 const C = { waktu: 1, id: 2, nama: 3, unit: 4, jab: 5, hp: 6, ttd: 7, file: 8, petugas: 9, ua: 10,
-            status: 11, serah: 12, sumber: 13, antre: 14, kat: 15 };
+            status: 11, serah: 12, sumber: 13, antre: 14, kat: 15, ktp: 16, reg: 17 };
 const INTERNAL = 'Internal', MITRA = 'Mitra';
 function katOf_(v) { return /mitra/i.test(String(v || '')) ? MITRA : INTERNAL; }   // kosong (data lama) = Internal
 const MENUNGGU = 'Menunggu', DISERAHKAN = 'Diserahkan';
@@ -79,15 +83,15 @@ function doPost(e) {
     const b = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     const a = String(b.action || '');
     if (a.indexOf('self_') === 0) {
-      if (a === 'self_check') out = selfCheck_(b.id);
+      if (a === 'self_check') out = selfCheck_(b.id, b.kategori);
       else if (a === 'self_submit') out = save_(b, 'Mandiri');
-      else if (a === 'self_status') out = selfStatus_(b.id);
+      else if (a === 'self_status') out = selfStatus_(b.id, b.kategori);
       else out = { ok: false, error: 'Aksi tidak dikenal' };
     } else {
       const auth = checkPin_(b.pin);
       if (!auth.ok) out = auth;
       else if (a === 'login') out = { ok: true, units: units_(), target: targets_() };
-      else if (a === 'check') out = check_(b.id);
+      else if (a === 'check') out = check_(b.id, b.kategori);
       else if (a === 'submit') out = save_(b, 'Petugas');
       else if (a === 'serah') out = serah_(b);
       else if (a === 'queue') out = queue_();
@@ -107,6 +111,10 @@ function normHp_(s) {
   if (d.indexOf('62') === 0) d = '0' + d.slice(2); else if (d.charAt(0) === '8') d = '0' + d;
   return d;
 }
+/** Kunci unik: Internal = NIP/NIK/ID, Mitra = nomor WhatsApp (dinormalisasi ke 08…). */
+function keyOf_(raw, kat) { return katOf_(kat) === MITRA ? normHp_(raw) : normId_(raw); }
+function keyOk_(k, kat) { return katOf_(kat) === MITRA ? /^08\d{7,12}$/.test(k) : k.length >= 4; }
+function keyErr_(kat) { return katOf_(kat) === MITRA ? 'Nomor WhatsApp tidak valid' : 'NIP/NIK/ID terlalu pendek'; }
 function mask_(id) { return id.length > 6 ? id.slice(0, 4) + '••••' + id.slice(-3) : id; }
 function maskNama_(n) { return String(n || '').split(/\s+/).map(function (w, i) { return i === 0 ? w : (w.charAt(0) + '.'); }).join(' '); }
 function fmt_(d, f) { return (d instanceof Date) ? Utilities.formatDate(d, TZ, f || 'HH:mm') : ''; }
@@ -128,7 +136,7 @@ function sheetPenerima_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let sh = ss.getSheetByName(SHEET_PENERIMA);
   if (!sh) { sh = ss.insertSheet(SHEET_PENERIMA, 0); sh.appendRow(HEAD); }
-  if (sh.getRange(1, C.kat).getValue() !== HEAD[C.kat - 1]) {   // buat / upgrade header ke versi terbaru
+  if (sh.getRange(1, C.reg).getValue() !== HEAD[C.reg - 1]) {   // buat / upgrade header ke versi terbaru
     sh.getRange(1, 1, 1, HEAD.length).setValues([HEAD]);
     sh.setFrozenRows(1);
     sh.getRange(1, 1, 1, HEAD.length).setFontWeight('bold').setBackground('#0b3d91').setFontColor('#ffffff');
@@ -136,6 +144,7 @@ function sheetPenerima_() {
     sh.getRange('L:L').setNumberFormat('dd/mm/yyyy HH:mm:ss');
     sh.getRange('B:B').setNumberFormat('@');
     sh.getRange('F:F').setNumberFormat('@');
+    sh.getRange('P:P').setNumberFormat('@');
     sh.setColumnWidth(C.ttd, 200);
     sh.setColumnWidths(C.nama, 2, 220);
   }
@@ -169,7 +178,7 @@ function rowInfo_(sh, r) {
   const st = statusOf_(v[C.status - 1]);
   const serah = v[C.serah - 1] instanceof Date ? v[C.serah - 1] : (st === DISERAHKAN ? v[0] : null);
   return {
-    nama: v[C.nama - 1], unit: v[C.unit - 1], status: st, antrean: Number(v[C.antre - 1]) || 0, kategori: katOf_(v[C.kat - 1]),
+    nama: v[C.nama - 1], unit: v[C.unit - 1], status: st, antrean: Number(v[C.antre - 1]) || 0, kategori: katOf_(v[C.kat - 1]), reg: String(v[C.reg - 1] || ''),
     daftar: fmt_(v[0], 'dd/MM HH:mm'), waktu: fmt_(serah, 'dd/MM HH:mm'), petugas: v[C.petugas - 1]
   };
 }
@@ -188,27 +197,27 @@ function logDitolak_(id, nama, info, oleh) {
 }
 
 // ---------- Aksi peserta ----------
-function selfCheck_(raw) {
-  const id = normId_(raw);
-  if (id.length < 4) return { ok: false, error: 'NIP/NIK/ID terlalu pendek' };
+function selfCheck_(raw, kat) {
+  const id = keyOf_(raw, kat);
+  if (!keyOk_(id, kat)) return { ok: false, error: keyErr_(kat) };
   const sh = sheetPenerima_(), r = findRow_(sh, id);
-  if (!r) return { ok: true, exists: false, id: id };
+  if (!r) return { ok: true, exists: false, id: id, reg: regLookup_(id, kat) };
   const i = rowInfo_(sh, r);
   return { ok: true, exists: true, id: id, status: i.status, antrean: i.antrean, nama: maskNama_(i.nama), waktu: i.waktu, kategori: i.kategori };
 }
-function selfStatus_(raw) {
-  const id = normId_(raw), sh = sheetPenerima_(), r = findRow_(sh, id);
+function selfStatus_(raw, kat) {
+  const id = kat ? keyOf_(raw, kat) : normId_(raw), sh = sheetPenerima_(), r = findRow_(sh, id);
   if (!r) return { ok: true, exists: false };
   const i = rowInfo_(sh, r);
   return { ok: true, exists: true, status: i.status, antrean: i.antrean, waktu: i.waktu, kategori: i.kategori };
 }
 
 // ---------- Aksi petugas ----------
-function check_(raw) {
-  const id = normId_(raw);
-  if (id.length < 4) return { ok: false, error: 'NIP/NIK/ID terlalu pendek' };
+function check_(raw, kat) {
+  const id = keyOf_(raw, kat);
+  if (!keyOk_(id, kat)) return { ok: false, error: keyErr_(kat) };
   const sh = sheetPenerima_(), r = findRow_(sh, id);
-  return r ? { ok: true, exists: true, id: id, info: rowInfo_(sh, r) } : { ok: true, exists: false, id: id };
+  return r ? { ok: true, exists: true, id: id, info: rowInfo_(sh, r) } : { ok: true, exists: false, id: id, reg: regLookup_(id, kat) };
 }
 
 function queue_() {
@@ -217,7 +226,7 @@ function queue_() {
     sh.getRange(2, 1, n, HEAD.length).getValues().forEach(function (v) {
       if (statusOf_(v[C.status - 1]) !== MENUNGGU) return;
       out.push({ id: String(v[C.id - 1]), nama: v[C.nama - 1], unit: v[C.unit - 1], jab: v[C.jab - 1],
-                 antrean: Number(v[C.antre - 1]) || 0, t: v[0] instanceof Date ? v[0].getTime() : null, kategori: katOf_(v[C.kat - 1]) });
+                 antrean: Number(v[C.antre - 1]) || 0, t: v[0] instanceof Date ? v[0].getTime() : null, kategori: katOf_(v[C.kat - 1]), reg: String(v[C.reg - 1] || '') });
     });
   }
   out.sort(function (a, b) { return a.antrean - b.antrean; });
@@ -247,14 +256,15 @@ function serah_(b) {
  */
 function save_(b, sumber) {
   const d = b.data || {};
-  const id = normId_(d.id), nama = String(d.nama || '').trim(), unit = String(d.unit || '').trim();
-  if (id.length < 4) return { ok: false, error: 'NIP/NIK/ID tidak valid' };
+  if (!d.kategori) return { ok: false, error: 'Pilih kategori Internal atau Mitra' };
+  const kat = katOf_(d.kategori), isM = kat === MITRA;
+  const id = keyOf_(isM ? d.wa : d.id, kat), nama = String(d.nama || '').trim(), unit = String(d.unit || '').trim();
+  if (!keyOk_(id, kat)) return { ok: false, error: keyErr_(kat) };
   if (!nama || !unit) return { ok: false, error: 'Nama dan Unit Kerja wajib diisi' };
   const ttd = String(b.ttd || '');
   if (ttd.indexOf('data:image/png;base64,') !== 0) return { ok: false, error: 'Tanda tangan belum ada' };
   const mandiri = sumber === 'Mandiri';
-  if (!d.kategori) return { ok: false, error: 'Pilih kategori Internal atau Mitra' };
-  const kat = katOf_(d.kategori);
+  const reg = regLookup_(id, kat).found ? 'Terdaftar' : 'Tidak terdaftar';
 
   const lock = LockService.getScriptLock(); lock.waitLock(25000);
   let row, now, antre, no;
@@ -276,9 +286,9 @@ function save_(b, sumber) {
     now = new Date();
     row = sh.getLastRow() + 1;
     sh.getRange(row, 1, 1, HEAD.length).setValues([[
-      now, id, nama, unit, String(d.jabatan || '').trim(), normHp_(d.hp), '', '',
+      now, id, nama, unit, String(d.jabatan || '').trim(), isM ? id : normHp_(d.hp), '', '',
       mandiri ? '' : String(b.petugas || '').slice(0, 60), String(b.ua || '').slice(0, 150),
-      mandiri ? MENUNGGU : DISERAHKAN, mandiri ? '' : now, sumber, antre, kat
+      mandiri ? MENUNGGU : DISERAHKAN, mandiri ? '' : now, sumber, antre, kat, isM ? normId_(d.ktp) : '', reg
     ]]);
     SpreadsheetApp.flush();
     if (!mandiri) no = countDiserahkan_(sh);
@@ -296,7 +306,7 @@ function save_(b, sumber) {
   } catch (err) { sh.getRange(row, C.ttd).setValue('(lihat File TTD)'); }
   try { if (ttd.length < 95000) CacheService.getScriptCache().put('ttd_' + id, ttd, 21600); } catch (e) {}   // percepat unduh PDF
   clearStats_();
-  return { ok: true, id: id, nama: nama, kategori: kat, antrean: antre, status: mandiri ? MENUNGGU : DISERAHKAN, no: no, waktu: fmt_(now, 'HH:mm') };
+  return { ok: true, id: id, nama: nama, kategori: kat, reg: reg, antrean: antre, status: mandiri ? MENUNGGU : DISERAHKAN, no: no, waktu: fmt_(now, 'HH:mm') };
 }
 
 /** Data untuk PDF Daftar Penerima (petugas): semua baris, urut no. antrean, termasuk No. HP & TTD (base64). */
@@ -329,6 +339,40 @@ function pdf_() {
   }
   out.sort(function (a, b) { return (a.antrean || 1e9) - (b.antrean || 1e9); });
   return { ok: true, list: out };
+}
+
+// ---------- Data registrasi (isi form otomatis) ----------
+function regRows_(id, gid) {
+  try {
+    const ss = SpreadsheetApp.openById(id);
+    const sh = gid ? (ss.getSheets().filter(function (x) { return x.getSheetId() === gid; })[0] || ss.getSheets()[0]) : ss.getSheets()[0];
+    return sh.getDataRange().getDisplayValues();
+  } catch (e) {   // cadangan: baca versi publik (Viewer) lewat gviz CSV
+    const url = 'https://docs.google.com/spreadsheets/d/' + id + '/gviz/tq?tqx=out:csv' + (gid ? '&gid=' + gid : '');
+    return Utilities.parseCsv(UrlFetchApp.fetch(url, { muteHttpExceptions: true }).getContentText());
+  }
+}
+function regIndex_(kat) {
+  const isM = katOf_(kat) === MITRA, ck = isM ? 'reg_mit' : 'reg_int', cache = CacheService.getScriptCache();
+  const hit = cache.get(ck); if (hit) return JSON.parse(hit);
+  const v = regRows_(isM ? REG_MITRA_ID : REG_INTERNAL_ID, isM ? 0 : REG_INTERNAL_GID);
+  const idx = {};
+  if (v && v.length > 1) {
+    const h = v[0].map(function (x) { return String(x).toLowerCase(); });
+    const ci = function (re, fb) { const i = h.findIndex(function (x) { return re.test(x); }); return i < 0 ? fb : i; };
+    const Cn = isM ? { nama: ci(/nama/, 1), jab: ci(/jabatan/, 2), unit: ci(/instansi|perusahaan/, 3), key: ci(/whatsapp|\bwa\b|telepon|ponsel|hp/, 4) }
+                   : { nama: ci(/nama/, 1), key: ci(/nip/, 2), unit: ci(/satuan|satker|unit/, 3), jab: ci(/jabatan/, 4) };
+    v.slice(1).forEach(function (r) {   // isian terakhir yang dipakai
+      const k = isM ? normHp_(r[Cn.key]) : normId_(r[Cn.key]); if (!k) return;
+      idx[k] = { nama: String(r[Cn.nama] || '').trim(), unit: String(r[Cn.unit] || '').trim(), jab: String(r[Cn.jab] || '').trim() };
+    });
+  }
+  try { cache.put(ck, JSON.stringify(idx), 300); } catch (e) {}
+  return idx;
+}
+function regLookup_(key, kat) {
+  try { const x = regIndex_(kat)[key]; return x ? { found: true, nama: x.nama, unit: x.unit, jab: x.jab } : { found: false }; }
+  catch (e) { return { found: false, error: String(e) }; }
 }
 
 function clearStats_() { CacheService.getScriptCache().remove('stats'); }

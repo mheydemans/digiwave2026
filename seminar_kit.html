@@ -108,6 +108,12 @@ table.rec mark{background:#fff3b0;color:inherit;border-radius:3px;padding:0 1px}
 .catbar button.on{background:#fff;color:var(--brand);box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .catbar button[data-c=Mitra].on{color:#ad1457}
 .catbar button span{font-weight:700;margin-left:6px;opacity:.75}
+.srch{display:flex;gap:8px}
+.srch input{flex:1;min-width:0}
+.srch .btn{flex:none;padding:0 16px;font-size:14.5px;border-radius:10px;display:inline-flex;align-items:center;gap:6px}
+.kbody.off{display:none}
+.kathint{font-size:13.5px;color:var(--muted);background:#f4f6fa;border:1px dashed #cfd6e2;border-radius:10px;padding:12px;text-align:center}
+.regx{display:inline-block;font-size:11px;font-weight:700;border-radius:99px;padding:1px 7px;background:#eef1f6;color:#5b6678;white-space:nowrap}
 .kitnote{margin-top:10px;font-size:13.5px;border-radius:10px;padding:9px 12px;background:#fff4e0;color:#8a5200;font-weight:600}
 .lapopt{display:grid;gap:8px;margin:6px 0 14px}
 .lapopt button{border:1.5px solid #cfd6e2;background:#fff;border-radius:12px;padding:12px;font-weight:700;font-size:15px;cursor:pointer;color:var(--ink);text-align:left}
@@ -323,7 +329,7 @@ table.dt td.nw{white-space:nowrap;font-variant-numeric:tabular-nums}
         <select id="dJam" aria-label="Jam"><option value="">Semua jam</option></select>
         <select id="dSort" aria-label="Urutan"><option value="baru">Terbaru</option><option value="lama">Terlama</option><option value="nama">Nama A–Z</option><option value="antre">No. antrean</option></select>
       </div>
-      <div style="overflow-x:auto"><table class="rec dt"><thead><tr><th>No.</th><th>Kategori</th><th>Nama</th><th>Unit Kerja / Instansi</th><th class="o">NIP/NIK/ID</th><th>Status</th><th class="o">Daftar</th><th>Diserahkan</th><th class="o">Petugas</th><th class="o">Sumber</th></tr></thead><tbody id="dBody"><tr><td colspan="10" class="empty">Memuat…</td></tr></tbody></table></div>
+      <div style="overflow-x:auto"><table class="rec dt"><thead><tr><th>No.</th><th>Kategori</th><th>Nama</th><th>Unit Kerja / Instansi</th><th class="o">NIP / WA</th><th>Status</th><th class="o">Daftar</th><th>Diserahkan</th><th class="o">Petugas</th><th class="o">Sumber</th></tr></thead><tbody id="dBody"><tr><td colspan="10" class="empty">Memuat…</td></tr></tbody></table></div>
       <div class="pager">
         <span id="dInfo"></span>
         <div class="pg" id="dPg"></div>
@@ -377,18 +383,20 @@ table.dt td.nw{white-space:nowrap;font-variant-numeric:tabular-nums}
           <div class="f"><label>Kategori <span class="req">*</span></label>
             <div class="katsel" id="iKat" role="radiogroup" aria-label="Kategori"><button type="button" data-k="Internal" role="radio" aria-checked="false"><b>Internal</b><small>UPT &amp; Kantor Pusat</small></button><button type="button" data-k="Mitra" role="radio" aria-checked="false"><b>Mitra</b><small>Tamu / mitra kerja</small></button></div>
           </div>
+          <div class="kathint" id="iHint">Pilih kategori terlebih dahulu.</div>
+          <div class="kbody off" id="iBody">
           <div class="f">
-            <label for="iId">NIP / NIK / ID Peserta <span class="req">*</span></label>
-            <input id="iId" maxlength="30" placeholder="Contoh: 198501012010011001" autocapitalize="characters">
-            <div class="hint">Spasi dan tanda baca diabaikan.</div>
+            <label for="iId"><span id="iIdL">NIP</span> <span class="req">*</span></label>
+            <div class="srch"><input id="iId" maxlength="30" autocapitalize="characters"><button type="button" class="btn sec" id="iCari"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg> Cari</button></div>
+            <div class="hint" id="iIdH"></div>
             <div class="idstat" id="idStat"></div>
           </div>
           <fieldset id="grp" style="border:0;padding:0;margin:0">
             <div class="f"><label for="iNama">Nama Lengkap <span class="req">*</span></label><input id="iNama" maxlength="100" autocapitalize="words"></div>
-            <div class="f"><label for="iUnit">Unit Kerja / Instansi <span class="req">*</span></label><input id="iUnit" maxlength="100" list="dlUnit"><datalist id="dlUnit"></datalist></div>
+            <div class="f"><label for="iUnit"><span id="iUnitL">Unit Kerja</span> <span class="req">*</span></label><input id="iUnit" maxlength="100" list="dlUnit"><datalist id="dlUnit"></datalist></div>
             <div class="row2">
               <div class="f"><label for="iJab">Jabatan <span class="opt">(opsional)</span></label><input id="iJab" maxlength="80"></div>
-              <div class="f"><label for="iHp">No. HP <span class="opt">(opsional)</span></label><input id="iHp" type="tel" inputmode="tel" maxlength="20" placeholder="08…"></div>
+              <div class="f"><label for="iHp"><span id="iHpL">No. HP</span> <span class="opt">(opsional)</span></label><input id="iHp" type="tel" inputmode="tel" maxlength="20" placeholder="08…"></div>
             </div>
             <div class="f">
               <label>Tanda Tangan Peserta <span class="req">*</span></label>
@@ -397,6 +405,7 @@ table.dt td.nw{white-space:nowrap;font-variant-numeric:tabular-nums}
             </div>
           </fieldset>
           <button class="btn pri" id="btnSave" type="submit">Simpan &amp; Serahkan Kit</button>
+          </div>
           <div class="msg bad hidden" id="kMsg"></div>
         </form>
 
@@ -429,17 +438,20 @@ table.dt td.nw{white-space:nowrap;font-variant-numeric:tabular-nums}
         <div class="f"><label>Kategori <span class="req">*</span></label>
           <div class="katsel" id="pKat" role="radiogroup" aria-label="Kategori"><button type="button" data-k="Internal" role="radio" aria-checked="false"><b>Internal</b><small>UPT &amp; Kantor Pusat</small></button><button type="button" data-k="Mitra" role="radio" aria-checked="false"><b>Mitra</b><small>Tamu / mitra kerja</small></button></div>
         </div>
+        <div class="kathint" id="pHint">Pilih kategori terlebih dahulu.</div>
+        <div class="kbody off" id="pBody">
         <div class="f">
-          <label for="pId">NIP / NIK / ID <span class="req">*</span></label>
-          <input id="pId" maxlength="30" inputmode="text" autocapitalize="characters" placeholder="NIP (18 digit) / NIK (16 digit)">
+          <label for="pId"><span id="pIdL">NIP</span> <span class="req">*</span></label>
+          <div class="srch"><input id="pId" maxlength="30" autocapitalize="characters"><button type="button" class="btn sec" id="pCari"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg> Cari</button></div>
+          <div class="hint" id="pIdH"></div>
           <div class="idstat" id="pStat"></div>
         </div>
         <fieldset id="pGrp" style="border:0;padding:0;margin:0">
           <div class="f"><label for="pNama">Nama Lengkap <span class="req">*</span></label><input id="pNama" maxlength="100" autocapitalize="words" autocomplete="name"></div>
-          <div class="f"><label for="pUnit">Unit Kerja / Instansi <span class="req">*</span></label><input id="pUnit" maxlength="100" autocomplete="organization"></div>
+          <div class="f"><label for="pUnit"><span id="pUnitL">Unit Kerja</span> <span class="req">*</span></label><input id="pUnit" maxlength="100" autocomplete="organization"></div>
           <div class="row2">
             <div class="f"><label for="pJab">Jabatan <span class="opt">(opsional)</span></label><input id="pJab" maxlength="80"></div>
-            <div class="f"><label for="pHp">No. HP <span class="opt">(opsional)</span></label><input id="pHp" type="tel" inputmode="tel" maxlength="20" placeholder="08…" autocomplete="tel"></div>
+            <div class="f"><label for="pHp"><span id="pHpL">No. HP</span> <span class="opt">(opsional)</span></label><input id="pHp" type="tel" inputmode="tel" maxlength="20" placeholder="08…" autocomplete="tel"></div>
           </div>
           <div class="f">
             <label>Tanda Tangan <span class="req">*</span></label>
@@ -448,6 +460,7 @@ table.dt td.nw{white-space:nowrap;font-variant-numeric:tabular-nums}
           </div>
         </fieldset>
         <button class="btn pri" id="pSave" type="submit">Kirim &amp; Dapatkan Tiket</button>
+        </div>
         <div class="msg bad hidden" id="pMsg"></div>
       </form>
 
@@ -3233,13 +3246,16 @@ var Demo = (function(){
   var rows=[], tolak=2, seq=0, base=new Date(); base.setHours(7,25,0,0);
   for (var i=0;i<41;i++){ var t=base.getTime()+Math.round(Math.pow(i/41,1.25)*4.2*3600e3), pend=i>=38;
     rows.push({t:t,id:'1985'+pad2(i)+'0120100110'+pad2(i),nama:nm[i%nm.length],unit:units[(i*5+i%3)%units.length],petugas:pend?'':'Demo',status:pend?'Menunggu':'Diserahkan',serah:pend?null:t,antre:++seq,kat:i%3===1?'Mitra':'Internal'}); }
+  var REG={Internal:{'199001012015011001':{nama:'Joni Contoh, S.Kom',unit:'Dit. Pengendalian',jab:'Analis Kebijakan'}},Mitra:{'081234567890':{nama:'Rina Mitra',unit:'PT Contoh Telekomunikasi',jab:'Account Manager'}}};
+  function dkey(kat,raw){ return kat==='Mitra'?normWa(raw):normId(raw); }
+  function dreg(kat,k){ var x=(REG[kat]||{})[k]; return x?{found:true,nama:x.nama,unit:x.unit,jab:x.jab}:{found:false}; }
   var sigC=null; function demoSig(){ if(sigC) return sigC; var c=document.createElement('canvas'); c.width=600; c.height=240; var x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,600,240); x.strokeStyle='#0d1b3e'; x.lineWidth=5; x.lineCap='round'; x.beginPath(); for(var i=0;i<=60;i++){ var px=60+i*8, py=130+Math.sin(i/4)*45*Math.cos(i/13); i?x.lineTo(px,py):x.moveTo(px,py); } x.stroke(); return (sigC=c.toDataURL('image/png')); }
   function find(id){ for(var i=0;i<rows.length;i++) if(rows[i].id===id) return rows[i]; return null; }
   function f(t){ var d=new Date(t); return pad2(d.getDate())+'/'+pad2(d.getMonth()+1)+' '+pad2(d.getHours())+':'+pad2(d.getMinutes()); }
   function info(r){ return {nama:r.nama,unit:r.unit,status:r.status,antrean:r.antre,kategori:r.kat,daftar:f(r.t),waktu:r.serah?f(r.serah):'',petugas:r.petugas}; }
   function done(){ return rows.filter(function(r){return r.status==='Diserahkan';}).length; }
   return {
-    rows:function(){ return rows.map(function(r){ return {kat:r.kat,id:r.id,nama:r.nama,unit:r.unit,jab:'',petugas:r.petugas,status:r.status,sumber:r.petugas?'Petugas':'Mandiri',antre:r.antre,daftar:r.t,serah:r.serah}; }); },
+    rows:function(){ return rows.map(function(r){ return {reg:r.reg||'',kat:r.kat,id:r.id,nama:r.nama,unit:r.unit,jab:'',petugas:r.petugas,status:r.status,sumber:r.petugas?'Petugas':'Mandiri',antre:r.antre,daftar:r.t,serah:r.serah}; }); },
     stats:function(){
       function g(k){ var src=rows.filter(function(r){ return k==='all'||r.kat===k; }), pu={},pj={},dl=src.filter(function(r){return r.status==='Diserahkan';});
         dl.forEach(function(r){pu[r.unit]=(pu[r.unit]||0)+1; var h=pad2(new Date(r.serah).getHours()); pj[h]=(pj[h]||0)+1;});
@@ -3253,16 +3269,16 @@ var Demo = (function(){
       if (!self && String(b.pin)!=='123456') return {ok:false,auth:false,error:'PIN petugas salah.'};
       if (a==='login') return {ok:true,units:units.slice().sort(),target:150};
       if (a==='pdf'){ var sg=demoSig(); return {ok:true,list:rows.slice().sort(function(x,y){return x.antre-y.antre;}).map(function(r,i){ return {antrean:r.antre,id:r.id,nama:r.nama,unit:r.unit,jab:i%3?'Analis Kebijakan':'',hp:'0812'+pad2(i)+'345678',petugas:r.petugas,status:r.status,serah:r.serah,ttd:sg,kategori:r.kat}; })}; }
-      if (a==='queue') return {ok:true,list:rows.filter(function(r){return r.status==='Menunggu';}).map(function(r){return{id:r.id,nama:r.nama,unit:r.unit,antrean:r.antre,t:r.t,kategori:r.kat};})};
-      var id=normId(b.id||(b.data||{}).id), r=find(id);
-      if (a==='check') return r?{ok:true,exists:true,id:id,info:info(r)}:{ok:true,exists:false,id:id};
-      if (a==='self_check'||a==='self_status') return r?{ok:true,exists:true,id:id,status:r.status,antrean:r.antre,nama:r.nama.split(' ')[0]+' '+(r.nama.split(' ')[1]||'').charAt(0)+'.',waktu:r.serah?f(r.serah):''}:{ok:true,exists:false,id:id};
+      if (a==='queue') return {ok:true,list:rows.filter(function(r){return r.status==='Menunggu';}).map(function(r){return{id:r.id,nama:r.nama,unit:r.unit,antrean:r.antre,t:r.t,kategori:r.kat,reg:r.reg||''};})};
+      var dk=b.kategori||(b.data||{}).kategori||'Internal', id=dkey(dk,b.id||(b.data||{}).wa||(b.data||{}).id), r=find(id);
+      if (a==='check') return r?{ok:true,exists:true,id:id,info:info(r)}:{ok:true,exists:false,id:id,reg:dreg(dk,id)};
+      if (a==='self_check'||a==='self_status') return r?{ok:true,exists:true,id:id,status:r.status,antrean:r.antre,nama:r.nama.split(' ')[0]+' '+(r.nama.split(' ')[1]||'').charAt(0)+'.',waktu:r.serah?f(r.serah):''}:{ok:true,exists:false,id:id,reg:dreg(dk,id)};
       if (a==='serah'){ if(!r) return {ok:false,error:'Data tidak ditemukan'}; if(r.status==='Diserahkan'){tolak++; return {ok:false,dup:true,id:id,info:info(r)};}
         r.status='Diserahkan'; r.serah=Date.now(); r.petugas=b.petugas; return {ok:true,no:done(),waktu:hhmm(r.serah),id:id,nama:r.nama,antrean:r.antre,kategori:r.kat}; }
       if (a==='submit'||a==='self_submit'){ var m=a==='self_submit';
         if (r){ if(r.status==='Diserahkan'){ tolak++; return {ok:false,dup:true,id:id,status:'Diserahkan',info:m?{waktu:info(r).waktu}:info(r)}; }
           return {ok:false,pending:true,id:id,status:'Menunggu',antrean:r.antre,info:m?{antrean:r.antre}:info(r)}; }
-        var now=Date.now(); r={t:now,id:id,nama:b.data.nama,unit:b.data.unit,petugas:m?'':b.petugas,status:m?'Menunggu':'Diserahkan',serah:m?null:now,antre:++seq,kat:b.data.kategori}; rows.push(r);
+        var now=Date.now(); r={t:now,id:id,nama:b.data.nama,unit:b.data.unit,petugas:m?'':b.petugas,status:m?'Menunggu':'Diserahkan',serah:m?null:now,antre:++seq,kat:b.data.kategori,reg:dreg(dk,id).found?'Terdaftar':'Tidak terdaftar'}; rows.push(r);
         return {ok:true,id:id,nama:r.nama,kategori:r.kat,antrean:r.antre,status:r.status,no:m?undefined:done(),waktu:hhmm(now)}; }
       return {ok:false,error:'Aksi tidak dikenal'};
     }
@@ -3440,12 +3456,12 @@ function buildRows(a){
   var h=a[0].map(function(x){return String(x).trim().toLowerCase();});
   function col(re,fb){ for(var i=0;i<h.length;i++) if(re.test(h[i])) return i; return fb; }
   var C={daftar:col(/^waktu( daftar)?$/,0), id:col(/nip|nik/,1), nama:col(/^nama/,2), unit:col(/unit|instansi/,3), jab:col(/jabatan/,4),
-         petugas:col(/^petugas/,8), status:col(/^status/,10), serah:col(/diserahkan/,11), sumber:col(/^sumber/,12), antre:col(/antrean/,13), kat:col(/^kategori/,14)};
+         petugas:col(/^petugas/,8), status:col(/^status/,10), serah:col(/diserahkan/,11), sumber:col(/^sumber/,12), antre:col(/antrean/,13), kat:col(/^kategori/,14), reg:col(/^registrasi/,16)};
   return a.slice(1).map(function(r){
     function v(k){ return C[k]>=0 && r[C[k]]!=null ? String(r[C[k]]).trim() : ''; }
     var st=v('status')==='Menunggu'?'Menunggu':'Diserahkan', dd=parseTs(v('daftar')), sd=parseTs(v('serah'));
     if (!sd && st==='Diserahkan') sd=dd;
-    return {kat:/mitra/i.test(v('kat'))?'Mitra':'Internal', id:normId(v('id')), nama:v('nama'), unit:v('unit'), jab:v('jab'), petugas:v('petugas'), status:st, sumber:v('sumber')||'Petugas',
+    return {reg:v('reg'), kat:/mitra/i.test(v('kat'))?'Mitra':'Internal', id:normId(v('id')), nama:v('nama'), unit:v('unit'), jab:v('jab'), petugas:v('petugas'), status:st, sumber:v('sumber')||'Petugas',
             antre:parseInt(v('antre'),10)||0, daftar:dd?dd.getTime():null, serah:(st==='Diserahkan'&&sd)?sd.getTime():null};
   }).filter(function(r){ return r.id||r.nama; });
 }
@@ -3515,7 +3531,7 @@ function drawDaftar(){
   var pages=Math.max(1,Math.ceil(list.length/D.size)); if(D.page>pages) D.page=pages;
   var a=(D.page-1)*D.size, rows=list.slice(a,a+D.size), q=D.q.trim();
   $('dBody').innerHTML = rows.length ? rows.map(function(r){
-    return '<tr><td class="no">'+(r.antre?pad3(r.antre):'–')+'</td><td>'+katBadge(r.kat)+'</td><td><b>'+hl(r.nama,q)+'</b>'+(r.jab?'<span class="sm">'+esc(r.jab)+'</span>':'')+'</td><td>'+hl(r.unit,q)+'</td><td class="o nw">'+esc(maskId(r.id))+'</td>'+
+    return '<tr><td class="no">'+(r.antre?pad3(r.antre):'–')+'</td><td>'+katBadge(r.kat)+'</td><td><b>'+hl(r.nama,q)+'</b>'+regBadge(r.reg)+(r.jab?'<span class="sm">'+esc(r.jab)+'</span>':'')+'</td><td>'+hl(r.unit,q)+'</td><td class="o nw">'+esc(maskId(r.id))+'</td>'+
       '<td><span class="bdg '+(r.status==='Diserahkan'?'ok':'wait')+'">'+r.status+'</span></td><td class="o nw">'+fmtDT(r.daftar)+'</td><td class="nw">'+fmtDT(r.serah)+'</td><td class="o">'+esc(r.petugas||'–')+'</td><td class="o">'+esc(r.sumber)+'</td></tr>'; }).join('')
     : '<tr><td colspan="10" class="empty">'+(D.rows.length?'Tidak ada data yang cocok dengan filter/pencarian':'Belum ada data di Google Sheet')+'</td></tr>';
   $('dInfo').textContent = list.length ? 'Menampilkan '+nf(a+1)+'–'+nf(a+rows.length)+' dari '+nf(list.length)+(list.length<D.rows.length?' (total '+nf(D.rows.length)+')':'') : '';
@@ -3705,7 +3721,27 @@ var padM=makePad('sigM','sigBoxM','clrM'), padP=makePad('sigP','sigBoxP','clrP')
 /* ================= PILIH KATEGORI ================= */
 function katSel(id){ var b=document.querySelector('#'+id+' button.on'); return b?b.getAttribute('data-k'):''; }
 function katSet(id,v){ [].forEach.call(document.querySelectorAll('#'+id+' button'),function(b){ var on=b.getAttribute('data-k')===v; b.classList.toggle('on',on); b.setAttribute('aria-checked',on?'true':'false'); }); }
-['iKat','pKat'].forEach(function(id){ [].forEach.call(document.querySelectorAll('#'+id+' button'),function(b){ b.onclick=function(){ katSet(id,b.getAttribute('data-k')); }; }); });
+function normWa(s){ var d=String(s||'').replace(/\D/g,''); if(d.indexOf('62')===0) d='0'+d.slice(2); else if(d.charAt(0)==='8') d='0'+d; return d; }
+function keyOf(kat,v){ return kat==='Mitra'?normWa(v):normId(v); }
+function keyOk(kat,k){ return kat==='Mitra'?/^08\d{7,12}$/.test(k):k.length>=4; }
+var KF={Internal:{idL:'NIP',idPh:'NIP 18 digit (atau NIK / ID)',idIm:'text',idH:'Ketik NIP lalu tekan Cari — data registrasi akan terisi otomatis.',unitL:'Unit Kerja',unitPh:'',hpL:'No. HP',hpPh:'08…',hpIm:'tel'},
+        Mitra:{idL:'Nomor WhatsApp (saat registrasi)',idPh:'08…',idIm:'tel',idH:'Ketik nomor WhatsApp yang dipakai saat registrasi lalu tekan Cari.',unitL:'Instansi / Perusahaan',unitPh:'',hpL:'ID / KTP',hpPh:'NIK / nomor identitas',hpIm:'numeric'}};
+function applyKat(px,kat){   // px: 'p' (peserta) atau 'i' (manual petugas)
+  var f=KF[kat]; $(px+'Hint').classList.toggle('hidden',!!f); $(px+'Body').classList.toggle('off',!f); if(!f) return;
+  $(px+'IdL').textContent=f.idL; $(px+'Id').placeholder=f.idPh; $(px+'Id').setAttribute('inputmode',f.idIm); $(px+'IdH').textContent=f.idH;
+  $(px+'UnitL').textContent=f.unitL; $(px+'HpL').textContent=f.hpL; $(px+'Hp').placeholder=f.hpPh; $(px+'Hp').setAttribute('inputmode',f.hpIm); $(px+'Hp').type=f.hpIm==='tel'?'tel':'text';
+  if (px==='p'){ S.pLast=''; pState=null; pStat(''); pGroup(true); padP.resize(); if($('pId').value.trim()) selfCheck(); }
+  else { S.lastChecked=''; S.idState=null; idStat(''); setGroup(true); padM.resize(); if($('iId').value.trim()) checkId(); }
+}
+['iKat','pKat'].forEach(function(id){ [].forEach.call(document.querySelectorAll('#'+id+' button'),function(b){ b.onclick=function(){ var k=b.getAttribute('data-k'); if(katSel(id)===k) return; katSet(id,k); applyKat(id.charAt(0),k); }; }); });
+function fillReg(px,reg,force){   // isi otomatis dari data registrasi
+  [['Nama','nama'],['Unit','unit'],['Jab','jab']].forEach(function(x){ var el=$(px+x[0]); if(reg[x[1]] && (force || !el.value.trim())) el.value=reg[x[1]]; });
+}
+function regHtml(reg,kat){
+  if (reg && reg.found) return '✓ <b>Data registrasi ditemukan</b> — '+esc(reg.nama)+(reg.unit?' · '+esc(reg.unit):'')+'. Periksa kembali, lengkapi bila perlu, lalu tanda tangan.';
+  return '<b>Data registrasi tidak ditemukan.</b> Silakan isi data secara manual — seminar kit tetap bisa diambil.';
+}
+function regBadge(r){ return r==='Tidak terdaftar'?' <span class="regx">Tidak terdaftar</span>':''; }
 function katBadge(k){ return k?'<span class="kb'+(k==='Mitra'?' m':'')+'">'+esc(k)+'</span>':''; }
 function kitTxt(k){ return k==='Internal'?'seminar kit + kaos':'seminar kit'; }
 
@@ -3788,7 +3824,7 @@ function renderQueue(){
   var list=S.queue.filter(function(x){ if(!q) return true; return String(x.antrean)===qn || x.nama.toLowerCase().indexOf(q)>=0 || (qi.length>=3 && x.id.indexOf(qi)>=0); });
   if (!S.queue.length){ $('qList').innerHTML='<div class="empty">Belum ada peserta yang menunggu.<br>Peserta yang mengisi lewat QR akan muncul di sini.</div>'; return; }
   if (!list.length){ $('qList').innerHTML='<div class="empty">Tidak ditemukan.</div>'; return; }
-  $('qList').innerHTML=list.map(function(x,i){ return '<div class="q"><div class="no">'+pad3(x.antrean)+'</div><div><div class="nm">'+esc(x.nama)+'</div><div class="meta">'+katBadge(x.kategori)+' '+esc(x.unit)+' · '+esc(maskId(x.id))+(x.t?' · daftar '+hhmm(x.t):'')+'</div></div><button class="btn go" type="button" data-id="'+esc(x.id)+'">Serahkan Kit</button></div>'; }).join('');
+  $('qList').innerHTML=list.map(function(x,i){ return '<div class="q"><div class="no">'+pad3(x.antrean)+'</div><div><div class="nm">'+esc(x.nama)+regBadge(x.reg)+'</div><div class="meta">'+katBadge(x.kategori)+' '+esc(x.unit)+' · '+esc(maskId(x.id))+(x.t?' · daftar '+hhmm(x.t):'')+'</div></div><button class="btn go" type="button" data-id="'+esc(x.id)+'">Serahkan Kit</button></div>'; }).join('');
   [].forEach.call($('qList').querySelectorAll('button[data-id]'),function(b){ b.onclick=function(){ var id=b.getAttribute('data-id'); confirmSerah(S.queue.filter(function(x){return x.id===id;})[0]); }; });
 }
 $('qSearch').addEventListener('input',renderQueue);
@@ -3798,15 +3834,16 @@ setInterval(function(){ if(!document.hidden && view==='kit' && S.sub==='antre' &
 var tId=null;
 function setGroup(on){ $('grp').disabled=!on; padM.setOff(!on); $('btnSave').disabled=!on; }
 function idStat(cls,html){ var el=$('idStat'); el.className='idstat'+(cls?' show '+cls:''); el.innerHTML=html||''; }
-function checkId(){
-  var id=normId($('iId').value); S.idState=null; S.idInfo=null; S.lastChecked=id;
-  if (id.length<4){ idStat(''); setGroup(true); return; }
+function checkId(force){
+  var kat=katSel('iKat'); if(!kat) return;
+  var id=keyOf(kat,$('iId').value); S.idState=null; S.idInfo=null; S.lastChecked=id;
+  if (!keyOk(kat,id)){ idStat(force&&id?'err':'',force&&id?(kat==='Mitra'?'Nomor WhatsApp belum lengkap.':'NIP terlalu pendek.'):''); setGroup(true); return; }
   if (S.sent[id]){ S.idState='dup'; idStat('bad',dupHtml(S.sent[id])); setGroup(false); return; }
   var seq=++S.checkSeq; idStat('chk','Memeriksa '+esc(id)+'…');
-  apiPost({action:'check',id:id}).then(function(d){
+  apiPost({action:'check',id:id,kategori:kat}).then(function(d){
     if (seq!==S.checkSeq) return;
     if (!d.ok){ if(d.auth===false){ forceRelogin(d.error); return; } throw new Error(d.error); }
-    if (!d.exists){ S.idState='new'; idStat('ok','✓ Belum tercatat — silakan lanjut. <span style="opacity:.8">(terbaca sebagai '+idKind(id)+')</span>'); setGroup(true); return; }
+    if (!d.exists){ S.idState='new'; if(d.reg&&d.reg.found) fillReg('i',d.reg,force); idStat(d.reg&&d.reg.found?'ok':'chk',regHtml(d.reg,kat)); setGroup(true); return; }
     S.idInfo=d.info;
     if (d.info.status==='Diserahkan'){ S.idState='dup'; idStat('bad',dupHtml(d.info)); setGroup(false); }
     else { S.idState='wait'; setGroup(false);
@@ -3815,21 +3852,22 @@ function checkId(){
   }).catch(function(e){ if(seq!==S.checkSeq) return; S.idState='err'; idStat('err','Tidak bisa memeriksa ('+esc(e.message)+'). Pengecekan dobel tetap dilakukan saat menyimpan.'); setGroup(true); });
 }
 $('iId').addEventListener('input',function(){ clearTimeout(tId); tId=setTimeout(checkId,550); });
-$('iId').addEventListener('blur',function(){ clearTimeout(tId); if(normId($('iId').value)!==(S.lastChecked||'')) checkId(); });
-$('iId').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); $('iNama').focus(); } });
+$('iId').addEventListener('blur',function(){ clearTimeout(tId); var k=katSel('iKat'); if(k && keyOf(k,$('iId').value)!==(S.lastChecked||'')) checkId(); });
+$('iCari').onclick=function(){ clearTimeout(tId); checkId(true); };
+$('iId').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); clearTimeout(tId); checkId(true); } });
 function kMsg(t){ var el=$('kMsg'); if(!t){el.classList.add('hidden');return;} el.textContent=t; el.classList.remove('hidden'); }
-function resetForm(){ katSet('iKat',''); ['iId','iNama','iUnit','iJab','iHp'].forEach(function(k){$(k).value='';}); S.idState=null; S.lastChecked=''; idStat(''); setGroup(true); padM.clear(); kMsg(''); setTimeout(function(){ if(view==='kit'&&S.sub==='manual') $('iId').focus(); },50); }
+function resetForm(){ katSet('iKat',''); applyKat('i',''); ['iId','iNama','iUnit','iJab','iHp'].forEach(function(k){$(k).value='';}); S.idState=null; S.lastChecked=''; idStat(''); setGroup(true); padM.clear(); kMsg(''); setTimeout(function(){ if(view==='kit'&&S.sub==='manual') $('iId').focus(); },50); }
 $('fKit').onsubmit=function(e){
   e.preventDefault(); kMsg('');
-  var kat=katSel('iKat'), id=normId($('iId').value), nama=$('iNama').value.trim(), unit=$('iUnit').value.trim();
+  var kat=katSel('iKat'), id=keyOf(kat,$('iId').value), nama=$('iNama').value.trim(), unit=$('iUnit').value.trim();
   if (!kat) return kMsg('Pilih kategori: Internal atau Mitra.');
-  if (id.length<4) return kMsg('NIP / NIK / ID wajib diisi (minimal 4 karakter).'), $('iId').focus();
+  if (!keyOk(kat,id)) return kMsg(kat==='Mitra'?'Nomor WhatsApp wajib diisi dengan benar.':'NIP wajib diisi (minimal 4 karakter).'), $('iId').focus();
   if (S.idState==='dup'||S.idState==='wait') return;
   if (!nama) return kMsg('Nama lengkap wajib diisi.'), $('iNama').focus();
-  if (!unit) return kMsg('Unit kerja / instansi wajib diisi.'), $('iUnit').focus();
+  if (!unit) return kMsg((kat==='Mitra'?'Instansi / perusahaan':'Unit kerja')+' wajib diisi.'), $('iUnit').focus();
   if (!padM.has()) return kMsg('Tanda tangan peserta belum ada.');
   var b=$('btnSave'); b.disabled=true; b.textContent='Menyimpan…';
-  apiPost({action:'submit',data:{kategori:kat,id:id,nama:nama,unit:unit,jabatan:$('iJab').value.trim(),hp:$('iHp').value.trim()},ttd:padM.data(),ua:navigator.userAgent.slice(0,150)})
+  apiPost({action:'submit',data:kat==='Mitra'?{kategori:kat,wa:id,ktp:$('iHp').value.trim(),nama:nama,unit:unit,jabatan:$('iJab').value.trim()}:{kategori:kat,id:id,hp:$('iHp').value.trim(),nama:nama,unit:unit,jabatan:$('iJab').value.trim()},ttd:padM.data(),ua:navigator.userAgent.slice(0,150)})
   .then(function(d){
     if (d.ok){ S.sent[id]={nama:nama,unit:unit,waktu:'hari ini '+d.waktu,petugas:S.petugas};
       if (S.units.indexOf(unit)<0){ S.units.push(unit); $('dlUnit').insertAdjacentHTML('beforeend','<option value="'+esc(unit)+'">'); }
@@ -3894,36 +3932,39 @@ function initSelf(){
 function pStat(cls,html){ var el=$('pStat'); el.className='idstat'+(cls?' show '+cls:''); el.innerHTML=html||''; }
 function pGroup(on){ $('pGrp').disabled=!on; padP.setOff(!on); $('pSave').disabled=!on; }
 function pMsg(t){ var el=$('pMsg'); if(!t){el.classList.add('hidden');return;} el.textContent=t; el.classList.remove('hidden'); }
-function selfCheck(){
-  var id=normId($('pId').value); pState=null; S.pLast=id;
-  if (id.length<4){ pStat(''); pGroup(true); return; }
-  var seq=++pSeq; pStat('chk','Memeriksa…');
-  apiPost({action:'self_check',id:id}).then(function(d){
+function selfCheck(force){
+  var kat=katSel('pKat'); if(!kat) return;
+  var id=keyOf(kat,$('pId').value); pState=null; S.pLast=id;
+  if (!keyOk(kat,id)){ pStat(force&&id?'err':'',force&&id?(kat==='Mitra'?'Nomor WhatsApp belum lengkap.':'NIP terlalu pendek.'):''); pGroup(true); return; }
+  var seq=++pSeq; pStat('chk','Mencari data…');
+  apiPost({action:'self_check',id:id,kategori:kat}).then(function(d){
     if (seq!==pSeq) return;
     if (!d.ok) throw new Error(d.error);
-    if (!d.exists){ pState='new'; pStat('ok','✓ Terbaca sebagai '+idKind(id)+'. Silakan lanjut.'); pGroup(true); return; }
-    if (d.status==='Diserahkan'){ pState='dup'; pGroup(false); pStat('bad','<b class="big">Seminar kit sudah diterima</b>NIP/NIK/ID ini tercatat sudah menerima seminar kit pada '+esc(d.waktu)+'. Jika ini keliru, silakan hubungi petugas.'); }
+    if (!d.exists){ pState='new'; if(d.reg&&d.reg.found) fillReg('p',d.reg,force); pStat(d.reg&&d.reg.found?'ok':'chk',regHtml(d.reg,kat)); pGroup(true); return; }
+    if (d.status==='Diserahkan'){ pState='dup'; pGroup(false); pStat('bad','<b class="big">Seminar kit sudah diterima</b>'+(kat==='Mitra'?'Nomor WhatsApp':'NIP')+' ini tercatat sudah menerima seminar kit pada '+esc(d.waktu)+'. Jika ini keliru, silakan hubungi petugas.'); }
     else { pState='wait'; pGroup(false); pStat('wait','<b class="big">Anda sudah terdaftar</b>'+esc(d.nama)+' · antrean <b>'+pad3(d.antrean)+'</b>. Kit belum diambil.<br><button class="btn go" type="button" id="pShowTk">Tampilkan Tiket</button>');
       $('pShowTk').onclick=function(){ tk={id:id,nama:d.nama,unit:'',antrean:d.antrean,kat:d.kategori||''}; ls('sk_ticket',JSON.stringify(tk)); showTicket(); }; }
   }).catch(function(e){ if(seq!==pSeq) return; pState=null; pStat('err','Tidak bisa memeriksa ('+esc(e.message)+'). Anda tetap bisa melanjutkan.'); pGroup(true); });
 }
 var pT=null;
 $('pId').addEventListener('input',function(){ clearTimeout(pT); pT=setTimeout(selfCheck,600); });
-$('pId').addEventListener('blur',function(){ clearTimeout(pT); if(normId($('pId').value)!==(S.pLast||'')) selfCheck(); });
+$('pId').addEventListener('blur',function(){ clearTimeout(pT); var k=katSel('pKat'); if(k && keyOf(k,$('pId').value)!==(S.pLast||'')) selfCheck(); });
+$('pCari').onclick=function(){ clearTimeout(pT); selfCheck(true); };
+$('pId').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); clearTimeout(pT); selfCheck(true); } });
 $('fSelf').onsubmit=function(e){
   e.preventDefault(); pMsg('');
-  var kat=katSel('pKat'), id=normId($('pId').value), nama=$('pNama').value.trim(), unit=$('pUnit').value.trim();
+  var kat=katSel('pKat'), id=keyOf(kat,$('pId').value), nama=$('pNama').value.trim(), unit=$('pUnit').value.trim();
   if (!kat) return pMsg('Pilih kategori: Internal atau Mitra.'), window.scrollTo({top:0,behavior:'smooth'});
-  if (id.length<4) return pMsg('NIP / NIK / ID wajib diisi.'), $('pId').focus();
+  if (!keyOk(kat,id)) return pMsg(kat==='Mitra'?'Nomor WhatsApp wajib diisi dengan benar.':'NIP wajib diisi.'), $('pId').focus();
   if (pState==='dup'||pState==='wait') return;
   if (!nama) return pMsg('Nama lengkap wajib diisi.'), $('pNama').focus();
-  if (!unit) return pMsg('Unit kerja / instansi wajib diisi.'), $('pUnit').focus();
+  if (!unit) return pMsg((kat==='Mitra'?'Instansi / perusahaan':'Unit kerja')+' wajib diisi.'), $('pUnit').focus();
   if (!padP.has()) return pMsg('Tanda tangan belum ada.');
   var b=$('pSave'); b.disabled=true; b.textContent='Mengirim…';
-  apiPost({action:'self_submit',data:{kategori:kat,id:id,nama:nama,unit:unit,jabatan:$('pJab').value.trim(),hp:$('pHp').value.trim()},ttd:padP.data(),ua:navigator.userAgent.slice(0,150)})
+  apiPost({action:'self_submit',data:kat==='Mitra'?{kategori:kat,wa:id,ktp:$('pHp').value.trim(),nama:nama,unit:unit,jabatan:$('pJab').value.trim()}:{kategori:kat,id:id,hp:$('pHp').value.trim(),nama:nama,unit:unit,jabatan:$('pJab').value.trim()},ttd:padP.data(),ua:navigator.userAgent.slice(0,150)})
   .then(function(d){
     if (d.ok || d.pending){ tk={id:id,nama:nama,unit:unit,antrean:d.antrean,kat:d.kategori||kat}; ls('sk_ticket',JSON.stringify(tk)); showTicket(); return; }
-    if (d.dup){ pState='dup'; pGroup(false); pStat('bad','<b class="big">Seminar kit sudah diterima</b>NIP/NIK/ID ini tercatat sudah menerima seminar kit pada '+esc((d.info||{}).waktu||'')+'.'); return; }
+    if (d.dup){ pState='dup'; pGroup(false); pStat('bad','<b class="big">Seminar kit sudah diterima</b>'+(kat==='Mitra'?'Nomor WhatsApp':'NIP')+' ini tercatat sudah menerima seminar kit pada '+esc((d.info||{}).waktu||'')+'.'); return; }
     throw new Error(d.error||'Gagal mengirim');
   }).catch(function(e){ pMsg('Data BELUM terkirim: '+e.message+'. Periksa sinyal lalu tekan Kirim lagi.'); })
   .then(function(){ b.textContent='Kirim & Dapatkan Tiket'; if(pState!=='dup'&&pState!=='wait') b.disabled=false; });
@@ -3943,7 +3984,7 @@ function setTicket(st, waktu){
 }
 function pollTicket(){
   if (!tk || document.hidden || view!=='isi') return;
-  apiPost({action:'self_status',id:tk.id}).then(function(d){
+  apiPost({action:'self_status',id:tk.id,kategori:tk.kat||''}).then(function(d){
     if (!d.ok) return;
     if (!d.exists){ return; }
     if (d.antrean && d.antrean!==tk.antrean){ tk.antrean=d.antrean; $('tNo').textContent=pad3(d.antrean); }
@@ -3953,7 +3994,7 @@ function pollTicket(){
 $('tReset').onclick=function(){
   if (!tk.done && !confirm('Tiket ini akan ditutup dari HP ini. Lanjutkan?')) return;
   clearInterval(tkTimer); ls('sk_ticket',null); tk=null;
-  katSet('pKat',''); ['pId','pNama','pUnit','pJab','pHp'].forEach(function(k){$(k).value='';}); pStat(''); pGroup(true); pMsg(''); padP.clear(); pState=null; S.pLast='';
+  katSet('pKat',''); applyKat('p',''); ['pId','pNama','pUnit','pJab','pHp'].forEach(function(k){$(k).value='';}); pStat(''); pGroup(true); pMsg(''); padP.clear(); pState=null; S.pLast='';
   initSelf();
 };
 
