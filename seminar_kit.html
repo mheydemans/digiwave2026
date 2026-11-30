@@ -22,16 +22,23 @@ button,input,select{font:inherit}
 .top-in{max-width:1200px;margin:0 auto;position:relative;z-index:1}
 .brandrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .logo{width:40px;height:40px;border-radius:10px;background:rgba(255,255,255,.15);display:grid;place-items:center;flex:none}
-.menubtn{border:0;cursor:pointer;transition:background .15s}
-.menubtn:hover,.menubtn[aria-expanded=true]{background:rgba(255,255,255,.28)}
-.menuov{position:fixed;inset:0;z-index:40}
-.menu{position:absolute;top:62px;left:max(16px,calc((100vw - 1200px)/2 + 14px));z-index:41;background:#fff;border-radius:14px;box-shadow:0 12px 32px rgba(10,30,70,.22);padding:8px;min-width:250px;border:1px solid var(--line)}
-.menu a{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:9px;color:var(--ink);text-decoration:none;font-weight:600;font-size:14.5px}
-.menu a:hover{background:#f0f4fb}
-.menu a.on{background:#e3ecfb;color:var(--brand)}
-.menu svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none;opacity:.85}
-.menu .ext{margin-left:auto;color:var(--muted);font-weight:400}
-.menu .msep{height:1px;background:var(--line);margin:6px 4px}
+.hamb{flex:none;width:42px;height:42px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.14);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;cursor:pointer;padding:0}
+.hamb span{display:block;width:18px;height:2px;border-radius:2px;background:#fff}
+.hamb:hover{background:rgba(255,255,255,.24)}
+.scrim{position:fixed;inset:0;background:rgba(10,20,40,.45);opacity:0;pointer-events:none;transition:opacity .2s;z-index:40}
+.scrim.show{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;left:0;bottom:0;width:min(290px,84vw);background:#fff;z-index:41;transform:translateX(-102%);transition:transform .25s ease;display:flex;flex-direction:column;box-shadow:4px 0 24px rgba(0,0,0,.18);padding-bottom:env(safe-area-inset-bottom);visibility:hidden}
+.drawer.open{transform:none;visibility:visible}
+.d-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:18px 16px;background:linear-gradient(135deg,#0b3d91,#1a73e8);color:#fff}
+.d-head b{display:block;font-size:16px} .d-head small{opacity:.85;font-size:12.5px}
+.d-close{background:rgba(255,255,255,.18);border:0;color:#fff;width:32px;height:32px;border-radius:8px;cursor:pointer;font-size:14px}
+.d-nav{display:flex;flex-direction:column;padding:10px;gap:2px;overflow-y:auto}
+.d-nav a{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;background:transparent;padding:12px;border-radius:10px;font-weight:600;font-size:15px;cursor:pointer;color:var(--ink);text-decoration:none}
+.d-nav a svg{color:var(--muted);flex:none}
+.d-nav a:hover{background:#f2f5fb}
+.d-nav a.on{background:#e8f0fe;color:var(--brand)} .d-nav a.on svg{color:var(--brand2)}
+.d-foot{margin-top:auto;padding:14px 16px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+body.noscroll{overflow:hidden}
 .brandrow h1{font-size:19px;margin:0;font-weight:700;letter-spacing:.2px}
 .brandrow .sub{font-size:13px;opacity:.85}
 .who{margin-left:auto;font-size:13px;display:flex;gap:10px;align-items:center}
@@ -194,16 +201,14 @@ table.dt td.nw{white-space:nowrap;font-variant-numeric:tabular-nums}
 .ovc .bar{height:4px;background:#eef1f6;border-radius:9px;overflow:hidden;margin-top:14px}
 .ovc .bar i{display:block;height:100%;background:var(--ok);width:100%}
 @media (max-width:1000px){.kpis{grid-template-columns:1fr 1fr}.kpi.hero{grid-column:1/-1}.grid2{grid-template-columns:1fr}}
-@media (max-width:560px){.tabs{display:none}.top{padding-bottom:14px}.menu{top:60px}.row2{grid-template-columns:1fr}.kpi.hero .val{font-size:46px}.kpi .val{font-size:28px}.wrap{padding:14px 12px 30px}.brandrow h1{font-size:17px}.who{margin-left:0;width:100%}table.rec:not(.dt) th:nth-child(4),table.rec:not(.dt) td:nth-child(4){display:none}.q{grid-template-columns:52px 1fr}.q .btn{grid-column:1/-1}}
+@media (max-width:560px){.tabs{display:none}.top{padding-bottom:14px}.row2{grid-template-columns:1fr}.kpi.hero .val{font-size:46px}.kpi .val{font-size:28px}.wrap{padding:14px 12px 30px}.brandrow h1{font-size:17px}.who{margin-left:0;width:100%}table.rec:not(.dt) th:nth-child(4),table.rec:not(.dt) td:nth-child(4){display:none}.q{grid-template-columns:52px 1fr}.q .btn{grid-column:1/-1}}
 </style>
 </head>
 <body>
 <header class="top" id="top">
   <div class="top-in">
     <div class="brandrow">
-      <button class="logo menubtn" id="menuBtn" type="button" aria-label="Buka menu" aria-haspopup="true" aria-expanded="false">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-      </button>
+      <button class="hamb" id="menuBtn" type="button" aria-label="Buka menu" aria-expanded="false" aria-controls="menu"><span></span><span></span><span></span></button>
       <div>
         <h1 id="tJudul">Seminar Kit · Digiwave 2026</h1>
         <div class="sub" id="tSub">Pencatatan penerimaan seminar kit</div>
@@ -218,15 +223,21 @@ table.dt td.nw{white-space:nowrap;font-variant-numeric:tabular-nums}
   </div>
 </header>
 
-<div class="menuov hidden" id="menuOv"></div>
-<nav class="menu hidden" id="menu" aria-label="Menu utama">
-  <a href="#dashboard" data-m="dash"><svg viewBox="0 0 24 24"><path d="M4 13h6V4H4zm10 7h6V11h-6zM4 20h6v-4H4zm10-9h6V4h-6z"/></svg>Dashboard</a>
-  <a href="#daftar" data-m="daftar"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>Daftar Penerima</a>
-  <a href="#kit" data-m="kit"><svg viewBox="0 0 24 24"><path d="M20 7H4v13h16zM16 7V4H8v3M4 12h16"/></svg>Meja Seminar Kit</a>
-  <a href="#" data-act="laporan"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Unduh Laporan<span class="ext">PDF</span></a>
-  <div class="msep"></div>
-  <a href="index.html"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V10l7-5 7 5v11M10 21v-5h4v5"/></svg>Dashboard Kehadiran<span class="ext">↗</span></a>
-</nav>
+<div class="scrim" id="menuOv"></div>
+<aside class="drawer" id="menu" aria-label="Menu" aria-hidden="true">
+  <div class="d-head">
+    <div><b>Seminar Kit</b><small>Digiwave 2026</small></div>
+    <button class="d-close" id="menuClose" type="button" aria-label="Tutup menu">✕</button>
+  </div>
+  <nav class="d-nav">
+    <a href="#dashboard" data-m="dash"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>Dashboard</a>
+    <a href="#daftar" data-m="daftar"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/></svg>Daftar Penerima</a>
+    <a href="#kit" data-m="kit"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M20 6h-4V4c0-1.11-.89-2-2-2h-4c-1.11 0-2 .89-2 2v2H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-6 0h-4V4h4v2z"/></svg>Meja Seminar Kit</a>
+    <a href="#" data-act="laporan"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>Unduh Laporan</a>
+    <a href="index.html" class="d-ext"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>Dashboard Kehadiran</a>
+  </nav>
+  <div class="d-foot" id="dfoot"></div>
+</aside>
 <main class="wrap">
   <div class="demo hidden" id="demo"><b>Mode demo</b> — <code>API_URL</code> belum diisi. Data hanya contoh dan tidak tersimpan. PIN demo: <b>123456</b>.</div>
 
@@ -3238,12 +3249,18 @@ function route(){
 function keepAwake(){ try{ if('wakeLock' in navigator && !wakeLock) navigator.wakeLock.request('screen').then(function(w){wakeLock=w; w.addEventListener('release',function(){wakeLock=null;});}).catch(function(){}); }catch(e){} }
 document.addEventListener('visibilitychange',function(){ if(!document.hidden && view==='kit') keepAwake(); });
 window.addEventListener('hashchange', route);
-function menuOpen(on){ $('menu').classList.toggle('hidden',!on); $('menuOv').classList.toggle('hidden',!on); $('menuBtn').setAttribute('aria-expanded',on?'true':'false');
-  if(on) [].forEach.call(document.querySelectorAll('#menu a[data-m]'),function(a){ a.classList.toggle('on',a.getAttribute('data-m')===view); }); }
-$('menuBtn').onclick=function(){ menuOpen($('menu').classList.contains('hidden')); };
+function menuOpen(on){
+  $('menu').classList.toggle('open',on); $('menuOv').classList.toggle('show',on);
+  $('menu').setAttribute('aria-hidden',!on); $('menuBtn').setAttribute('aria-expanded',on?'true':'false');
+  document.body.classList.toggle('noscroll',on);
+  if (on){ [].forEach.call(document.querySelectorAll('#menu a[data-m]'),function(a){ a.classList.toggle('on',a.getAttribute('data-m')===view); });
+    var u=S.stats&&S.stats.updated; $('dfoot').textContent=u?'Data diperbarui '+new Date(u).toLocaleTimeString('id-ID'):''; }
+}
+$('menuBtn').onclick=function(){ menuOpen(true); };
+$('menuClose').onclick=function(){ menuOpen(false); };
 $('menuOv').onclick=function(){ menuOpen(false); };
-[].forEach.call(document.querySelectorAll('#menu a'),function(a){ a.addEventListener('click',function(e){ menuOpen(false); if(a.getAttribute('data-act')==='laporan'){ e.preventDefault(); unduhLaporan(); } }); });
-document.addEventListener('keydown',function(e){ if(e.key==='Escape') menuOpen(false); });
+[].forEach.call(document.querySelectorAll('#menu a'),function(a){ a.addEventListener('click',function(e){ menuOpen(false); if(a.getAttribute('data-act')==='laporan'){ e.preventDefault(); unduhLaporan(); } else if(a.getAttribute('data-m')) window.scrollTo({top:0,behavior:'smooth'}); }); });
+document.addEventListener('keydown',function(e){ if(e.key==='Escape' && $('menu').classList.contains('open')) menuOpen(false); });
 
 /* ================= DASHBOARD ================= */
 var tip=document.createElement('div'); tip.className='tip';
@@ -3533,7 +3550,7 @@ function buildPdf(list,imgs){
   doc.setFont('helvetica','bold'); doc.setFontSize(16); doc.setTextColor(21,32,51);
   doc.text(pdfClean('Daftar Penerima Seminar Kit - '+JUDUL.replace(/^Seminar Kit\s*[·-]\s*/,'')),M,15);
   doc.setFont('helvetica','normal'); doc.setFontSize(9.5); doc.setTextColor(91,102,120);
-  doc.text(pdfClean('Jumlah data: '+list.length+' orang ('+ok+' sudah diserahkan, '+(list.length-ok)+' menunggu)   |   Urut: no. antrean   |   Dicetak: '+fmtFull(now.getTime())+' WIB'),M,21);
+  doc.text(pdfClean('Dicetak: '+fmtFull(now.getTime())+' WIB'),M,21);
   var body=list.map(function(r,i){ return [i+1, r.nama, r.unit, r.jab||'-', r.hp||'-', '', r.antrean?pad3(r.antrean):'-', r.petugas||'-', r.status==='Diserahkan'?fmtFull(r.serah):'Belum diserahkan']; });
   doc.autoTable({
     head:[['No.','Nama','Unit Kerja / Instansi','Jabatan','No. HP','Tanda Tangan','No. Antrean','Petugas','Waktu Diserahkan']],
