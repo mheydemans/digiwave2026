@@ -244,6 +244,7 @@ body.vmode #vpage{display:flex}
 #frView .frf input,#frView .frf select{border:1.5px solid var(--line);border-radius:10px;padding:11px 12px;font-size:15px;width:100%;background:#fff;font-family:inherit;letter-spacing:normal;text-align:left}
 #frView .frf input:focus,#frView .frf select:focus{outline:none;border-color:var(--brand2)}
 #frView .btn{width:100%}
+#frView.nopes .frf ~ .frf,#frView.nopes #frSend,#frView.nopes #frMsg{display:none!important}
 .tag.kom{background:#e3f2fd;color:#0d47a1;margin-left:4px}
 .tag.walk{background:#fff4e0;color:#b26a00;margin-left:4px}
 .vforms{margin-top:16px;text-align:center}
@@ -4242,6 +4243,7 @@ var UNIT_KOMDIGI = ["Menteri Komunikasi dan Digital", "Wakil Menteri Komunikasi 
 $('frSatKom').innerHTML='<option value="">— Pilih unit kerja —</option>'+UNIT_KOMDIGI.map(function(u){return '<option>'+esc(u)+'</option>'}).join('');
 function frSyncSat(){
   var v=$('frPes').value, internal=v==='Internal', kom=v==='Eksternal';
+  $('frView').classList.toggle('nopes',!v);   // isian lain disembunyikan sampai jenis peserta dipilih
   $('frSatSel').classList.toggle('hidden',!internal); $('frSatKom').classList.toggle('hidden',!kom); $('frSatTxt').classList.toggle('hidden',internal||kom);
   $('frSatLbl').textContent= internal?'Satuan Kerja' : (kom?'Unit Kerja':(v==='Mitra'?'Instansi/Perusahaan':'Satuan Kerja/Instansi/Perusahaan'));
   $('frSatLbl').setAttribute('for',internal?'frSatSel':(kom?'frSatKom':'frSatTxt'));
