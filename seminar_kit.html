@@ -113,6 +113,9 @@ table.rec mark{background:#fff3b0;color:inherit;border-radius:3px;padding:0 1px}
 .katsel button[data-k=Mitra].on{border-color:#d81b60;background:#fde4ea;box-shadow:0 0 0 3px rgba(216,27,96,.13)} .katsel button[data-k=Mitra].on b{color:#ad1457}
 .kb{display:inline-block;font-size:11.5px;font-weight:700;border-radius:99px;padding:1px 8px;white-space:nowrap;background:#e8f0fe;color:var(--brand)}
 .kb.m{background:#fde4ea;color:#ad1457}
+.cntd{margin-top:4px;display:flex;gap:6px;justify-content:flex-end}
+.cntd .kb{font-size:12.5px;padding:2px 9px}
+.mini .cnt .cntd b{font-size:13.5px;color:inherit;margin-left:2px}
 .catbar{display:inline-flex;gap:4px;background:#e7ebf2;padding:4px;border-radius:12px;margin-bottom:12px}
 .catbar button{border:0;background:none;padding:8px 16px;border-radius:9px;font-weight:600;color:var(--muted);cursor:pointer;font-size:14px}
 .catbar button.on{background:#fff;color:var(--brand);box-shadow:0 1px 3px rgba(0,0,0,.08)}
@@ -390,7 +393,7 @@ table.dt td.nw{white-space:nowrap;font-variant-numeric:tabular-nums}
         <div class="card" id="sAntre">
           <div class="mini">
             <div><h2 style="margin:0">Menunggu Penyerahan</h2><span class="note" style="margin:0">Peserta yang sudah isi form di HP. Cocokkan nama, lalu serahkan kit.</span></div>
-            <div class="cnt">Total diterima: <b class="mTotal">–</b></div>
+            <div class="cnt" style="text-align:right">Total diterima: <b class="mTotal">–</b><div class="cntd"><span class="kb">Internal <b class="mTotI">–</b></span> <span class="kb m">Mitra <b class="mTotM">–</b></span></div></div>
           </div>
           <input class="search" id="qSearch" placeholder="Cari no. antrean, nama, atau NIP/NIK/ID…" autocomplete="off">
           <div id="qList"><div class="empty">Memuat…</div></div>
@@ -401,7 +404,7 @@ table.dt td.nw{white-space:nowrap;font-variant-numeric:tabular-nums}
         <form class="card hidden" id="fKit" autocomplete="off" novalidate>
           <div class="mini">
             <div><h2 style="margin:0">Input Manual</h2><span class="note" style="margin:0">Untuk peserta tanpa HP. Kit langsung tercatat diserahkan.</span></div>
-            <div class="cnt">Total diterima: <b class="mTotal">–</b></div>
+            <div class="cnt" style="text-align:right">Total diterima: <b class="mTotal">–</b><div class="cntd"><span class="kb">Internal <b class="mTotI">–</b></span> <span class="kb m">Mitra <b class="mTotM">–</b></span></div></div>
           </div>
           <div class="f"><label>Kategori <span class="req">*</span></label>
             <div class="katsel" id="iKat" role="radiogroup" aria-label="Kategori"><button type="button" data-k="Internal" role="radio" aria-checked="false"><b>Internal</b><small>UPT &amp; Kantor Pusat</small></button><button type="button" data-k="Mitra" role="radio" aria-checked="false"><b>Mitra</b><small>Tamu / mitra kerja</small></button></div>
@@ -3350,6 +3353,8 @@ function loadStats(){
     S.stats=d; renderDash(d);
     $('sDot').className='dot'; $('sTxt').textContent='Diperbarui '+new Date().toLocaleTimeString('id-ID');
     [].forEach.call(document.querySelectorAll('.mTotal'),function(e){ e.textContent=nf(d.all?d.all.total:d.total); });
+    [].forEach.call(document.querySelectorAll('.mTotI'),function(e){ e.textContent=nf((d.Internal||{}).total); });
+    [].forEach.call(document.querySelectorAll('.mTotM'),function(e){ e.textContent=nf((d.Mitra||{}).total); });
   }).catch(function(e){ $('sDot').className='dot err'; $('sTxt').textContent='Gagal memuat: '+e.message; });
 }
 S.cat='all';
@@ -3691,22 +3696,22 @@ function buildPdf(list,imgs,kat){
       if (g==='Mitra') doc.setTextColor(173,20,87); else doc.setTextColor(11,61,145);
       doc.text(pdfClean(g==='Internal'?'Internal (UPT & Kantor Pusat)':'Mitra'),M,y+3); y+=6;
     }
-    var body=gl.map(function(r,i){ return [i+1, r.nama, r.unit, r.jab||'-', r.hp||'-', '', r.antrean?pad3(r.antrean):'-', r.petugas||'-', r.status==='Diserahkan'?fmtFull(r.serah):'Belum diserahkan']; });
+    var body=gl.map(function(r,i){ return [i+1, r.nama, r.unit, '']; });
     doc.autoTable({
-    head:[['No.','Nama','Unit Kerja / Instansi','Jabatan','No. HP','Tanda Tangan','No. Antrean','Petugas','Waktu Diserahkan']],
+    head:[['No.','Nama',g==='Mitra'?'Instansi / Perusahaan':'Unit / Satuan Kerja','Tanda Tangan']],
     body:body.map(function(r){ return r.map(pdfClean); }), startY:y, margin:{left:M,right:M,bottom:14},
-    styles:{font:'helvetica',fontSize:8.5,cellPadding:1.8,textColor:[21,32,51],lineColor:[227,231,239],lineWidth:0.1,overflow:'linebreak',valign:'middle'},
-    headStyles:{fillColor:[11,61,145],textColor:255,fontStyle:'bold',valign:'middle'},
+    styles:{font:'helvetica',fontSize:10,cellPadding:2.2,textColor:[21,32,51],lineColor:[227,231,239],lineWidth:0.1,overflow:'linebreak',valign:'middle'},
+    headStyles:{fillColor:g==='Mitra'?[173,20,87]:[11,61,145],textColor:255,fontStyle:'bold',valign:'middle'},
     alternateRowStyles:{fillColor:[248,250,253]},
-    columnStyles:{0:{halign:'center',cellWidth:10},1:{cellWidth:42},2:{cellWidth:48},3:{cellWidth:34},4:{cellWidth:28},5:{cellWidth:32,minCellHeight:11},6:{halign:'center',cellWidth:20},7:{cellWidth:26},8:{cellWidth:'auto'}},
+    columnStyles:{0:{halign:'center',cellWidth:14},1:{cellWidth:92},2:{cellWidth:'auto'},3:{cellWidth:62,minCellHeight:14}},
     didDrawCell:function(c){
-      if (c.section!=='body' || c.column.index!==5) return; var img=gi[c.row.index];
+      if (c.section!=='body' || c.column.index!==3) return; var img=gi[c.row.index];
       if (!img){ doc.setFontSize(7.5); doc.setTextColor(150,158,170); doc.text('-',c.cell.x+c.cell.width/2,c.cell.y+c.cell.height/2+1,{align:'center'}); return; }
-      var h=Math.min(c.cell.height-1.6,9.5), w=h*2.5; if(w>c.cell.width-2){ w=c.cell.width-2; h=w/2.5; }
+      var h=Math.min(c.cell.height-1.6,12), w=h*2.5; if(w>c.cell.width-2){ w=c.cell.width-2; h=w/2.5; }
       doc.addImage(img,'PNG',c.cell.x+(c.cell.width-w)/2,c.cell.y+(c.cell.height-h)/2,w,h);
     },
     didDrawPage:function(){ var ph=doc.internal.pageSize.getHeight(); doc.setFontSize(8); doc.setTextColor(140,150,165);
-      doc.text('Dokumen internal - memuat No. HP dan tanda tangan peserta. Jangan disebarluaskan.',M,ph-6);
+      doc.text('Dokumen internal - memuat tanda tangan peserta. Jangan disebarluaskan.',M,ph-6);
       doc.text('Halaman '+doc.internal.getNumberOfPages(),W-M,ph-6,{align:'right'}); }
     });
     if (!gl.length){ doc.setFont('helvetica','normal'); doc.setFontSize(10); doc.setTextColor(91,102,120); doc.text('Belum ada data penerima.',M,doc.lastAutoTable.finalY+8); }
