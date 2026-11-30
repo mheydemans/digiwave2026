@@ -645,7 +645,7 @@ body.vmode #vpage{display:flex}
       <h1 style="font-size:19px">Form Registrasi</h1>
       <p class="s">Isi data Anda untuk registrasi di lokasi acara.</p>
       <div class="frf"><label for="frPes">Peserta</label><select id="frPes"><option value="">— Pilih jenis peserta —</option><option value="Internal">Internal</option><option value="Eksternal">Eksternal</option><option value="Mitra">Mitra</option></select></div>
-      <div class="frf" id="frIdBox"><label for="frId">NIP/NIK</label><input id="frId" inputmode="numeric" maxlength="24" placeholder="NIP 18 digit atau NIK 16 digit"></div>
+      <div class="frf" id="frIdBox"><label for="frId">NIP</label><input id="frId" inputmode="numeric" maxlength="24" placeholder="NIP 18 digit"></div>
       <div class="frf"><label for="frNama">Nama</label><input id="frNama" maxlength="120" placeholder="Nama lengkap"></div>
       <div class="frf"><label for="frSatSel" id="frSatLbl">Satuan Kerja/Instansi/Perusahaan</label>
         <select id="frSatSel" class="hidden"></select>
@@ -4381,7 +4381,7 @@ function frSyncSat(){
   $('frSatSel').classList.toggle('hidden',!internal); $('frSatKom').classList.toggle('hidden',!kom); $('frSatTxt').classList.toggle('hidden',internal||kom);
   $('frSatLbl').textContent= internal?'Satuan Kerja' : (kom?'Unit Kerja':(v==='Mitra'?'Instansi/Perusahaan':'Satuan Kerja/Instansi/Perusahaan'));
   $('frSatLbl').setAttribute('for',internal?'frSatSel':(kom?'frSatKom':'frSatTxt'));
-  $('frId').placeholder= internal?'NIP 18 digit':'NIP 18 digit atau NIK 16 digit';
+  $('frId').placeholder='NIP 18 digit';
 }
 $('frPes').addEventListener('change',frSyncSat); frSyncSat();
 function frShow(on){
@@ -4400,7 +4400,7 @@ $('frView').addEventListener('submit',function(e){
   var sat= pes==='Internal'? $('frSatSel').value : (pes==='Eksternal'? $('frSatKom').value : $('frSatTxt').value.trim());
   function err(t){var x=$('frMsg'); x.className='rmsg no'; x.textContent=t;}
   if(!pes) return err('Pilih jenis peserta.');
-  if(pes!=='Mitra' && (pes==='Internal' ? id.length!==18 : (id.length!==16 && id.length!==18))) return err(pes==='Internal'?'NIP harus 18 digit.':'NIP/NIK harus 16 atau 18 digit.');
+  if(pes!=='Mitra' && (pes==='Internal' ? id.length!==18 : (id.length!==16 && id.length!==18))) return err('NIP harus 18 digit.');
   if(!nama) return err('Nama wajib diisi.');
   if(!sat) return err(pes==='Internal'?'Satuan kerja wajib dipilih.':(pes==='Eksternal'?'Unit kerja wajib dipilih.':'Instansi/perusahaan wajib diisi.'));
   if(!/^08\d{8,11}$/.test(wa)) return err('Nomor WhatsApp tidak valid (contoh: 0812xxxxxxxx).');
