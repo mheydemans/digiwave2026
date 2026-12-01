@@ -3800,7 +3800,7 @@ function renderAll(){
   $('kpiCek').classList.toggle('hidden',!useLog); document.querySelector('.kpis').classList.toggle('k8',useLog); $('kpiEks').classList.toggle('hidden',!useLog); [].forEach.call(document.querySelectorAll('[data-t=eks],[data-t=reg]'),function(b){b.classList.toggle('hidden',!useLog)}); [].forEach.call(document.querySelectorAll('[data-t=log]'),function(b){b.classList.toggle('hidden',!useLog)}); [].forEach.call(document.querySelectorAll('[data-t=reset]'),function(b){b.classList.toggle('hidden',!LOG_API_URL)}); $('fCek').classList.toggle('hidden',!useLog); $('fCekM').classList.toggle('hidden',!useLog);
   if(useLog){
     var offP=P.filter(function(p){return p.hadir==='Offline'}), ci=offP.filter(function(p){return ciTime(p.nip)}).length; $('kUnikSub').textContent+=' - Regis '+ci;
-    var MM=state.mitra||[], ciM={}; MM.forEach(function(m){ if(ciTimeM(m.kode)) ciM[m.kode]=1 }); var nCiM=Object.keys(ciM).length; $('kMitraSub').textContent='konfirmasi hadir - Regis '+nCiM;
+    /* Regis = semua mitra yang sudah registrasi (termasuk lewat Form Registrasi) */ var MM=state.mitra||[], nCiM=Object.keys(state.checkinM||{}).length; $('kMitraSub').textContent='konfirmasi hadir - Regis '+nCiM;
     var nK=Object.keys(state.checkinK||{}).length, tot=Object.keys(state.checkin||{}).length+Object.keys(state.checkinM||{}).length+nK;
     $('kCek').textContent=state.ciErr&&!Object.keys(state.checkin).length?'!':tot;
     $('kCekSub').textContent=state.ciErr?'log gagal dimuat':'Internal '+ci+'/'+offP.length+' · Eksternal '+nK+' · Mitra '+nCiM+'/'+MM.length;

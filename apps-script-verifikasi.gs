@@ -1,6 +1,8 @@
 /**
- * LAST UPDATE: 01 Dec 2026 13.20 WIB
- * Perubahan terakhir: Reset Log juga membersihkan data Form Registrasi: Sheet privat diarsipkan lalu
+ * LAST UPDATE: 01 Dec 2026 13.50 WIB
+ * Perubahan terakhir: Form Registrasi kategori Mitra TIDAK lagi menambah baris ke Sheet Konfirmasi Mitra
+ *                     (data mitra dari Form Registrasi hanya disimpan di Sheet privat & Log Verifikasi).
+ * Sebelumnya: Reset Log juga membersihkan data Form Registrasi: Sheet privat diarsipkan lalu
  *                     dikosongkan, dan baris yang dulu ditambahkan Form Registrasi ke Sheet Form Konfirmasi
  *                     pegawai/mitra dihapus (dicocokkan NIP/WA + waktu yang sama). Jawaban asli Google Form tidak disentuh.
  * Sebelumnya: Reset Log juga mereset modul Seminar Kit (arsip tab Penerima & Ditolak) lewat
@@ -563,12 +565,11 @@ function walkin_(p) {
     if (!already) {
       regData_().appendRow([new Date(), peserta, kat, kat === 'Mitra' ? '' : "'" + idn, nama, sat, "'" + wa]);
       cDel_(['reg']);                                  // WRITE → cache sheet privat dibuang
-      // Internal → masuk data konfirmasi pegawai (Offline); Mitra → masuk data konfirmasi mitra
+      // Internal → masuk data konfirmasi pegawai (Offline).
+      // Mitra TIDAK ditambahkan ke Sheet Konfirmasi Mitra (cukup di Sheet privat & log).
       try {
         if (kat === 'Internal' && !pesertaRows_().some(function (r) { return r.nip === idn; }))
           { appendByHeader_(sheetOf_(PESERTA_ID, PESERTA_GID), { 'timestamp|waktu': new Date(), 'nama': nama, 'nip': "'" + idn, 'satuan|satker|unit': sat, 'kehadiran|konfirmasi': 'Offline' }); cDel_(['peserta']); }
-        if (kat === 'Mitra' && !mitraRows_().some(function (r) { return r.wa === wa; }))
-          { appendByHeader_(sheetOf_(MITRA_ID), { 'timestamp|waktu': new Date(), 'nama': nama, 'instansi|perusahaan|lembaga': sat, 'whatsapp|telepon|ponsel|hp': "'" + wa }); cDel_(['mitra']); }
       } catch (e) { /* tanpa akses edit ke sheet konfirmasi: data tetap aman di sheet privat & log */ }
     }
     // 2) catat ke log sebagai registrasi disetujui
