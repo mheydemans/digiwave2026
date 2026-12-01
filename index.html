@@ -3510,6 +3510,10 @@ function renderReg(){
   // halaman verifikasi
   var lock=state.regOpen===false, vc=document.querySelector('.vcard');
   if(vc){ vc.classList.toggle('locked',lock);
+    // registrasi tutup → kolom NIP/WA & tombol benar-benar nonaktif (tidak bisa diketik / ditekan)
+    var vi=$('vnip'); vi.disabled=lock; $('vbtn').disabled=lock;
+    vi.placeholder= lock ? 'Belum dibuka' : 'NIP atau No. WhatsApp';
+    if(lock && document.activeElement===vi) vi.blur();
     if(lock && !$('frView').classList.contains('hidden')) frShow(false);
     if(lock) showResult({k:'closed',msg:'Registrasi belum dibuka',note:'Silakan scan kembali saat registrasi dibuka oleh panitia.'});
     else if($('vres').className.indexOf('closed')>=0) $('vres').className='result';
@@ -4343,9 +4347,9 @@ function showResult(r){
   $('vres').className='result show '+k; $('vic').textContent={ok:'\u2713',no:'\u2715',warn:'!',closed:'\u2715'}[k]; $('vmsg').textContent=r.msg; $('vwho').innerHTML=r.note;
 }
 $('vform').addEventListener('submit',function(e){
-  e.preventDefault(); var v=$('vnip').value; if(normNip(v).length<5){showResult({ok:false,msg:'NIP tidak valid',note:'Masukkan NIP Anda (angka).'});return}
+  e.preventDefault(); if(state.regOpen===false){renderReg();return} var v=$('vnip').value; if(normNip(v).length<5){showResult({ok:false,msg:'NIP tidak valid',note:'Masukkan NIP Anda (angka).'});return}
   $('vbtn').disabled=true; $('vbtn').textContent='Memeriksa…';
-  function done(){$('vbtn').disabled=false;$('vbtn').textContent='Verifikasi'}
+  function done(){$('vbtn').disabled=state.regOpen===false;$('vbtn').textContent='Verifikasi'}
   function local(extra){
     if(state.regOpen===false){ renderReg(); return Promise.resolve(); }
     var pre = isWaInput(v) && !(state.mitra&&state.mitra.length) ? fetchData(MITRA_SHEET_ID,MITRA_GID).then(buildMitra).catch(function(){}) : Promise.resolve();
