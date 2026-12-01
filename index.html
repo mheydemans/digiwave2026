@@ -366,6 +366,7 @@ body.vmode #vpage{display:flex}
     <a href="seminar_kit.html" class="d-link"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M20 6h-3V4c0-1.1-.9-2-2-2H9c-1.1 0-2 .9-2 2v2H4c-1.1 0-2 .9-2 2v11c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zM9 4h6v2H9V4zm11 15H4V8h16v11zm-9-9h2v3h3v2h-3v3h-2v-3H8v-2h3v-3z"/></svg>Seminar Kit</a>
     <button data-t="log" class="d-log hidden"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></svg>Log Regis</button>
     <button data-t="kualitas" class=""><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm-1.06 13.54L7.4 12l1.41-1.41 2.12 2.12 4.24-4.24 1.41 1.41-5.64 5.66z"/></svg>Kualitas Data</button>
+    <button data-t="laporan" class="d-lap hidden"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>Unduh Laporan</button>
     <button data-t="regctl" class="d-reg hidden"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 17a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm6-9h-1V6A5 5 0 0 0 7 6h2a3 3 0 0 1 6 0v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm0 12H6V10h12v10z"/></svg><span id="dRegLbl">Buka / Tutup Registrasi</span></button>
     <button data-t="reset" class="d-reset hidden"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/></svg>Reset Log</button>
   </nav>
@@ -591,6 +592,21 @@ body.vmode #vpage{display:flex}
       </form>
       <div id="gStep2" class="hidden"><button class="btn" id="gBtn" type="button">Buka</button></div>
       <div class="rmsg hidden" id="gMsg"></div>
+    </div>
+  </section>
+
+  <!-- UNDUH LAPORAN (hanya dari menu garis tiga) -->
+  <section data-p="laporan" class="hidden">
+    <div class="card rcard">
+      <h2>Unduh Laporan</h2>
+      <p class="muted" style="margin-top:0">Laporan PDF peserta yang <b>sudah registrasi</b>, dikelompokkan per jenis peserta, lengkap dengan <b>tanda tangan elektronik (TTE)</b> dan rekap di bagian bawah.</p>
+      <form id="lapForm" autocomplete="off">
+        <div class="field"><label for="lapKat">Jenis peserta</label>
+          <select id="lapKat"><option value="">— Pilih jenis peserta —</option><option value="Semua">Semua jenis peserta</option><option value="Internal">Internal</option><option value="Eksternal">Eksternal</option><option value="Mitra">Mitra</option></select></div>
+        <div class="field" id="lapPwBox"><label for="lapPwd">Password</label><input id="lapPwd" type="password" autocomplete="current-password"></div>
+        <button class="btn pdfbtn" id="lapBtn" type="submit"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M20 2H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-8.5 7.5c0 .83-.67 1.5-1.5 1.5H9v2H7.5V7H10c.83 0 1.5.67 1.5 1.5v1zm5 2c0 .83-.67 1.5-1.5 1.5h-2.5V7H15c.83 0 1.5.67 1.5 1.5v3zm4-3H19v1h1.5V11H19v2h-1.5V7h3v1.5zM9 9.5h1v-1H9v1zM4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm10 5.5h1v-3h-1v3z"/></svg> Unduh PDF</button>
+      </form>
+      <div class="rmsg hidden" id="lapMsg"></div>
     </div>
   </section>
 
@@ -3850,7 +3866,7 @@ function renderAll(){
   $('kUnik').textContent=P.length; $('kUnikSub').textContent='Konfirmasi offline: '+off+' - online: '+on;
 
   var useLog=!!(LOG_API_URL||LOG_SHEET_ID);
-  $('kpiCek').classList.toggle('hidden',!useLog); document.querySelector('.kpis').classList.toggle('k8',useLog); $('kpiEks').classList.toggle('hidden',!useLog); [].forEach.call(document.querySelectorAll('[data-t=eks],[data-t=reg]'),function(b){b.classList.toggle('hidden',!useLog)}); [].forEach.call(document.querySelectorAll('[data-t=log]'),function(b){b.classList.toggle('hidden',!useLog)}); [].forEach.call(document.querySelectorAll('[data-t=reset]'),function(b){b.classList.toggle('hidden',!LOG_API_URL)}); $('fCek').classList.toggle('hidden',!useLog); $('fCekM').classList.toggle('hidden',!useLog);
+  $('kpiCek').classList.toggle('hidden',!useLog); document.querySelector('.kpis').classList.toggle('k8',useLog); $('kpiEks').classList.toggle('hidden',!useLog); [].forEach.call(document.querySelectorAll('[data-t=eks],[data-t=reg]'),function(b){b.classList.toggle('hidden',!useLog)}); [].forEach.call(document.querySelectorAll('[data-t=log]'),function(b){b.classList.toggle('hidden',!useLog)}); [].forEach.call(document.querySelectorAll('[data-t=reset],[data-t=laporan]'),function(b){b.classList.toggle('hidden',!LOG_API_URL)}); $('fCek').classList.toggle('hidden',!useLog); $('fCekM').classList.toggle('hidden',!useLog);
   if(useLog){
     var offP=P.filter(function(p){return p.hadir==='Offline'}), ci=offP.filter(function(p){return ciTime(p.nip)}).length; $('kUnikSub').textContent+=' | Regis: '+ci;
     /* Regis = semua mitra yang sudah registrasi (termasuk lewat Form Registrasi) */ var MM=state.mitra||[], nCiM=Object.keys(state.checkinM||{}).length; $('kMitraSub').textContent='Konfirmasi hadir: '+MM.length+' | Regis: '+nCiM;
@@ -4132,6 +4148,84 @@ $('rYes').addEventListener('click',function(){
   }).catch(function(err){ rMsg('no',esc(err.message)); })
   .finally(function(){y.disabled=false;y.textContent='Ya, reset sekarang'; $('rConfirm').classList.add('hidden')});
 });
+
+// ---------- UNDUH LAPORAN (PDF registrasi + TTE) ----------
+function lapMsg(cls,html){ var m=$('lapMsg'); if(!cls){m.className='rmsg hidden';return} m.className='rmsg '+cls; m.innerHTML=html; }
+function loadImg(src){ return new Promise(function(res){ if(!src) return res(null); var i=new Image(); i.onload=function(){res(i)}; i.onerror=function(){res(null)}; i.src=src; }); }
+$('lapForm').addEventListener('submit',function(e){
+  e.preventDefault(); lapMsg('');
+  var kat=$('lapKat').value; if(!kat){ lapMsg('no','Pilih jenis peserta terlebih dahulu.'); return; }
+  var pw=$('lapPwd').value;
+  if(!state.lHash && !pw){ lapMsg('no','Masukkan password.'); return; }
+  var b=$('lapBtn'), lbl=b.innerHTML; b.disabled=true; b.textContent='Menyiapkan laporan…';
+  // jendela PDF dibuka langsung saat tombol ditekan (agar tidak diblokir browser HP)
+  var mobile=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));
+  var win=mobile? window.open('','_blank') : null;
+  (state.lHash? Promise.resolve(state.lHash) : sha256Hex(pw)).then(function(h){
+    return postJSON(LOG_API_URL,{action:'laporan',h:h,kat:kat},120000).then(function(d){ return {d:d,h:h}; });
+  }).then(function(x){
+    var d=x.d; if(!d||!d.ok){ state.lHash=null; $('lapPwBox').classList.remove('hidden'); throw new Error((d&&d.error)||'Gagal mengambil data.'); }
+    state.lHash=x.h; $('lapPwd').value=''; $('lapPwBox').classList.add('hidden');
+    return Promise.all(d.rows.map(function(r){ return loadImg(r.ttd); })).then(function(imgs){ return makeLaporan(kat,d.rows,imgs,win); });
+  }).then(function(res){
+    lapMsg('ok','✓ Laporan dibuat: <b>'+res.rows+'</b> peserta'+(res.noTtd?' ('+res.noTtd+' tanpa TTE)':'')+'.');
+  }).catch(function(err){ if(win) try{win.close()}catch(x){} lapMsg('no',esc(/Tidak dapat|Waktu habis/.test(err.message)?'Gagal terhubung. Coba lagi.':err.message)); })
+  .finally(function(){ b.disabled=false; b.innerHTML=lbl; });
+});
+function makeLaporan(kat,rows,imgs,win){
+  // "Semua": dikelompokkan (urutan & judul grup tetap) + rekap. Pilihan lain: satu daftar tanpa grup & rekap.
+  var ALL=kat==='Semua', KATS=ALL?['Internal','Eksternal','Mitra']:[kat], groups={};
+  var LBL={Internal:'Internal (DJID)',Eksternal:'Eksternal (KOMDIGI)',Mitra:'Mitra Kerja'};
+  KATS.forEach(function(k){groups[k]=[]});
+  rows.forEach(function(r,i){ if(groups[r.kat]) groups[r.kat].push({r:r,img:imgs[i]}); });
+  var byName=function(a,b){ return String(a.r.nama||'').localeCompare(String(b.r.nama||''),'id',{sensitivity:'base'}); };
+  KATS.forEach(function(k){ groups[k].sort(byName); });                 // urut abjad nama
+  var doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'}), W=doc.internal.pageSize.getWidth(), M=14, BLUE=[11,61,145];
+  doc.setFillColor(BLUE[0],BLUE[1],BLUE[2]); doc.rect(0,0,W,4,'F');
+  doc.setFont('helvetica','bold'); doc.setFontSize(18); doc.setTextColor(21,32,51);
+  doc.text('Daftar Registrasi Acara Puncak Digiwave 2026',M,17);
+  var body=[], imgOf={}, noTtd=0, total=0;
+  KATS.forEach(function(k){
+    var g=groups[k]; total+=g.length;
+    if(ALL) body.push([{content:LBL[k]+' ('+g.length+')',colSpan:4,styles:{fillColor:[232,240,254],textColor:[13,71,161],fontStyle:'bold',minCellHeight:8,valign:'middle'}}]);
+    if(!g.length) body.push([{content:'Belum ada peserta yang registrasi.',colSpan:4,styles:{textColor:[120,130,145],minCellHeight:8}}]);
+    g.forEach(function(x,i){ if(!x.img) noTtd++; imgOf[body.length]=x.img||null; body.push([String(i+1),pdfClean(x.r.nama||'-'),pdfClean(x.r.sat||'-'),x.img?'':'-']); });
+  });
+  doc.autoTable({
+    head:[['No.','Nama','Unit Kerja / Instansi / Perusahaan','Tanda Tangan']], body:body, startY:24, margin:{left:M,right:M,bottom:14},
+    styles:{font:'helvetica',fontSize:10,cellPadding:2.2,textColor:[21,32,51],lineColor:[227,231,239],lineWidth:0.1,valign:'middle',overflow:'linebreak'},
+    headStyles:{fillColor:BLUE,textColor:255,fontStyle:'bold',fontSize:11,minCellHeight:10},
+    bodyStyles:{minCellHeight:16},
+    columnStyles:{0:{cellWidth:16},1:{cellWidth:62},3:{cellWidth:62,halign:'center'}},
+    didDrawCell:function(d){
+      if(d.section!=='body'||d.column.index!==3) return; var im=imgOf[d.row.index]; if(!im) return;
+      var bw=d.cell.width-4, bh=d.cell.height-3, k=Math.min(bw/im.naturalWidth, bh/im.naturalHeight), w=im.naturalWidth*k, h=im.naturalHeight*k;
+      try{ doc.addImage(im,'PNG',d.cell.x+(d.cell.width-w)/2,d.cell.y+(d.cell.height-h)/2,w,h); }catch(x){}
+    },
+  });
+  // rekap per jenis peserta + total (hanya untuk pilihan "Semua")
+  var ph=doc.internal.pageSize.getHeight();
+  if(ALL){
+  var y=doc.lastAutoTable.finalY+8, need=8+(KATS.length+2)*8;
+  if(y+need>ph-14){ doc.addPage(); y=18; }
+  doc.setFont('helvetica','bold'); doc.setFontSize(12); doc.setTextColor(21,32,51); doc.text('Rekap',M,y);
+  var rek=KATS.map(function(k){return [LBL[k],String(groups[k].length)]});
+  doc.autoTable({
+    head:[['Jenis Peserta','Jumlah']], body:rek, foot:[['Total keseluruhan',String(total)]], startY:y+3, margin:{left:M}, tableWidth:110,
+    styles:{font:'helvetica',fontSize:10,cellPadding:2.2,lineColor:[227,231,239],lineWidth:0.1,textColor:[21,32,51]},
+    headStyles:{fillColor:BLUE,textColor:255,fontStyle:'bold'}, footStyles:{fillColor:[232,240,254],textColor:[13,71,161],fontStyle:'bold'},
+    columnStyles:{1:{halign:'right',cellWidth:30}}, showFoot:'lastPage',
+    didParseCell:function(d){ if(d.section==='foot'&&d.column.index===1) d.cell.styles.halign='right'; }
+  });
+  }
+  // nomor halaman di semua halaman
+  for(var pg=1,np=doc.internal.getNumberOfPages(); pg<=np; pg++){ doc.setPage(pg); doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(140,150,165); doc.text('Halaman '+pg+' dari '+np,W-M,ph-6,{align:'right'}); }
+  var now=new Date(), pad=function(n){return String(n).padStart(2,'0')};
+  var fname='Laporan-Registrasi-'+kat+'_'+now.getFullYear()+pad(now.getMonth()+1)+pad(now.getDate())+'-'+pad(now.getHours())+pad(now.getMinutes())+'.pdf';
+  if(win){ try{ var url=doc.output('bloburl',{filename:fname}); win.location.href=url; }catch(x){ doc.save(fname); } }
+  else doc.save(fname);
+  return {rows:total,noTtd:noTtd,file:fname};
+}
 
 // ---------- EKSPOR PDF ----------
 function selText(id){var s=$(id); return s&&s.value? s.options[s.selectedIndex].text : ''}
