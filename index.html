@@ -523,10 +523,11 @@ body.vmode #vpage{display:flex}
           <ol class="steps">
             <li>Peserta scan QR → terbuka halaman verifikasi.</li>
             <li>Peserta memasukkan NIP (pegawai) atau nomor WhatsApp (mitra kerja). Sistem mengenali otomatis dari formatnya.</li>
-            <li>Jika NIP tidak ditemukan → <b style="color:var(--warn)">"Anda belum melakukan konfirmasi kehadiran…"</b> beserta tautan formulir.</li>
-            <li>Jika NIP ditemukan dan minimal satu isian berstatus <b>Offline</b> → <b style="color:var(--ok)">"Anda terdaftar offline - silahkan masuk"</b>.</li>
-            <li>Selain itu (semua isian Online) → <b style="color:var(--bad)">"Anda terdaftar online - ditolak masuk"</b>.</li>
-            <li>Mitra: nomor WhatsApp ditemukan di Form Konfirmasi Mitra → <b style="color:var(--ok)">"Anda terdaftar sebagai Mitra Kerja - silahkan masuk"</b>; tidak ditemukan → tautan Form Konfirmasi Mitra.</li>
+            <li>Jika NIP ditemukan pada data konfirmasi status <b>Offline</b> → Otomatis <b style="color:var(--ok)">DISETUJUI</b> Registrasi.</li>
+            <li>Jika NIP ditemukan pada data konfirmasi status <b>Online</b> → <b style="color:var(--bad)">DITOLAK</b> Registrasi.</li>
+            <li>Jika NIP tidak ditemukan maka isi <b>Form Registrasi</b> → <b style="color:var(--ok)">DISETUJUI</b> Registrasi.</li>
+            <li>Mitra: nomor WhatsApp ditemukan pada data konfirmasi → Otomatis <b style="color:var(--ok)">DISETUJUI</b> Registrasi.</li>
+            <li>Eksternal: isi data <b>11111</b> (angka 1 sebanyak 5x) agar memicu tombol isi <b>Form Registrasi</b> → <b style="color:var(--ok)">DISETUJUI</b> Registrasi.</li>
           </ol>
           <div class="logst" id="logStatus"></div>
           <div class="field">
@@ -4241,7 +4242,7 @@ function defaultVUrl(){return location.href.split('#')[0].replace(/[?&]mode=veri
 $('qrUrl').value=defaultVUrl();
 function drawLogStatus(){
   var el=$('logStatus'); if(!el) return;
-  if(LOG_API_URL){el.className='logst on'; el.textContent='✓ Pencatatan aktif — setiap hasil verifikasi tercatat di Google Sheet "Log Verifikasi".'+(state.ciErr?' (Ringkasan registrasi gagal dimuat: '+state.ciErr+')':'')}
+  if(LOG_API_URL){el.className='logst hidden'; el.textContent='';}   // kotak hijau "Pencatatan aktif" tidak ditampilkan
   else {el.className='logst off'; el.textContent='Pencatatan ke Google Sheet belum aktif. Verifikasi tetap berjalan, tetapi hasilnya tidak tersimpan.'}
 }
 function drawQR(){
@@ -4400,7 +4401,7 @@ $('frOpen').addEventListener('click',function(){
   if(state.regOpen===false){renderReg();return}
   // bawa NIP / No. WhatsApp yang tadi diverifikasi ke Form Registrasi (tidak perlu mengetik ulang)
   var raw=$('vnip').value, d=normNip(raw);
-  if(isWaInput(raw)) $('frWa').value=normWa(raw); else if(d) $('frId').value=d;
+  if(isWaInput(raw)) $('frWa').value=normWa(raw); else if(d.length===16||d.length===18) $('frId').value=d;   // kode pemicu seperti 11111 tidak ikut terbawa
   frShow(true);
 });
 $('frBack').addEventListener('click',function(){ frShow(false); });
