@@ -4390,7 +4390,13 @@ function frShow(on){
   $('frOpen').classList.toggle('hidden', on || !state.lastNF);
   if(on){ $('frMsg').className='rmsg hidden'; setTimeout(function(){$('frPes').focus()},50); }
 }
-$('frOpen').addEventListener('click',function(){ if(state.regOpen===false){renderReg();return} frShow(true); });
+$('frOpen').addEventListener('click',function(){
+  if(state.regOpen===false){renderReg();return}
+  // bawa NIP / No. WhatsApp yang tadi diverifikasi ke Form Registrasi (tidak perlu mengetik ulang)
+  var raw=$('vnip').value, d=normNip(raw);
+  if(isWaInput(raw)) $('frWa').value=normWa(raw); else if(d) $('frId').value=d;
+  frShow(true);
+});
 $('frBack').addEventListener('click',function(){ frShow(false); });
 $('frView').addEventListener('input',function(){ $('frMsg').className='rmsg hidden'; });
 $('frView').addEventListener('submit',function(e){
