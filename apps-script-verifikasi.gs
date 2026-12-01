@@ -1,7 +1,10 @@
 /**
- * LAST UPDATE: 01 Dec 2026 11.30 WIB
- * Perubahan terakhir: Optimasi kecepatan — cache CacheService untuk data peserta, mitra, sheet privat,
- *                     indeks log & status registrasi; cache diperbarui setelah setiap penulisan.
+ * LAST UPDATE: 01 Dec 2026 12.40 WIB
+ * Perubahan terakhir: Reset Log juga mereset modul Seminar Kit (arsip tab Penerima & Ditolak) lewat
+ *                     panggilan server ke server (SEMKIT_URL). Butuh izin "terhubung ke layanan eksternal":
+ *                     jalankan setup() sekali dari editor setelah menempel kode ini.
+ * Sebelumnya: Optimasi kecepatan — cache CacheService untuk data peserta, mitra, sheet privat,
+ *             indeks log & status registrasi; cache diperbarui setelah setiap penulisan.
  */
 
 /**
@@ -21,7 +24,8 @@
  *  - action=walkin  : Form Registrasi di lokasi (Internal / Eksternal / Mitra). Hasil di log: "Isi Form Registrasi". Data lengkap disimpan
  *                     di Sheet PRIVAT "Registrasi Langsung Digiwave 2026" (dibuat otomatis, ID di Script
  *                     Properties REG_DATA_ID), lalu dicatat "Disetujui" di log.
- *  - action=reset   : pindahkan isi log ke tab arsip lalu kosongkan log (butuh password).
+ *  - action=reset   : pindahkan isi log ke tab arsip lalu kosongkan log (butuh password), lalu minta
+ *                     modul Seminar Kit mengarsipkan data penerimanya (password yang sama).
  *  - action=status  : status registrasi (Buka/Tutup) dari tab "Pengaturan".
  *  - action=setreg  : buka / tutup registrasi (butuh password). Saat Tutup, verifikasi ditolak & tidak dicatat.
  *
@@ -36,6 +40,8 @@ const MITRA_ID    = '1NGtIN89bHyVUo7xG1pTENzwLWsj-NaN_HI9jUziOu5M'; // Sheet has
 const LOG_SHEET   = 'Log Verifikasi';                                 // Nama tab log (dibuat otomatis)
 const SET_SHEET   = 'Pengaturan';                                    // Tab status registrasi (dibuat otomatis)
 const TZ          = 'Asia/Jakarta';
+// Web App modul Seminar Kit (ikut direset saat Reset Log). Kosongkan ('') bila tidak ingin ikut direset.
+const SEMKIT_URL  = 'https://script.google.com/macros/s/AKfycby1c-2jwvZlCuVbLGSTY_sDdG8WGUdci8IuNBDdqe8HvcQicaWi8n-XVs4FHZPB2iRDlg/exec';
 // =======================
 
 // ===== CACHE (CacheService) =====
@@ -369,20 +375,41 @@ function checkPwd_(h, prop) {
 function reset_(p) {
   const c = checkPwd_(p.h);
   if (!c.ok) return c;
+  const out = { ok: true, archived: 0 };
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const sh = logSheet_();
     const last = sh.getLastRow();
-    if (last < 2) return { ok: true, archived: 0 };
-    const name = 'Arsip ' + Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH.mm.ss');
-    sh.copyTo(ss).setName(name);                                   // cadangan lengkap
-    sh.getRange(2, 1, last - 1, Math.max(11, sh.getLastColumn())).clearContent(); // kosongkan log (judul tetap)
-    cDel_(['logidx', 'logresp']);                                  // WRITE → cache log dibuang
-    return { ok: true, archived: last - 1, sheet: name };
+    if (last >= 2) {
+      const name = 'Arsip ' + Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH.mm.ss');
+      sh.copyTo(ss).setName(name);                                   // cadangan lengkap
+      sh.getRange(2, 1, last - 1, Math.max(11, sh.getLastColumn())).clearContent(); // kosongkan log (judul tetap)
+      out.archived = last - 1; out.sheet = name;
+    }
+    cDel_(['logidx', 'logresp']);                                    // WRITE → cache log dibuang
   } finally {
     lock.releaseLock();
+  }
+  out.semkit = resetSemkit_(p.h);   // di luar kunci: panggilan HTTP bisa butuh beberapa detik
+  return out;
+}
+
+// Minta modul Seminar Kit mengarsipkan datanya. Password tidak dikirim sebagai teks: hanya hash SHA-256
+// yang sama dengan yang dikirim dashboard; Seminar Kit mencocokkannya dengan RESET_PASSWORD miliknya.
+function resetSemkit_(h) {
+  if (!SEMKIT_URL) return { ok: false, skipped: true, error: 'SEMKIT_URL belum diisi.' };
+  try {
+    const r = UrlFetchApp.fetch(SEMKIT_URL, {
+      method: 'post', contentType: 'text/plain;charset=utf-8',
+      payload: JSON.stringify({ action: 'reset_all', h: String(h || '') }),
+      muteHttpExceptions: true, followRedirects: true
+    });
+    const d = JSON.parse(r.getContentText());
+    return d && typeof d === 'object' ? d : { ok: false, error: 'Jawaban Seminar Kit tidak dikenali.' };
+  } catch (e) {
+    return { ok: false, error: 'Tidak dapat menghubungi modul Seminar Kit (' + String(e).slice(0, 120) + ').' };
   }
 }
 

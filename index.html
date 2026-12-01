@@ -97,7 +97,7 @@ main.wrap{margin-top:-44px}
 .rconfirm{margin-top:12px;background:var(--bad-bg);color:#7a1717;border-radius:10px;padding:12px;font-size:13.5px}
 .rbtns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 .rmsg{margin-top:14px;border-radius:10px;padding:10px 12px;font-size:13.5px}
-.rmsg.ok{background:var(--ok-bg);color:var(--ok)} .rmsg.no{background:var(--bad-bg);color:var(--bad)}
+.rmsg.ok{background:var(--ok-bg);color:var(--ok)} .rmsg.no{background:var(--bad-bg);color:var(--bad)} .rmsg.warn{background:#fff4e0;color:#8a4b00}
 .pdfbtn{order:99;flex:0 0 auto;background:#fff;color:#c62828;border:1.5px solid #f2b8b5;padding:8px 14px}
 .pdfbtn:hover{background:#fdecec}
 @media (max-width:640px){.pdfbtn{flex:1 1 100%}}
@@ -587,7 +587,7 @@ body.vmode #vpage{display:flex}
   <section data-p="reset" class="hidden">
     <div class="card rcard">
       <h2>Reset Log Regis</h2>
-      <p class="muted" style="margin-top:0">Mengosongkan Log Regis sehingga hitungan registrasi mulai dari 0. Isi log lama dipindahkan ke tab arsip di Google Sheet (tidak hilang).</p>
+      <p class="muted" style="margin-top:0">Mengosongkan Log Regis sehingga hitungan registrasi mulai dari 0 dan nomor seminar kit mulai dari 001. Data penerima di modul <b>Seminar Kit</b> juga ikut direset. Semua data lama dipindahkan ke tab arsip di Google Sheet masing-masing (tidak hilang).</p>
       <form id="rAuth" autocomplete="off">
         <div class="field"><label for="rPwd">Password</label><input id="rPwd" type="password" autocomplete="current-password" required></div>
         <button class="btn" id="rAuthBtn" type="submit">Masuk</button>
@@ -596,7 +596,7 @@ body.vmode #vpage{display:flex}
         <div class="rinfo" id="rInfo"></div>
         <button class="btn danger" id="rBtn" type="button">Reset</button>
         <div id="rConfirm" class="hidden rconfirm">
-          <b>Yakin reset log?</b> Semua data Log Regis akan dikosongkan dan angka Sudah Registrasi kembali ke 0.
+          <b>Yakin reset?</b> Log Regis dikosongkan (angka Sudah Registrasi kembali ke 0) dan data penerima Seminar Kit (tanda tangan &amp; serah terima) diarsipkan.
           <div class="rbtns"><button class="btn danger" id="rYes" type="button">Ya, reset sekarang</button><button class="btn light" id="rNo" type="button">Batal</button></div>
         </div>
       </div>
@@ -4062,7 +4062,9 @@ $('rYes').addEventListener('click',function(){
     if(!d||!d.ok) throw new Error((d&&d.error)||'Reset gagal.');
     state.log=[]; state.checkin={}; renderAll();
     $('rStep2').classList.add('hidden'); state.rHash=null;
-    rMsg('ok','✓ Log berhasil direset. '+(d.archived? '<b>'+d.archived+'</b> baris dipindahkan ke tab <b>'+esc(d.sheet)+'</b> di Google Sheet.':'Log memang sudah kosong.')+' Angka Sudah Registrasi kembali ke 0.');
+    var sk=d.semkit||{}, skTxt= sk.ok ? '<br>✓ Seminar Kit direset: '+(sk.archived||sk.ditolak? '<b>'+(sk.archived||0)+'</b> data penerima diarsipkan.' : 'data memang sudah kosong.')
+      : (sk.skipped? '' : '<br>⚠ <b>Seminar Kit belum direset:</b> '+esc(sk.error||'tidak ada jawaban')+' Jalankan arsipkanDataUjiCoba() di script Seminar Kit bila perlu.');
+    rMsg(sk.ok||sk.skipped?'ok':'warn','✓ Log berhasil direset. '+(d.archived? '<b>'+d.archived+'</b> baris dipindahkan ke tab <b>'+esc(d.sheet)+'</b> di Google Sheet.':'Log memang sudah kosong.')+' Angka Sudah Registrasi kembali ke 0.'+skTxt);
     setTimeout(function(){load().catch(function(){})},1500);
   }).catch(function(err){ rMsg('no',esc(err.message)); })
   .finally(function(){y.disabled=false;y.textContent='Ya, reset sekarang'; $('rConfirm').classList.add('hidden')});
