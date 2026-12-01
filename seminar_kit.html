@@ -393,7 +393,7 @@ table.dt td.nw{white-space:nowrap;font-variant-numeric:tabular-nums}
         <div class="card" id="sAntre">
           <div class="mini">
             <div><h2 style="margin:0">Daftar Nomor Seminar Kit</h2><span class="note" style="margin:0">Dari Log Verifikasi. Tombol Serahkan aktif setelah peserta tanda tangan.</span></div>
-            <div class="cnt" style="text-align:right">Total diterima: <b class="mTotal">–</b></div>
+            <div class="cnt" style="text-align:right;line-height:1.5">Belum TTD: <b id="qBelum">–</b><br>Belum ambil kit: <b id="qTtd">–</b></div>
           </div>
           <div class="qtool"><input class="search" id="qSearch" placeholder="Cari no. kit, nama, atau satker…" autocomplete="off"><select id="qFil" aria-label="Status"><option value="open">Belum diserahkan</option><option value="ttd">Siap diserahkan (sudah TTD)</option><option value="belum">Belum tanda tangan</option><option value="serah">Sudah diserahkan</option><option value="all">Semua</option></select></div>
           <div class="chips" id="qChips" style="margin-bottom:6px"></div>
@@ -3786,7 +3786,8 @@ function loadQueue(){
   if (!S.pin || qBusy) return; qBusy=true;
   apiPost({action:'queue'}).then(function(d){
     if (!d.ok){ if(d.auth===false) return forceRelogin(d.error); throw new Error(d.error); }
-    S.queue=d.list||[]; $('qBadge').textContent=S.queue.filter(function(x){return x.st==='ttd';}).length; renderQueue();
+    S.queue=d.list||[]; var nb=S.queue.filter(function(x){return x.st==='belum';}).length, nt=S.queue.filter(function(x){return x.st==='ttd';}).length;
+    $('qBadge').textContent=nb+nt; $('qBelum').textContent=nf(nb); $('qTtd').textContent=nf(nt); renderQueue();
     $('qDot').className='dot'; $('qTxt').textContent='Diperbarui '+new Date().toLocaleTimeString('id-ID')+' · otomatis tiap 5 detik';
   }).catch(function(e){ $('qDot').className='dot err'; $('qTxt').textContent='Gagal memuat daftar: '+e.message; })
   .then(function(){ qBusy=false; });
