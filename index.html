@@ -393,10 +393,10 @@ body.vmode #vpage{display:flex}
   <!-- RINGKASAN -->
   <section data-p="ringkasan">
     <div class="kpis">
-      <div class="card kpi cek hidden" id="kpiCek" data-go="cek" role="button" tabindex="0" title="Lihat Daftar Registrasi"><div class="lab">Sudah Registrasi</div><div class="val" id="kCek">–</div><div class="sub" id="kCekSub">&nbsp;</div></div>
-      <div class="card kpi int" data-go="all" role="button" tabindex="0" title="Lihat Daftar Internal"><div class="lab">Internal</div><div class="val" id="kUnik">–</div><div class="sub" id="kUnikSub">&nbsp;</div></div>
+      <div class="card kpi cek hidden" id="kpiCek" data-go="cek" role="button" tabindex="0" title="Lihat Daftar Registrasi"><div class="lab">Registrasi</div><div class="val" id="kCek">–</div><div class="sub" id="kCekSub">&nbsp;</div></div>
+      <div class="card kpi int" data-go="all" role="button" tabindex="0" title="Lihat Daftar Internal"><div class="lab">Internal (Data Konfirmasi)</div><div class="val" id="kUnik">–</div><div class="sub" id="kUnikSub">&nbsp;</div></div>
       <div class="card kpi eks hidden" id="kpiEks" data-go="eks" role="button" tabindex="0" title="Lihat Daftar Eksternal"><div class="lab">Eksternal</div><div class="val" id="kEks">–</div><div class="sub" id="kEksSub">registrasi berhasil</div></div>
-      <div class="card kpi mitra" data-go="mitra" role="button" tabindex="0" title="Lihat Daftar Mitra"><div class="lab">Mitra Kerja</div><div class="val" id="kMitra">–</div><div class="sub" id="kMitraSub">konfirmasi hadir</div></div>
+      <div class="card kpi mitra" data-go="mitra" role="button" tabindex="0" title="Lihat Daftar Mitra"><div class="lab">Mitra Kerja (Data Konfirmasi)</div><div class="val" id="kMitra">–</div><div class="sub" id="kMitraSub">Konfirmasi hadir</div></div>
     </div>
     <div class="grid2">
       <div class="stack">
@@ -441,7 +441,7 @@ body.vmode #vpage{display:flex}
   <!-- PESERTA -->
   <section data-p="peserta" class="hidden">
     <div class="card">
-      <h2>Daftar Internal <small id="cntShown"></small></h2>
+      <h2>Daftar Internal (Data Konfirmasi) <small id="cntShown"></small></h2>
       <div class="toolbar">
         <button type="button" class="btn pdfbtn" data-pdf="hadir"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M20 2H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-8.5 7.5c0 .83-.67 1.5-1.5 1.5H9v2H7.5V7H10c.83 0 1.5.67 1.5 1.5v1zm5 2c0 .83-.67 1.5-1.5 1.5h-2.5V7H15c.83 0 1.5.67 1.5 1.5v3zm4-3H19v1h1.5V11H19v2h-1.5V7h3v1.5zM9 9.5h1v-1H9v1zM4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm10 5.5h1v-3h-1v3z"/></svg> Lihat PDF</button>
         <input id="q" type="search" placeholder="Cari nama, jabatan, atau NIP…">
@@ -483,7 +483,7 @@ body.vmode #vpage{display:flex}
   <!-- EKSTERNAL (dari Log Verifikasi) -->
   <section data-p="eks" class="hidden">
     <div class="card">
-      <h2>Daftar Eksternal <small id="cntEks"></small></h2>
+      <h2>Daftar Eksternal (Data Registrasi) <small id="cntEks"></small></h2>
       <div class="toolbar">
         <button type="button" class="btn pdfbtn" data-pdf="eks"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M20 2H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-8.5 7.5c0 .83-.67 1.5-1.5 1.5H9v2H7.5V7H10c.83 0 1.5.67 1.5 1.5v1zm5 2c0 .83-.67 1.5-1.5 1.5h-2.5V7H15c.83 0 1.5.67 1.5 1.5v3zm4-3H19v1h1.5V11H19v2h-1.5V7h3v1.5zM9 9.5h1v-1H9v1zM4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm10 5.5h1v-3h-1v3z"/></svg> Lihat PDF</button>
         <input id="qe" type="search" placeholder="Cari nama atau unit kerja…">
@@ -502,7 +502,7 @@ body.vmode #vpage{display:flex}
   <!-- MITRA -->
   <section data-p="mitra" class="hidden">
     <div class="card">
-      <h2>Daftar Mitra Kerja <small id="cntMitra"></small></h2>
+      <h2>Daftar Mitra Kerja (Data Konfirmasi) <small id="cntMitra"></small></h2>
       <div class="err-box hidden" id="mErr"></div>
       <div class="toolbar">
         <button type="button" class="btn pdfbtn" data-pdf="mitra"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M20 2H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-8.5 7.5c0 .83-.67 1.5-1.5 1.5H9v2H7.5V7H10c.83 0 1.5.67 1.5 1.5v1zm5 2c0 .83-.67 1.5-1.5 1.5h-2.5V7H15c.83 0 1.5.67 1.5 1.5v3zm4-3H19v1h1.5V11H19v2h-1.5V7h3v1.5zM9 9.5h1v-1H9v1zM4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm10 5.5h1v-3h-1v3z"/></svg> Lihat PDF</button>
@@ -3713,7 +3713,7 @@ function renderEks(){
   var q=$('qe').value.toLowerCase().trim(), f=fu.value;
   var list=E.filter(function(x){ if(f && x.sat!==f) return false; if(q && (x.nama+' '+x.sat).toLowerCase().indexOf(q)<0) return false; return true; })
     .sort(function(a,b){return (b.t||0)-(a.t||0)});
-  $('cntEks').textContent=list.length+' orang';
+  $('cntEks').textContent=list.length+' baris';
   state.curE={list:list};
   var pg=paginate(list,'e','pgE');
   $('ebody').innerHTML=pg.items.map(function(x,i){i+=pg.start;
@@ -3799,7 +3799,7 @@ function renderMitra(){
     var fcm=$('fCekM').value; if(fcm){ var cm=!!ciTimeM(m.kode); if((fcm==='sudah')!==cm) return false }
     return true;
   }).slice().sort(function(a,b){return a.ins.localeCompare(b.ins)||a.nama.localeCompare(b.nama)});
-  $('cntMitra').textContent=list.length+' dari '+M.length+' hadir · '+insList.length+' instansi';
+  $('cntMitra').textContent=list.length+' baris · '+insList.length+' instansi';
   $('mErr').classList.toggle('hidden',!state.mitraErr);
   if(state.mitraErr) $('mErr').textContent='Data mitra tidak dapat dimuat ('+state.mitraErr+').'+(M.length?' Menampilkan data terakhir.':'');
   state.curM={list:list};
@@ -3847,16 +3847,16 @@ function renderAll(){
   var dupResp=R.length-P.length;
   var bySat={}; P.forEach(function(p){(bySat[p.satker]=bySat[p.satker]||{n:0,o:0,l:0}).n++; if(p.hadir==='Offline')bySat[p.satker].o++; else bySat[p.satker].l++;});
   var sats=Object.keys(bySat).sort(function(a,b){return bySat[b].n-bySat[a].n||a.localeCompare(b)});
-  $('kUnik').textContent=P.length; $('kUnikSub').textContent='konfirmasi offline '+off+' - online '+on;
+  $('kUnik').textContent=P.length; $('kUnikSub').textContent='Konfirmasi offline: '+off+' - online: '+on;
 
   var useLog=!!(LOG_API_URL||LOG_SHEET_ID);
   $('kpiCek').classList.toggle('hidden',!useLog); document.querySelector('.kpis').classList.toggle('k8',useLog); $('kpiEks').classList.toggle('hidden',!useLog); [].forEach.call(document.querySelectorAll('[data-t=eks],[data-t=reg]'),function(b){b.classList.toggle('hidden',!useLog)}); [].forEach.call(document.querySelectorAll('[data-t=log]'),function(b){b.classList.toggle('hidden',!useLog)}); [].forEach.call(document.querySelectorAll('[data-t=reset]'),function(b){b.classList.toggle('hidden',!LOG_API_URL)}); $('fCek').classList.toggle('hidden',!useLog); $('fCekM').classList.toggle('hidden',!useLog);
   if(useLog){
-    var offP=P.filter(function(p){return p.hadir==='Offline'}), ci=offP.filter(function(p){return ciTime(p.nip)}).length; $('kUnikSub').textContent+=' - Regis '+ci;
-    /* Regis = semua mitra yang sudah registrasi (termasuk lewat Form Registrasi) */ var MM=state.mitra||[], nCiM=Object.keys(state.checkinM||{}).length; $('kMitraSub').textContent='konfirmasi hadir - Regis '+nCiM;
+    var offP=P.filter(function(p){return p.hadir==='Offline'}), ci=offP.filter(function(p){return ciTime(p.nip)}).length; $('kUnikSub').textContent+=' | Regis: '+ci;
+    /* Regis = semua mitra yang sudah registrasi (termasuk lewat Form Registrasi) */ var MM=state.mitra||[], nCiM=Object.keys(state.checkinM||{}).length; $('kMitraSub').textContent='Konfirmasi hadir: '+MM.length+' | Regis: '+nCiM;
     var nK=Object.keys(state.checkinK||{}).length, tot=Object.keys(state.checkin||{}).length+Object.keys(state.checkinM||{}).length+nK;
     $('kCek').textContent=state.ciErr&&!Object.keys(state.checkin).length?'!':tot;
-    $('kCekSub').textContent=state.ciErr?'log gagal dimuat':'Internal '+ci+'/'+offP.length+' · Eksternal '+nK+' · Mitra '+nCiM+'/'+MM.length;
+    $('kCekSub').textContent=state.ciErr?'log gagal dimuat':'Internal: '+ci+'/'+offP.length+' | Eksternal: '+nK+' | Mitra: '+nCiM+'/'+MM.length;
   }
 
   var max=sats.length?bySat[sats[0]].n:1;
@@ -3917,7 +3917,9 @@ function renderTable(){
     if(q){var qn=q.replace(/\s/g,''); if((x.nama+' '+x.jab+' '+x.satker).toLowerCase().indexOf(q)<0 && !(qn.length>=4&&/^\d+$/.test(qn)&&x.nip.indexOf(qn)>=0)) return false}
     return true;
   }).slice().sort(function(a,b){return a.satker.localeCompare(b.satker)||a.nama.localeCompare(b.nama)});
-  $('cntShown').textContent=list.length+' baris';
+  var pu={}, up={}, kp={}, ku={}; UNIT_PUSAT.forEach(function(u){kp[normSat(u)]=1}); UNIT_UPT.forEach(function(u){ku[normSat(u)]=1});
+  list.forEach(function(x){ var k=normSat(x.satker); if(kp[k]) pu[k]=1; else if(ku[k]) up[k]=1; });
+  $('cntShown').textContent=list.length+' baris · '+Object.keys(pu).length+' pusat · '+Object.keys(up).length+' upt';
   state.curP={list:list,all:all};
   var pg=paginate(list,'p','pgP');
   $('tbody').innerHTML=pg.items.map(function(x,i){i+=pg.start;
