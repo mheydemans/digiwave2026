@@ -1,6 +1,9 @@
 /**
- * LAST UPDATE: 01 Dec 2026 12.40 WIB
- * Perubahan terakhir: Reset Log juga mereset modul Seminar Kit (arsip tab Penerima & Ditolak) lewat
+ * LAST UPDATE: 01 Dec 2026 13.20 WIB
+ * Perubahan terakhir: Reset Log juga membersihkan data Form Registrasi: Sheet privat diarsipkan lalu
+ *                     dikosongkan, dan baris yang dulu ditambahkan Form Registrasi ke Sheet Form Konfirmasi
+ *                     pegawai/mitra dihapus (dicocokkan NIP/WA + waktu yang sama). Jawaban asli Google Form tidak disentuh.
+ * Sebelumnya: Reset Log juga mereset modul Seminar Kit (arsip tab Penerima & Ditolak) lewat
  *                     panggilan server ke server (SEMKIT_URL). Butuh izin "terhubung ke layanan eksternal":
  *                     jalankan setup() sekali dari editor setelah menempel kode ini.
  * Sebelumnya: Optimasi kecepatan — cache CacheService untuk data peserta, mitra, sheet privat,
@@ -25,7 +28,8 @@
  *                     di Sheet PRIVAT "Registrasi Langsung Digiwave 2026" (dibuat otomatis, ID di Script
  *                     Properties REG_DATA_ID), lalu dicatat "Disetujui" di log.
  *  - action=reset   : pindahkan isi log ke tab arsip lalu kosongkan log (butuh password), lalu minta
- *                     modul Seminar Kit mengarsipkan data penerimanya (password yang sama).
+ *                     modul Seminar Kit mengarsipkan data penerimanya (password yang sama), serta membersihkan
+ *                     data Form Registrasi (Sheet privat + baris tambahan di Sheet Form Konfirmasi).
  *  - action=status  : status registrasi (Buka/Tutup) dari tab "Pengaturan".
  *  - action=setreg  : buka / tutup registrasi (butuh password). Saat Tutup, verifikasi ditolak & tidak dicatat.
  *
@@ -389,11 +393,59 @@ function reset_(p) {
       out.archived = last - 1; out.sheet = name;
     }
     cDel_(['logidx', 'logresp']);                                    // WRITE → cache log dibuang
+    out.reg = resetRegData_();                                       // data Form Registrasi
   } finally {
     lock.releaseLock();
   }
   out.semkit = resetSemkit_(p.h);   // di luar kunci: panggilan HTTP bisa butuh beberapa detik
   return out;
+}
+
+// Bersihkan data Form Registrasi: arsipkan Sheet privat, kosongkan, lalu hapus baris yang dulu
+// ditambahkan walkin_() ke Sheet Form Konfirmasi (pegawai: NIP + Offline; mitra: No. WA), HANYA bila
+// waktunya sama (selisih ≤ 2 menit) dengan catatan di Sheet privat → jawaban asli Google Form aman.
+function resetRegData_() {
+  const out = { ok: true, archived: 0, removedPeserta: 0, removedMitra: 0 };
+  try {
+    const sh = regData_(), last = sh.getLastRow();
+    if (last < 2) return out;
+    const rows = sh.getRange(2, 1, last - 1, 7).getValues();          // sekali baca
+    const ss = sh.getParent();
+    const name = 'Arsip ' + Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH.mm.ss');
+    sh.copyTo(ss).setName(name);                                      // cadangan lengkap
+    sh.getRange(2, 1, last - 1, Math.max(7, sh.getLastColumn())).clearContent();
+    out.archived = rows.length; out.sheet = name;
+    const t = function (v) { return (v instanceof Date) ? v.getTime() : 0; };
+    const intern = rows.filter(function (r) { return katN_(r[2]) === 'Internal' && norm_(r[3]); })
+      .map(function (r) { return { id: norm_(r[3]), t: t(r[0]) }; });
+    const mit = rows.filter(function (r) { return katN_(r[2]) === 'Mitra'; })
+      .map(function (r) { return { wa: normWa_(r[6]), t: t(r[0]) }; });
+    out.removedPeserta = removeWalkinRows_(sheetOf_(PESERTA_ID, PESERTA_GID), /nip/, norm_, intern.map(function (x) { return { k: x.id, t: x.t }; }), /kehadiran|konfirmasi/);
+    out.removedMitra = removeWalkinRows_(sheetOf_(MITRA_ID), /whatsapp|\bwa\b|telepon|ponsel|hp/, normWa_, mit.map(function (x) { return { k: x.wa, t: x.t }; }));
+  } catch (e) {
+    out.ok = false; out.error = String(e).slice(0, 160);
+  } finally {
+    cDel_(['reg', 'peserta', 'mitra']);                               // WRITE → cache dibuang
+  }
+  return out;
+}
+function removeWalkinRows_(sh, keyRe, normFn, list, hadirRe) {
+  if (!list.length) return 0;
+  const v = sh.getDataRange().getValues();                           // sekali baca seluruh rentang
+  const h = v[0].map(function (x) { return String(x).toLowerCase(); });
+  const iT = h.findIndex(function (c) { return /timestamp|waktu|cap waktu/.test(c); });
+  const iK = h.findIndex(function (c) { return keyRe.test(c); });
+  const iH = hadirRe ? h.findIndex(function (c) { return hadirRe.test(c); }) : -1;
+  if (iT < 0 || iK < 0) return 0;
+  const del = [];
+  for (let r = v.length - 1; r >= 1; r--) {                          // dari bawah agar nomor baris tidak bergeser
+    const ts = (v[r][iT] instanceof Date) ? v[r][iT].getTime() : 0, k = normFn(v[r][iK]);
+    if (!ts || !k) continue;
+    if (iH >= 0 && !/off/i.test(String(v[r][iH]))) continue;          // pegawai: hanya baris Offline buatan walkin
+    if (list.some(function (x) { return x.k === k && x.t && Math.abs(x.t - ts) <= 120000; })) del.push(r + 1);
+  }
+  del.forEach(function (row) { sh.deleteRow(row); });
+  return del.length;
 }
 
 // Minta modul Seminar Kit mengarsipkan datanya. Password tidak dikirim sebagai teks: hanya hash SHA-256
