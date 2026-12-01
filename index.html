@@ -4404,7 +4404,15 @@ $('frOpen').addEventListener('click',function(){
   if(state.regOpen===false){renderReg();return}
   // bawa NIP / No. WhatsApp yang tadi diverifikasi ke Form Registrasi (tidak perlu mengetik ulang)
   var raw=$('vnip').value, d=normNip(raw);
-  if(isWaInput(raw)) $('frWa').value=normWa(raw); else if(d.length===16||d.length===18) $('frId').value=d;   // kode pemicu seperti 11111 tidak ikut terbawa
+  var pre=state.frPre||{};                                       // isian otomatis sebelumnya (dari percobaan lain di HP yang sama)
+  if(pre.wa && $('frWa').value===pre.wa) $('frWa').value='';
+  if(pre.id && $('frId').value===pre.id) $('frId').value='';
+  if(pre.pes && $('frPes').value===pre.pes) $('frPes').value='';
+  pre={};
+  if(isWaInput(raw)){ pre.wa=$('frWa').value=normWa(raw); pre.pes=$('frPes').value='Mitra'; }   // nomor WA → otomatis Mitra
+  else if(d.length===16||d.length===18){ pre.id=$('frId').value=d; }                            // NIP/NIK valid (11111 tidak ikut)
+  state.frPre=pre;
+  frSyncSat();
   frShow(true);
 });
 $('frBack').addEventListener('click',function(){ frShow(false); });
