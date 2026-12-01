@@ -1,6 +1,7 @@
 /**
- * LAST UPDATE: 01 Dec 2026 10.05 WIB
- * Perubahan terakhir: Peserta Eksternal juga mendapat Nomor Seminar Kit (urutan gabungan dengan Internal & Mitra).
+ * LAST UPDATE: 01 Dec 2026 11.30 WIB
+ * Perubahan terakhir: Optimasi kecepatan — cache CacheService untuk data peserta, mitra, sheet privat,
+ *                     indeks log & status registrasi; cache diperbarui setelah setiap penulisan.
  */
 
 /**
@@ -37,6 +38,44 @@ const SET_SHEET   = 'Pengaturan';                                    // Tab stat
 const TZ          = 'Asia/Jakarta';
 // =======================
 
+// ===== CACHE (CacheService) =====
+// ALASAN: sebelumnya SETIAP scan QR membuka & membaca penuh 4 spreadsheet (konfirmasi pegawai,
+// mitra, sheet privat, log) + 2 sel pengaturan. Saat antrean ramai, ini yang membuat lambat.
+// Sekarang hasil baca disimpan di cache server Apps Script (tidak pernah dikirim ke HTML).
+// Batas CacheService 100 KB per kunci → data besar dipecah per potongan (chunk).
+const CACHE_TTL = {           // detik
+  peserta: 60,                // diisi Google Form (di luar script) → hanya bisa kedaluwarsa otomatis
+  mitra:   60,                // idem
+  reg:     600,               // sheet privat: hanya ditulis script → dihapus setiap walkin
+  logidx:  600,               // indeks log: diperbarui langsung setiap baris log ditulis
+  logresp: 30,                // jawaban action=log (dihapus setiap ada penulisan log)
+  regopen: 30,                // status Buka/Tutup (diperbarui langsung saat setreg)
+  hdr:     21600              // tanda "judul kolom log sudah benar"
+};
+function cache_() { return CacheService.getScriptCache(); }
+function cGet_(key) {
+  try {
+    const c = cache_(), n = Number(c.get(key + ':n'));
+    if (!n) return null;
+    const keys = [];
+    for (let i = 0; i < n; i++) keys.push(key + ':' + i);
+    const got = c.getAll(keys);                     // satu panggilan untuk semua potongan
+    let s = '';
+    for (let i = 0; i < n; i++) { if (got[keys[i]] == null) return null; s += got[keys[i]]; }
+    return JSON.parse(s);
+  } catch (e) { return null; }                      // cache rusak/hilang → baca ulang dari sheet
+}
+function cPut_(key, obj, ttl) {
+  try {
+    const s = JSON.stringify(obj), SZ = 30000, map = {};   // 30.000 karakter ≤ 100 KB walau ada huruf non-ASCII
+    let n = 0;
+    for (let i = 0; i < s.length || n === 0; i += SZ) map[key + ':' + (n++)] = s.slice(i, i + SZ);
+    map[key + ':n'] = String(n);
+    cache_().putAll(map, ttl);
+  } catch (e) { /* cache gagal → aplikasi tetap jalan, hanya kembali lebih lambat */ }
+}
+function cDel_(keys) { try { cache_().removeAll(keys.map(function (k) { return k + ':n'; })); } catch (e) {} }
+
 /**
  * Jalankan SEKALI dari editor (pilih "setup" di dropdown → Run) untuk:
  *  - memunculkan permintaan izin Google,
@@ -44,6 +83,7 @@ const TZ          = 'Asia/Jakarta';
  *  - memastikan sheet Konfirmasi Kehadiran bisa dibaca.
  */
 function setup() {
+  cDel_(['peserta', 'mitra', 'reg', 'logidx', 'logresp']); cache_().removeAll(['regopen', 'hdr_ok']);
   logSheet_();
   setSheet_();
   Logger.log('Sheet privat Registrasi Langsung: ' + regData_().getParent().getUrl());
@@ -92,16 +132,20 @@ function kitFor_(all, prev, kat) {
 }
 function isOk_(h) { return h === 'Disetujui' || h === 'Isi Form Registrasi'; }
 
-function pesertaRows_() {
+function pesertaRows_(fresh) {
+  const hit = fresh ? null : cGet_('peserta');     // SESUDAH: pakai cache bila ada (TTL 60 dtk)
+  if (hit) return hit;
   const ss = SpreadsheetApp.openById(PESERTA_ID);
   const sh = ss.getSheets().find(function (s) { return s.getSheetId() === PESERTA_GID; }) || ss.getSheets()[0];
   const v = sh.getDataRange().getDisplayValues();
   const h = v[0].map(function (x) { return String(x).toLowerCase(); });
   function ci(re, fb) { const i = h.findIndex(function (x) { return re.test(x); }); return i < 0 ? fb : i; }
   const C = { nama: ci(/nama/, 1), nip: ci(/nip/, 2), sat: ci(/satuan|satker|unit/, 3), hadir: ci(/kehadiran|konfirmasi/, 5) };
-  return v.slice(1).map(function (r) {
+  const rows = v.slice(1).map(function (r) {
     return { nama: String(r[C.nama]).trim(), nip: norm_(r[C.nip]), sat: String(r[C.sat]).trim(), hadir: String(r[C.hadir]) };
   });
+  cPut_('peserta', rows, CACHE_TTL.peserta);
+  return rows;
 }
 
 function normWa_(s) {
@@ -113,15 +157,19 @@ function maskWa_(d) { return d.length >= 8 ? d.slice(0, 4) + new Array(d.length 
 function waCode_(d) { return hash_(d).slice(0, 16); }
 function isWa_(raw) { const d = norm_(raw); return d.length !== 18 && /^(62|0)?8\d{7,11}$/.test(d); }
 
-function mitraRows_() {
+function mitraRows_(fresh) {
+  const hit = fresh ? null : cGet_('mitra');       // SESUDAH: pakai cache bila ada (TTL 60 dtk)
+  if (hit) return hit;
   const sh = SpreadsheetApp.openById(MITRA_ID).getSheets()[0];
   const v = sh.getDataRange().getDisplayValues();
   const h = v[0].map(function (x) { return String(x).toLowerCase(); });
   function ci(re, fb) { const i = h.findIndex(function (x) { return re.test(x); }); return i < 0 ? fb : i; }
   const C = { nama: ci(/nama/, 1), ins: ci(/instansi|perusahaan|lembaga/, 3), wa: ci(/whatsapp|\bwa\b|telepon|ponsel|hp/, 4) };
-  return v.slice(1).map(function (r) {
+  const rows = v.slice(1).map(function (r) {
     return { nama: String(r[C.nama]).trim(), ins: String(r[C.ins]).trim(), wa: normWa_(r[C.wa]) };
   });
+  cPut_('mitra', rows, CACHE_TTL.mitra);
+  return rows;
 }
 
 function logSheet_() {
@@ -136,12 +184,39 @@ function logSheet_() {
     sh.getRange('B:B').setNumberFormat('@');
   }
   // tambahkan kolom Kategori & Kode pada sheet lama
+  // SESUDAH: judul kolom cukup dicek sekali per 6 jam, bukan di setiap permintaan
+  if (cache_().get('hdr_ok')) return sh;
   const h = sh.getRange(1, 8, 1, 4).getValues()[0];
   if (h[0] !== 'Kategori' || h[1] !== 'Kode' || h[2] !== 'NoSeminarKit' || h[3] !== 'WhatsApp') {
     sh.getRange(1, 8, 1, 4).setValues([['Kategori', 'Kode', 'NoSeminarKit', 'WhatsApp']]);
     sh.getRange('J:K').setNumberFormat('@');
   }
+  cache_().put('hdr_ok', '1', CACHE_TTL.hdr);
   return sh;
+}
+
+// ---------- INDEKS LOG (cache) ----------
+// Indeks ringkas tiap baris log: [waktu(ms), NIP/ID, Hasil, Kategori, Kode, NoSeminarKit].
+// Hanya kolom yang dipakai untuk "Verifikasi ke-N", "pertama disetujui" & nomor seminar kit.
+function logIdx_(sh) {
+  const n = Math.max(0, sh.getLastRow() - 1);      // getLastRow() murah: tidak membaca isi sel
+  const hit = cGet_('logidx');
+  if (hit && hit.length === n) return hit;          // jumlah baris sama → cache masih sesuai sheet
+  const idx = n ? sh.getRange(2, 1, n, 10).getValues().map(function (r) {   // sekali baca seluruh rentang
+    return [(r[0] instanceof Date) ? r[0].getTime() : null, String(r[1]), String(r[4]), String(r[7]), String(r[8]), String(r[9])];
+  }) : [];
+  cPut_('logidx', idx, CACHE_TTL.logidx);
+  return idx;
+}
+// Kembalikan ke bentuk baris kolom asli (indeks 0–10) agar logika lama tidak perlu diubah.
+function asRow_(x) { return [x[0] ? new Date(x[0]) : '', x[1], '', '', x[2], '', '', x[3], x[4], x[5], '']; }
+// Tulis 1 baris log + perbarui cache di memori (cache di-refresh setelah WRITE, tanpa baca ulang sheet).
+function logAppend_(sh, idx, row) {
+  sh.appendRow(row);
+  const unq = function (v) { return String(v).replace(/^'/, ''); };
+  idx.push([row[0].getTime(), unq(row[1]), row[4], row[7], row[8], unq(row[9])]);
+  cPut_('logidx', idx, CACHE_TTL.logidx);
+  cDel_(['logresp']);
 }
 
 function verify_(p) {
@@ -162,7 +237,9 @@ function verify_(p) {
       kode = waCode_(wa);
       id = maskWa_(wa);
       waM = maskWa_(wa);
-      const m = mitraRows_().filter(function (r) { return r.wa === wa; });
+      let m = mitraRows_().filter(function (r) { return r.wa === wa; });
+      // tidak ada di cache → baca ulang sekali (mungkin baru mengisi Google Form < 60 dtk lalu)
+      if (!m.length) m = mitraRows_(true).filter(function (r) { return r.wa === wa; });
       if (m.length) { status = 'ok'; who = { nama: m[m.length - 1].nama, sat: m[m.length - 1].ins }; }
       else {
         const w = regFind_(function (r) { return r.wa === wa; });   // terdaftar lewat Form Registrasi
@@ -176,7 +253,9 @@ function verify_(p) {
       // ---- PEGAWAI: cocokkan NIP ----
       kat = 'Internal';
       id = nip;
-      const rows = pesertaRows_().filter(function (r) { return r.nip === nip; });
+      let rows = pesertaRows_().filter(function (r) { return r.nip === nip; });
+      // belum ditemukan / belum Offline di cache → baca ulang sekali sebelum menolak
+      if (!rows.some(function (r) { return /off/i.test(r.hadir); })) rows = pesertaRows_(true).filter(function (r) { return r.nip === nip; });
       who = rows[0] || null;
       if (rows.length) {
         const off = rows.find(function (r) { return /off/i.test(r.hadir); });
@@ -193,8 +272,8 @@ function verify_(p) {
 
     // verifikasi sebelumnya untuk orang yang sama
     const sh = logSheet_();
-    const last = sh.getLastRow();
-    const all = last > 1 ? sh.getRange(2, 1, last - 1, 11).getValues() : [];
+    const idx = logIdx_(sh);                        // SESUDAH: dari cache, bukan baca 11 kolom × semua baris
+    const all = idx.map(asRow_);
     const prev = all.filter(function (r) {
       return kode ? (katN_(r[7]) === kat && r[8] === kode) : (katN_(r[7]) === 'Internal' && norm_(r[1]) === norm_(id));
     });
@@ -203,7 +282,7 @@ function verify_(p) {
 
     const label = { ok: 'Disetujui', online: 'Ditolak - terdaftar online', notfound: 'Ditolak - belum konfirmasi' }[status];
     const kit = status === 'ok' ? kitFor_(all, prev, kat) : '';
-    sh.appendRow([new Date(), "'" + id, who ? who.nama : '', who ? who.sat : '', label, ke, String(p.ua || '').slice(0, 150), kat, kode, kit ? "'" + kit : '', status === 'ok' && waM ? "'" + waM : '']);
+    logAppend_(sh, idx, [new Date(), "'" + id, who ? who.nama : '', who ? who.sat : '', label, ke, String(p.ua || '').slice(0, 150), kat, kode, kit ? "'" + kit : '', status === 'ok' && waM ? "'" + waM : '']);
 
     return {
       ok: true, status: status, kategori: kat, ke: ke, kit: kit,
@@ -217,10 +296,9 @@ function verify_(p) {
 
 function summary_() {
   const sh = logSheet_();
-  const last = sh.getLastRow();
   const map = {};
-  if (last > 1) {
-    sh.getRange(2, 1, last - 1, 9).getValues().forEach(function (r) {
+  {
+    logIdx_(sh).map(asRow_).forEach(function (r) {   // SESUDAH: dari indeks log (cache)
       if (!isOk_(r[4])) return;
       const kn = katN_(r[7]);
       const k = kn === 'Mitra' ? 'm:' + r[8] : (kn === 'Eksternal' ? 'k:' + r[8] : norm_(r[1]));
@@ -238,6 +316,8 @@ function summary_() {
 }
 
 function log_() {
+  const hit = cGet_('logresp');                    // SESUDAH: jawaban yang sama dipakai ulang ≤30 dtk
+  if (hit) return hit;
   const sh = logSheet_();
   const last = sh.getLastRow();
   const rows = [];
@@ -258,7 +338,9 @@ function log_() {
       });
     });
   }
-  return { ok: true, rows: rows };
+  const out = { ok: true, rows: rows };
+  cPut_('logresp', out, CACHE_TTL.logresp);
+  return out;
 }
 
 // ---------- RESET LOG (dilindungi password) ----------
@@ -297,6 +379,7 @@ function reset_(p) {
     const name = 'Arsip ' + Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH.mm.ss');
     sh.copyTo(ss).setName(name);                                   // cadangan lengkap
     sh.getRange(2, 1, last - 1, Math.max(11, sh.getLastColumn())).clearContent(); // kosongkan log (judul tetap)
+    cDel_(['logidx', 'logresp']);                                  // WRITE → cache log dibuang
     return { ok: true, archived: last - 1, sheet: name };
   } finally {
     lock.releaseLock();
@@ -316,7 +399,11 @@ function setSheet_() {
 }
 
 function regOpen_() {
-  return String(setSheet_().getRange(2, 1).getValue()).trim().toLowerCase() === 'buka';
+  const hit = cache_().get('regopen');             // SESUDAH: status disimpan 30 dtk (dicek di setiap scan)
+  if (hit) return hit === '1';
+  const open = String(setSheet_().getRange(2, 1).getValue()).trim().toLowerCase() === 'buka';
+  cache_().put('regopen', open ? '1' : '0', CACHE_TTL.regopen);
+  return open;
 }
 
 function setReg_(p) {
@@ -324,6 +411,7 @@ function setReg_(p) {
   if (!c.ok) return c;
   const open = String(p.open) === '1';
   setSheet_().getRange(2, 1, 1, 2).setValues([[open ? 'Buka' : 'Tutup', new Date()]]);
+  cache_().put('regopen', open ? '1' : '0', CACHE_TTL.regopen);   // WRITE → cache langsung diperbarui
   return { ok: true, open: open };
 }
 
@@ -351,11 +439,14 @@ function regData_() {
 }
 
 function regRows_() {
+  const hit = cGet_('reg');                        // SESUDAH: cache 10 menit, dihapus setiap walkin menulis
+  if (hit) return hit;
   const sh = regData_(), last = sh.getLastRow();
-  if (last < 2) return [];
-  return sh.getRange(2, 1, last - 1, 7).getValues().map(function (r) {
+  const rows = last < 2 ? [] : sh.getRange(2, 1, last - 1, 7).getValues().map(function (r) {
     return { kat: String(r[2]), id: norm_(r[3]), nama: String(r[4]), sat: String(r[5]), wa: normWa_(r[6]) };
   });
+  cPut_('reg', rows, CACHE_TTL.reg);
+  return rows;
 }
 function regFind_(fn) { const rows = regRows_().filter(fn); return rows.length ? rows[rows.length - 1] : null; }
 
@@ -392,12 +483,13 @@ function walkin_(p) {
       : regFind_(function (r) { return r.id === idn; });
     if (!already) {
       regData_().appendRow([new Date(), peserta, kat, kat === 'Mitra' ? '' : "'" + idn, nama, sat, "'" + wa]);
+      cDel_(['reg']);                                  // WRITE → cache sheet privat dibuang
       // Internal → masuk data konfirmasi pegawai (Offline); Mitra → masuk data konfirmasi mitra
       try {
         if (kat === 'Internal' && !pesertaRows_().some(function (r) { return r.nip === idn; }))
-          appendByHeader_(sheetOf_(PESERTA_ID, PESERTA_GID), { 'timestamp|waktu': new Date(), 'nama': nama, 'nip': "'" + idn, 'satuan|satker|unit': sat, 'kehadiran|konfirmasi': 'Offline' });
+          { appendByHeader_(sheetOf_(PESERTA_ID, PESERTA_GID), { 'timestamp|waktu': new Date(), 'nama': nama, 'nip': "'" + idn, 'satuan|satker|unit': sat, 'kehadiran|konfirmasi': 'Offline' }); cDel_(['peserta']); }
         if (kat === 'Mitra' && !mitraRows_().some(function (r) { return r.wa === wa; }))
-          appendByHeader_(sheetOf_(MITRA_ID), { 'timestamp|waktu': new Date(), 'nama': nama, 'instansi|perusahaan|lembaga': sat, 'whatsapp|telepon|ponsel|hp': "'" + wa });
+          { appendByHeader_(sheetOf_(MITRA_ID), { 'timestamp|waktu': new Date(), 'nama': nama, 'instansi|perusahaan|lembaga': sat, 'whatsapp|telepon|ponsel|hp': "'" + wa }); cDel_(['mitra']); }
       } catch (e) { /* tanpa akses edit ke sheet konfirmasi: data tetap aman di sheet privat & log */ }
     }
     // 2) catat ke log sebagai registrasi disetujui
@@ -405,14 +497,14 @@ function walkin_(p) {
     if (kat === 'Internal') id = idn;
     else if (kat === 'Eksternal') { id = maskId_(idn); kode = idCode_(idn); }
     else { id = maskWa_(wa); kode = waCode_(wa); }
-    const sh = logSheet_(), last = sh.getLastRow();
-    const all = last > 1 ? sh.getRange(2, 1, last - 1, 11).getValues() : [];
+    const sh = logSheet_();
+    const idx = logIdx_(sh), all = idx.map(asRow_);   // SESUDAH: indeks log dari cache
     const prev = all.filter(function (r) {
       return kode ? (katN_(r[7]) === kat && r[8] === kode) : (katN_(r[7]) === 'Internal' && norm_(r[1]) === idn);
     });
     const ke = prev.length + 1;
     const kit = kitFor_(all, prev, kat);
-    sh.appendRow([new Date(), "'" + id, nama, sat, 'Isi Form Registrasi', ke, REG_TAG + String(p.ua || '').slice(0, 120), kat, kode, kit ? "'" + kit : '', "'" + maskWa_(wa)]);
+    logAppend_(sh, idx, [new Date(), "'" + id, nama, sat, 'Isi Form Registrasi', ke, REG_TAG + String(p.ua || '').slice(0, 120), kat, kode, kit ? "'" + kit : '', "'" + maskWa_(wa)]);
     return { ok: true, status: 'ok', kategori: kat, nama: nama, satker: sat, ke: ke, kit: kit };
   } finally {
     lock.releaseLock();

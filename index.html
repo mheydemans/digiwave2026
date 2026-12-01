@@ -3928,20 +3928,25 @@ function renderIssuesMitra(){
 }
 
 // ---------- LOAD LOOP ----------
-var loading=false;
-function load(){
+var loading=false, loadedOnce=false;
+// full=true: paksa ambil data pegawai walau di halaman QR Verifikasi (dipakai saat API gagal → cek lokal)
+function load(full){
   if(loading) return Promise.resolve(); loading=true;
   $('btnRefresh').disabled=true; $('liveTxt').textContent='Memperbarui…';
   var pm = isV? Promise.resolve() : fetchData(MITRA_SHEET_ID,MITRA_GID).then(buildMitra).catch(function(e){state.mitraErr=e.message});
   var pc = isV? Promise.resolve() : loadCheckin();
   var pr = loadReg();
-  return fetchData(SHEET_ID,GID).then(function(t){
-    build(t); return Promise.all([pm,pc,pr]);
+  // SESUDAH: di HP peserta (halaman QR Verifikasi) data pegawai tidak diunduh tiap 60 dtk — pengecekan
+  // dilakukan server (yang kini memakai cache). Cukup status Buka/Tutup registrasi yang diperbarui.
+  var pp = (isV && !full) ? Promise.resolve(null) : fetchData(SHEET_ID,GID);
+  return pp.then(function(t){
+    if(t) build(t); else state.loadedAt=new Date();
+    return Promise.all([pm,pc,pr]);
   }).then(function(){
     $('errBox').classList.add('hidden');
     $('liveDot').classList.remove('err'); $('liveTxt').textContent='Live · '+state.loadedAt.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
     if(!isV) renderAll();
-    renderReg();
+    renderReg(); loadedOnce=true;
   }).catch(function(e){
     $('liveDot').classList.add('err'); $('liveTxt').textContent='Gagal memuat';
     $('errBox').innerHTML='Data tidak dapat dimuat ('+esc(e.message)+'). Pastikan Google Sheet dibagikan "Siapa saja yang memiliki link – Viewer" dan perangkat terhubung internet.'+(state.rows.length?' Menampilkan data terakhir.':'');
@@ -4342,7 +4347,7 @@ $('vform').addEventListener('submit',function(e){
   function local(extra){
     if(state.regOpen===false){ renderReg(); return Promise.resolve(); }
     var pre = isWaInput(v) && !(state.mitra&&state.mitra.length) ? fetchData(MITRA_SHEET_ID,MITRA_GID).then(buildMitra).catch(function(){}) : Promise.resolve();
-    return pre.then(load).then(function(){var r=verify(v); if(extra) r.note+=extra; showResult(r)}).catch(function(){
+    return pre.then(function(){return load(true)}).then(function(){var r=verify(v); if(extra) r.note+=extra; showResult(r)}).catch(function(){
       if(state.rows.length){var r=verify(v); if(extra) r.note+=extra; showResult(r)} else showResult({ok:false,msg:'Gagal memeriksa',note:'Koneksi ke data bermasalah. Silakan coba lagi atau hubungi petugas registrasi.'});
     });
   }
@@ -4421,7 +4426,7 @@ function applyMode(){
   isV=/^#verifikasi/i.test(location.hash)||/[?&]mode=verifikasi/i.test(location.search);
   document.body.classList.toggle('vmode',isV);
   if(isV){document.title='Verifikasi Kehadiran · Digiwave 2026'; setTimeout(function(){$('vnip').focus()},100)}
-  else if(state.rows.length) renderAll();
+  else { if(state.rows.length) renderAll(); if(loadedOnce) load().catch(function(){}); }   // pindah dari halaman QR ke dashboard: lengkapi data (mitra & log tidak dimuat di halaman QR)
 }
 window.addEventListener('hashchange',applyMode);
 applyMode();
