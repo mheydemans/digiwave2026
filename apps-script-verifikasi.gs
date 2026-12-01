@@ -1,6 +1,13 @@
 /**
- * LAST UPDATE: 01 Dec 2026 13.50 WIB
- * Perubahan terakhir: Form Registrasi kategori Mitra TIDAK lagi menambah baris ke Sheet Konfirmasi Mitra
+ * LAST UPDATE: 02 Dec 2026 09.30 WIB
+ * Perubahan terakhir: TTE (tanda tangan elektronik) WAJIB untuk registrasi.
+ *   - action=verify (GET) kini hanya MEMERIKSA data: bila ditemukan → status "found" (nama & satker), TIDAK dicatat.
+ *     Peserta isi TTE lalu tekan Registrasi → POST action=register → baru dicatat ke log + No. Seminar Kit.
+ *   - Form Registrasi juga wajib TTE (POST action=walkin). GET walkin ditolak.
+ *   - Gambar TTE disimpan sebagai PNG di folder Drive PRIVAT "TTE Registrasi Digiwave 2026" (Script Property
+ *     TTE_FOLDER_ID, dibuat otomatis); Log Verifikasi kolom L "TTE" berisi tautan file.
+ *   - Butuh izin Google Drive: jalankan setup() sekali dari editor setelah menempel kode ini.
+ * Sebelumnya: Form Registrasi kategori Mitra TIDAK lagi menambah baris ke Sheet Konfirmasi Mitra
  *                     (data mitra dari Form Registrasi hanya disimpan di Sheet privat & Log Verifikasi).
  * Sebelumnya: Reset Log juga membersihkan data Form Registrasi: Sheet privat diarsipkan lalu
  *                     dikosongkan, dan baris yang dulu ditambahkan Form Registrasi ke Sheet Form Konfirmasi
@@ -19,7 +26,11 @@
  * (Extensions / Ekstensi → Apps Script), lalu di-deploy sebagai Web App.
  *
  * Fungsi:
- *  - action=verify  : input berupa NIP (pegawai, 18 digit) ATAU nomor WhatsApp (mitra, 08/+62).
+ *  - action=verify  : (GET) CEK saja. Ditemukan → "found" (belum dicatat) / "already" (sudah registrasi).
+ *                     Ditolak (online / belum konfirmasi) tetap dicatat seperti sebelumnya.
+ *  - POST register  : {nip, ttd, ua} → TTE wajib → dicatat "Disetujui" + No. Seminar Kit + tautan TTE.
+ *  - POST walkin    : Form Registrasi + TTE wajib.
+ *  (lama) action=verify : input berupa NIP (pegawai, 18 digit) ATAU nomor WhatsApp (mitra, 08/+62).
  *                     NIP dicek ke sheet Konfirmasi Kehadiran; nomor WA dicek ke sheet Mitra Kerja.
  *                     Hasil dicatat ke tab "Log Verifikasi" (nomor WA disimpan tersamar + kode hash).
  *  - action=summary : kirim daftar NIP yang sudah registrasi (Disetujui) untuk ditampilkan di dashboard.
@@ -97,6 +108,7 @@ function cDel_(keys) { try { cache_().removeAll(keys.map(function (k) { return k
 function setup() {
   cDel_(['peserta', 'mitra', 'reg', 'logidx', 'logresp']); cache_().removeAll(['regopen', 'hdr_ok']);
   logSheet_();
+  Logger.log('Folder TTE: ' + tteFolder_().getUrl());   // sekaligus meminta izin Google Drive
   setSheet_();
   Logger.log('Sheet privat Registrasi Langsung: ' + regData_().getParent().getUrl());
   const n = pesertaRows_().length;
@@ -113,7 +125,7 @@ function doGet(e) {
     else if (p.action === 'auth') out = checkPwd_(p.h);
     else if (p.action === 'authview') out = checkPwd_(p.h, 'LIHAT_PASSWORD');
     else if (p.action === 'reset') out = reset_(p);
-    else if (p.action === 'walkin') out = walkin_(p);
+    else if (p.action === 'walkin') out = { ok: false, error: 'Halaman perlu diperbarui (TTE wajib). Muat ulang halaman lalu coba lagi.' };
     else if (p.action === 'status') out = { ok: true, open: regOpen_() };
     else if (p.action === 'setreg') out = setReg_(p);
     else out = { ok: true, msg: 'API verifikasi Digiwave 2026 aktif' };
@@ -126,6 +138,21 @@ function doGet(e) {
       .setMimeType(ContentService.MimeType.JAVASCRIPT);
   }
   return ContentService.createTextOutput(json).setMimeType(ContentService.MimeType.JSON);
+}
+
+// POST (dipakai halaman verifikasi untuk mengirim TTE — terlalu besar untuk GET/JSONP).
+// Body: teks JSON {action, ...}. Jawaban JSON biasa (fetch dengan Content-Type text/plain, tanpa preflight CORS).
+function doPost(e) {
+  let out;
+  try {
+    const b = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    if (b.action === 'register') out = register_(b);
+    else if (b.action === 'walkin') out = walkin_(b);
+    else out = { ok: false, error: 'Aksi tidak dikenal' };
+  } catch (err) {
+    out = { ok: false, error: String(err) };
+  }
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
 }
 
 function norm_(s) { return String(s || '').replace(/\D/g, ''); }
@@ -189,7 +216,7 @@ function logSheet_() {
   let sh = ss.getSheetByName(LOG_SHEET);
   if (!sh) {
     sh = ss.insertSheet(LOG_SHEET);
-    sh.appendRow(['Waktu', 'NIP', 'Nama', 'Satuan Kerja', 'Hasil', 'Verifikasi ke-', 'Perangkat', 'Kategori', 'Kode', 'NoSeminarKit', 'WhatsApp']);
+    sh.appendRow(['Waktu', 'NIP', 'Nama', 'Satuan Kerja', 'Hasil', 'Verifikasi ke-', 'Perangkat', 'Kategori', 'Kode', 'NoSeminarKit', 'WhatsApp', 'TTE']);
     sh.setFrozenRows(1);
     sh.getRange('1:1').setFontWeight('bold');
     sh.getRange('A:A').setNumberFormat('dd/mm/yyyy HH:mm:ss');
@@ -198,9 +225,9 @@ function logSheet_() {
   // tambahkan kolom Kategori & Kode pada sheet lama
   // SESUDAH: judul kolom cukup dicek sekali per 6 jam, bukan di setiap permintaan
   if (cache_().get('hdr_ok')) return sh;
-  const h = sh.getRange(1, 8, 1, 4).getValues()[0];
-  if (h[0] !== 'Kategori' || h[1] !== 'Kode' || h[2] !== 'NoSeminarKit' || h[3] !== 'WhatsApp') {
-    sh.getRange(1, 8, 1, 4).setValues([['Kategori', 'Kode', 'NoSeminarKit', 'WhatsApp']]);
+  const h = sh.getRange(1, 8, 1, 5).getValues()[0];
+  if (h[0] !== 'Kategori' || h[1] !== 'Kode' || h[2] !== 'NoSeminarKit' || h[3] !== 'WhatsApp' || h[4] !== 'TTE') {
+    sh.getRange(1, 8, 1, 5).setValues([['Kategori', 'Kode', 'NoSeminarKit', 'WhatsApp', 'TTE']]);
     sh.getRange('J:K').setNumberFormat('@');
   }
   cache_().put('hdr_ok', '1', CACHE_TTL.hdr);
@@ -231,79 +258,138 @@ function logAppend_(sh, idx, row) {
   cDel_(['logresp']);
 }
 
+// Cari data seseorang dari NIP / No. WA (TIDAK menulis apa pun).
+// status: ok (boleh registrasi) / online / notfound
+function lookup_(raw) {
+  const mitra = isWa_(raw), nip = norm_(raw);
+  let status = 'notfound', who = null, id, kode = '', kat, waM = '';
+  if (mitra) {
+    // ---- MITRA: cocokkan nomor WhatsApp ----
+    kat = 'Mitra';
+    const wa = normWa_(raw);
+    kode = waCode_(wa); id = maskWa_(wa); waM = maskWa_(wa);
+    let m = mitraRows_().filter(function (r) { return r.wa === wa; });
+    // tidak ada di cache → baca ulang sekali (mungkin baru mengisi Google Form < 60 dtk lalu)
+    if (!m.length) m = mitraRows_(true).filter(function (r) { return r.wa === wa; });
+    if (m.length) { status = 'ok'; who = { nama: m[m.length - 1].nama, sat: m[m.length - 1].ins }; }
+    else {
+      const w = regFind_(function (r) { return r.wa === wa; });   // terdaftar lewat Form Registrasi
+      if (w) {
+        status = 'ok'; who = { nama: w.nama, sat: w.sat };
+        if (katN_(w.kat) === 'Eksternal') { kat = 'Eksternal'; kode = idCode_(w.id); id = maskId_(w.id); }
+        else if (katN_(w.kat) === 'Internal') { kat = 'Internal'; kode = ''; id = w.id; }
+      }
+    }
+  } else {
+    // ---- PEGAWAI: cocokkan NIP ----
+    kat = 'Internal'; id = nip;
+    let rows = pesertaRows_().filter(function (r) { return r.nip === nip; });
+    // belum ditemukan / belum Offline di cache → baca ulang sekali sebelum menolak
+    if (!rows.some(function (r) { return /off/i.test(r.hadir); })) rows = pesertaRows_(true).filter(function (r) { return r.nip === nip; });
+    who = rows[0] || null;
+    if (rows.length) {
+      const off = rows.find(function (r) { return /off/i.test(r.hadir); });
+      if (off) { status = 'ok'; who = off; } else { status = 'online'; }
+    } else {
+      const w = regFind_(function (r) { return r.id && r.id === nip; });   // terdaftar lewat Form Registrasi
+      if (w) {
+        status = 'ok'; who = { nama: w.nama, sat: w.sat }; kat = katN_(w.kat); waM = w.wa ? maskWa_(w.wa) : '';
+        if (kat === 'Eksternal') { kode = idCode_(nip); id = maskId_(nip); }
+        else if (kat === 'Mitra') { kode = waCode_(w.wa); id = maskWa_(w.wa); }
+      }
+    }
+  }
+  return { status: status, who: who, id: id, kode: kode, kat: kat, waM: waM };
+}
+// baris log sebelumnya milik orang yang sama
+function prevOf_(all, L) {
+  return all.filter(function (r) {
+    return L.kode ? (katN_(r[7]) === L.kat && r[8] === L.kode) : (katN_(r[7]) === 'Internal' && norm_(r[1]) === norm_(L.id));
+  });
+}
+// sudah pernah registrasi? → {kit, waktu} atau null
+function already_(prev) {
+  const ok = prev.filter(function (r) { return isOk_(r[4]); });
+  if (!ok.length) return null;
+  const kit = prev.map(function (r) { return String(r[9] || '').trim(); }).filter(String)[0] || '';
+  return { kit: kit, t: (ok[0][0] instanceof Date) ? Utilities.formatDate(ok[0][0], TZ, 'HH:mm') : null };
+}
+function whoOut_(L) { return { kategori: L.kat, nama: L.who ? L.who.nama : '', satker: L.who ? L.who.sat : '' }; }
+function merge_(a, b) { Object.keys(b).forEach(function (k) { a[k] = b[k]; }); return a; }
+
+// GET action=verify: hanya MEMERIKSA. Ditemukan → belum dicatat (menunggu TTE + Registrasi).
 function verify_(p) {
   if (!regOpen_()) return { ok: true, status: 'closed' };   // registrasi belum dibuka: tolak & tidak dicatat
   const raw = String(p.nip || '');
-  const mitra = isWa_(raw);
-  const nip = norm_(raw);
-  if (nip.length < 5) return { ok: false, error: 'NIP / nomor tidak valid' };
-
+  if (norm_(raw).length < 5) return { ok: false, error: 'NIP / nomor tidak valid' };
+  const L = lookup_(raw);
+  const sh = logSheet_();
+  if (L.status === 'ok') {
+    const a = already_(prevOf_(logIdx_(sh).map(asRow_), L));
+    if (a) return merge_({ ok: true, status: 'already', kit: a.kit, firstOk: a.t }, whoOut_(L));
+    return merge_({ ok: true, status: 'found' }, whoOut_(L));      // ← TIDAK dicatat
+  }
+  // ditolak (online / belum konfirmasi) → tetap dicatat seperti sebelumnya (tanpa TTE)
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
-    let status = 'notfound', who = null, id, kode = '', kat, waM = '';
-    if (mitra) {
-      // ---- MITRA: cocokkan nomor WhatsApp ----
-      kat = 'Mitra';
-      const wa = normWa_(raw);
-      kode = waCode_(wa);
-      id = maskWa_(wa);
-      waM = maskWa_(wa);
-      let m = mitraRows_().filter(function (r) { return r.wa === wa; });
-      // tidak ada di cache → baca ulang sekali (mungkin baru mengisi Google Form < 60 dtk lalu)
-      if (!m.length) m = mitraRows_(true).filter(function (r) { return r.wa === wa; });
-      if (m.length) { status = 'ok'; who = { nama: m[m.length - 1].nama, sat: m[m.length - 1].ins }; }
-      else {
-        const w = regFind_(function (r) { return r.wa === wa; });   // terdaftar lewat Form Registrasi
-        if (w) {
-          status = 'ok'; who = { nama: w.nama, sat: w.sat };
-          if (katN_(w.kat) === 'Eksternal') { kat = 'Eksternal'; kode = idCode_(w.id); id = maskId_(w.id); }
-          else if (katN_(w.kat) === 'Internal') { kat = 'Internal'; kode = ''; id = w.id; }
-        }
-      }
-    } else {
-      // ---- PEGAWAI: cocokkan NIP ----
-      kat = 'Internal';
-      id = nip;
-      let rows = pesertaRows_().filter(function (r) { return r.nip === nip; });
-      // belum ditemukan / belum Offline di cache → baca ulang sekali sebelum menolak
-      if (!rows.some(function (r) { return /off/i.test(r.hadir); })) rows = pesertaRows_(true).filter(function (r) { return r.nip === nip; });
-      who = rows[0] || null;
-      if (rows.length) {
-        const off = rows.find(function (r) { return /off/i.test(r.hadir); });
-        if (off) { status = 'ok'; who = off; } else { status = 'online'; }
-      } else {
-        const w = regFind_(function (r) { return r.id && r.id === nip; });   // terdaftar lewat Form Registrasi
-        if (w) {
-          status = 'ok'; who = { nama: w.nama, sat: w.sat }; kat = katN_(w.kat); waM = w.wa ? maskWa_(w.wa) : '';
-          if (kat === 'Eksternal') { kode = idCode_(nip); id = maskId_(nip); }
-          else if (kat === 'Mitra') { kode = waCode_(w.wa); id = maskWa_(w.wa); }
-        }
-      }
-    }
-
-    // verifikasi sebelumnya untuk orang yang sama
-    const sh = logSheet_();
-    const idx = logIdx_(sh);                        // SESUDAH: dari cache, bukan baca 11 kolom × semua baris
-    const all = idx.map(asRow_);
-    const prev = all.filter(function (r) {
-      return kode ? (katN_(r[7]) === kat && r[8] === kode) : (katN_(r[7]) === 'Internal' && norm_(r[1]) === norm_(id));
-    });
-    const ke = prev.length + 1;
-    const firstOk = prev.find(function (r) { return isOk_(r[4]); });
-
-    const label = { ok: 'Disetujui', online: 'Ditolak - terdaftar online', notfound: 'Ditolak - belum konfirmasi' }[status];
-    const kit = status === 'ok' ? kitFor_(all, prev, kat) : '';
-    logAppend_(sh, idx, [new Date(), "'" + id, who ? who.nama : '', who ? who.sat : '', label, ke, String(p.ua || '').slice(0, 150), kat, kode, kit ? "'" + kit : '', status === 'ok' && waM ? "'" + waM : '']);
-
-    return {
-      ok: true, status: status, kategori: kat, ke: ke, kit: kit,
-      nama: who ? who.nama : '', satker: who ? who.sat : '',
-      firstOk: (firstOk && firstOk[0] instanceof Date) ? Utilities.formatDate(firstOk[0], TZ, 'HH:mm') : null
-    };
+    const idx = logIdx_(sh), prev = prevOf_(idx.map(asRow_), L), ke = prev.length + 1;
+    const label = { online: 'Ditolak - terdaftar online', notfound: 'Ditolak - belum konfirmasi' }[L.status];
+    logAppend_(sh, idx, [new Date(), "'" + L.id, L.who ? L.who.nama : '', L.who ? L.who.sat : '', label, ke, String(p.ua || '').slice(0, 150), L.kat, L.kode, '', '', '']);
+    return merge_({ ok: true, status: L.status, ke: ke }, whoOut_(L));
   } finally {
     lock.releaseLock();
   }
+}
+
+// POST action=register: TTE wajib → catat "Disetujui" + No. Seminar Kit + tautan TTE.
+function register_(b) {
+  if (!regOpen_()) return { ok: true, status: 'closed' };
+  const raw = String(b.nip || '');
+  if (norm_(raw).length < 5) return { ok: false, error: 'NIP / nomor tidak valid' };
+  const blob = tteBlob_(b.ttd);
+  if (!blob) return { ok: false, error: 'Tanda tangan elektronik (TTE) wajib diisi.' };
+  const L = lookup_(raw);
+  if (L.status !== 'ok') return merge_({ ok: true, status: L.status }, whoOut_(L));   // data berubah sejak dicek
+  const sh = logSheet_();
+  const pre = already_(prevOf_(logIdx_(sh).map(asRow_), L));
+  if (pre) return merge_({ ok: true, status: 'already', kit: pre.kit, firstOk: pre.t }, whoOut_(L));
+  const url = tteSave_(blob, L.kat + '_' + (L.who ? L.who.nama : L.id));   // simpan file di luar kunci (lebih lama)
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const idx = logIdx_(sh), all = idx.map(asRow_), prev = prevOf_(all, L);
+    const a = already_(prev);                                       // cek ulang (tekan dua kali / HP lain)
+    if (a) return merge_({ ok: true, status: 'already', kit: a.kit, firstOk: a.t }, whoOut_(L));
+    const ke = prev.length + 1, kit = kitFor_(all, prev, L.kat);
+    logAppend_(sh, idx, [new Date(), "'" + L.id, L.who ? L.who.nama : '', L.who ? L.who.sat : '', 'Disetujui', ke, String(b.ua || '').slice(0, 150), L.kat, L.kode, kit ? "'" + kit : '', L.waM ? "'" + L.waM : '', url]);
+    return merge_({ ok: true, status: 'ok', ke: ke, kit: kit }, whoOut_(L));
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// ---------- TTE (tanda tangan elektronik) ----------
+// Terima data URL PNG dari kanvas tanda tangan. Kembalikan Blob atau null bila kosong / tidak valid.
+function tteBlob_(d) {
+  d = String(d || '');
+  const m = /^data:image\/png;base64,([A-Za-z0-9+\/=]+)$/.exec(d);
+  if (!m || m[1].length < 600 || m[1].length > 400000) return null;   // terlalu kecil = kosong; terlalu besar = ditolak
+  const bytes = Utilities.base64Decode(m[1]);
+  if (!(bytes[0] === -119 || bytes[0] === 137) || bytes[1] !== 80 || bytes[2] !== 78 || bytes[3] !== 71) return null;   // tanda tangan file PNG
+  return Utilities.newBlob(bytes, 'image/png');
+}
+function tteFolder_() {
+  const props = PropertiesService.getScriptProperties();
+  const id = props.getProperty('TTE_FOLDER_ID');
+  if (id) { try { return DriveApp.getFolderById(id); } catch (e) {} }
+  const f = DriveApp.createFolder('TTE Registrasi Digiwave 2026');   // folder PRIVAT (tidak dibagikan)
+  props.setProperty('TTE_FOLDER_ID', f.getId());
+  return f;
+}
+function tteSave_(blob, label) {
+  const name = 'TTE_' + Utilities.formatDate(new Date(), TZ, 'yyyyMMdd-HHmmss') + '_' + String(label).replace(/[^\w .-]/g, '').slice(0, 60) + '.png';
+  return tteFolder_().createFile(blob.setName(name)).getUrl();
 }
 
 function summary_() {
@@ -334,7 +420,7 @@ function log_() {
   const last = sh.getLastRow();
   const rows = [];
   if (last > 1) {
-    sh.getRange(2, 1, last - 1, 11).getValues().forEach(function (r) {
+    sh.getRange(2, 1, last - 1, 12).getValues().forEach(function (r) {
       if (!r[0] && !r[1]) return;
       const k8 = katN_(r[7]);
       rows.push({
@@ -346,7 +432,8 @@ function log_() {
         hasil: String(r[4] || ''),
         ke: Number(r[5]) || 1,
         kit: String(r[9] || ''),
-        wa: String(r[10] || '')
+        wa: String(r[10] || ''),
+        tte: r[11] ? 1 : 0
       });
     });
   }
@@ -391,7 +478,7 @@ function reset_(p) {
     if (last >= 2) {
       const name = 'Arsip ' + Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH.mm.ss');
       sh.copyTo(ss).setName(name);                                   // cadangan lengkap
-      sh.getRange(2, 1, last - 1, Math.max(11, sh.getLastColumn())).clearContent(); // kosongkan log (judul tetap)
+      sh.getRange(2, 1, last - 1, Math.max(12, sh.getLastColumn())).clearContent(); // kosongkan log (judul tetap)
       out.archived = last - 1; out.sheet = name;
     }
     cDel_(['logidx', 'logresp']);                                    // WRITE → cache log dibuang
@@ -554,6 +641,9 @@ function walkin_(p) {
     return { ok: false, error: kat === 'Internal' ? 'NIP harus 18 digit.' : 'NIP/NIK harus 16 atau 18 digit.' };
   if (!nama || !sat) return { ok: false, error: 'Data belum lengkap.' };
   if (!/^08\d{8,11}$/.test(wa)) return { ok: false, error: 'Nomor WhatsApp tidak valid.' };
+  const blob = tteBlob_(p.ttd);
+  if (!blob) return { ok: false, error: 'Tanda tangan elektronik (TTE) wajib diisi.' };
+  const url = tteSave_(blob, kat + '_' + nama);                    // simpan file di luar kunci
 
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
@@ -582,9 +672,11 @@ function walkin_(p) {
     const prev = all.filter(function (r) {
       return kode ? (katN_(r[7]) === kat && r[8] === kode) : (katN_(r[7]) === 'Internal' && norm_(r[1]) === idn);
     });
+    const a = already_(prev);                                       // sudah registrasi → tidak dicatat dua kali
+    if (a) return { ok: true, status: 'already', kategori: kat, nama: nama, satker: sat, kit: a.kit, firstOk: a.t };
     const ke = prev.length + 1;
     const kit = kitFor_(all, prev, kat);
-    logAppend_(sh, idx, [new Date(), "'" + id, nama, sat, 'Isi Form Registrasi', ke, REG_TAG + String(p.ua || '').slice(0, 120), kat, kode, kit ? "'" + kit : '', "'" + maskWa_(wa)]);
+    logAppend_(sh, idx, [new Date(), "'" + id, nama, sat, 'Isi Form Registrasi', ke, REG_TAG + String(p.ua || '').slice(0, 120), kat, kode, kit ? "'" + kit : '', "'" + maskWa_(wa), url]);
     return { ok: true, status: 'ok', kategori: kat, nama: nama, satker: sat, ke: ke, kit: kit };
   } finally {
     lock.releaseLock();

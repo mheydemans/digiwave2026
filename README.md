@@ -143,3 +143,11 @@ var FORM_URL = 'https://forms.gle/dB3de2T3CDBUH4u66';           // tautan Google
 ---
 
 © 2026 Direktorat Jenderal Infrastruktur Digital
+
+### Registrasi dengan TTE (tanda tangan elektronik) — wajib
+- Peserta memasukkan NIP / No. WhatsApp → **Verifikasi**. Bila data ditemukan, halaman menampilkan nama & satker/instansi **tanpa mencatat apa pun**.
+- Peserta tanda tangan di kotak **TTE** lalu menekan **Registrasi** → baru tercatat di Log Verifikasi ("Disetujui") dan mendapat **No. Seminar Kit**.
+- **Form Registrasi** (data tidak ditemukan) juga wajib TTE sebelum **Proses Registrasi**.
+- TTE diperiksa di HP (bukan titik / coretan pendek) dan di server (tanpa TTE ditolak). Gambar disimpan sebagai PNG di folder Google Drive **privat** "TTE Registrasi Digiwave 2026"; Log Verifikasi kolom **L "TTE"** berisi tautan filenya.
+- Scan ulang oleh orang yang sudah registrasi → langsung tampil "Sudah registrasi" + nomor seminar kit yang sama (tanpa TTE lagi, tanpa baris log baru).
+- Pengiriman TTE memakai POST (`doPost`, action `register` / `walkin`). Setelah menempel script: jalankan `setup()` sekali (izin Google Drive) lalu Deploy → New version.
