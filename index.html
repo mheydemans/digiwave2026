@@ -3633,7 +3633,7 @@ function regList(){
   out.forEach(function(x){ if(!x.wa && x.kat==='Mitra' && mw[x.kode]) x.wa=maskWa(mw[x.kode]) });
   return out;
 }
-function renderReg(){
+function renderRegList(){
   var A=regList(), q=$('qr2').value.toLowerCase().trim(), f=$('fKatR').value;
   var list=A.filter(function(x){ if(f && x.kat!==f) return false; if(q && (x.nama+' '+x.sat).toLowerCase().indexOf(q)<0) return false; return true; })
     .sort(function(a,b){return (b.t||0)-(a.t||0)});
@@ -3830,7 +3830,7 @@ function renderAll(){
   var fs=$('fSatker'), cur=fs.value;
   fs.innerHTML='<option value="">Semua satuan kerja</option>'+sats.map(function(s){return '<option'+(s===cur?' selected':'')+'>'+esc(s)+'</option>'}).join('');
   fillDateSelect($('fTgl'),state.rows);
-  renderTable(); renderIssues(); renderMitra(); renderBarMitra(); renderLog(); renderEks(); renderReg();
+  renderTable(); renderIssues(); renderMitra(); renderBarMitra(); renderLog(); renderEks(); renderRegList();
   $('lastTxt').textContent=state.loadedAt.toLocaleTimeString('id-ID');
 }
 function normSat(s){return String(s).toLowerCase().replace(/[^a-z0-9]/g,'')}
@@ -3992,11 +3992,11 @@ $('pwForm').addEventListener('submit',function(e){
 });
 document.addEventListener('keydown',function(e){ if(e.key==='Escape' && !$('pwModal').classList.contains('hidden')) closePw(); });
 ['qe','fUnitE'].forEach(function(id){$(id).addEventListener('input',function(){state.pg.e=1;renderEks()})});
-['qr2','fKatR'].forEach(function(id){$(id).addEventListener('input',function(){state.pg.r=1;renderReg()})});
+['qr2','fKatR'].forEach(function(id){$(id).addEventListener('input',function(){state.pg.r=1;renderRegList()})});
 ['qm','fIns','fCekM','fTglM'].forEach(function(id){$(id).addEventListener('input',function(){state.pg.m=1;renderMitra()})});
 ['pgP','pgM','pgL','pgE','pgR'].forEach(function(id){$(id).addEventListener('click',function(e){
   var b=e.target.closest('button[data-pg]'); if(!b||b.disabled) return;
-  var key=this.dataset.key; state.pg[key]=+b.dataset.pg; ({p:renderTable,m:renderMitra,l:renderLog,e:renderEks,r:renderReg})[key]();
+  var key=this.dataset.key; state.pg[key]=+b.dataset.pg; ({p:renderTable,m:renderMitra,l:renderLog,e:renderEks,r:renderRegList})[key]();
   var card=this.closest('.card'), top=card.getBoundingClientRect().top; if(top<0) card.scrollIntoView({behavior:'smooth',block:'start'});
 })});
 $('btnRefresh').addEventListener('click',function(){load().catch(function(){})});
@@ -4207,7 +4207,7 @@ function kpiGo(go){
   } else if(go==='eks'){
     $('qe').value=''; $('fUnitE').value=''; state.pg.e=1; renderEks(); showTab('eks'); window.scrollTo({top:0,behavior:'smooth'});
   } else if(go==='cek'){
-    $('qr2').value=''; $('fKatR').value=''; state.pg.r=1; renderReg(); showTab('reg'); window.scrollTo({top:0,behavior:'smooth'});
+    $('qr2').value=''; $('fKatR').value=''; state.pg.r=1; renderRegList(); showTab('reg'); window.scrollTo({top:0,behavior:'smooth'});
   } else if(go==='log'){
     showTab('log'); window.scrollTo({top:0,behavior:'smooth'});
   } else if(go==='satker'){
