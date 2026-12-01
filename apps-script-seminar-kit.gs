@@ -1,6 +1,10 @@
 /**
- * LAST UPDATE: 01 Dec 2026 03.20 WIB
- * Perubahan terakhir: PERBAIKAN error "Data peserta tidak ditemukan" saat Serahkan Kit — nomor kit
+ * LAST UPDATE: 01 Dec 2026 12.40 WIB
+ * Perubahan terakhir: aksi reset_all — dipanggil oleh menu "Reset Log" Dashboard Kehadiran (server ke server).
+ * Mengarsipkan tab Penerima & Ditolak (Dobel) lalu membuat tab baru kosong, dan membersihkan cache
+ * (statistik, indeks nomor kit, tanda tangan). Butuh Script Property RESET_PASSWORD (nilai SAMA dengan
+ * RESET_PASSWORD di script Dashboard Kehadiran).
+ * Sebelumnya: PERBAIKAN error "Data peserta tidak ditemukan" saat Serahkan Kit — nomor kit
  * seperti 002 tersimpan sebagai angka 2 di tab baru. Pencarian kini dinormalisasi & nomor disimpan sebagai teks.
  * Sebelumnya: daftar antrean petugas (queue) menyertakan Kategori dari Log Verifikasi
  * (Internal / Mitra / Eksternal) untuk label berwarna.
@@ -34,6 +38,7 @@
  *
  * Script Properties (Project Settings → Script Properties):
  *  PIN_PETUGAS   : PIN petugas (WAJIB)
+ *  RESET_PASSWORD: password Reset Log Dashboard Kehadiran (nilai SAMA) — dipakai aksi reset_all
  *  TTD_FOLDER_ID : diisi otomatis (folder Drive file PNG tanda tangan)
  *
  * Fungsi manual (jalankan dari editor):
@@ -87,6 +92,44 @@ function arsipkanDataUjiCoba() {
   Logger.log('Data lama diarsipkan. Tab Penerima & Ditolak (Dobel) baru siap dipakai.');
 }
 
+/**
+ * Reset dari Dashboard Kehadiran (menu Reset Log). b.h = SHA-256 password reset (hex).
+ * Data TIDAK dihapus: tab lama diganti nama menjadi "Arsip … <tanggal>" lalu tab baru kosong dibuat.
+ */
+function resetAll_(b) {
+  const cache = CacheService.getScriptCache();
+  const fails = Number(cache.get('rstfail') || 0);
+  if (fails >= 5) return { ok: false, error: 'Terlalu banyak percobaan salah. Coba lagi 10 menit lagi.' };
+  const real = prop_('RESET_PASSWORD');
+  if (!real) return { ok: false, error: 'RESET_PASSWORD belum diatur di Script Properties modul Seminar Kit.' };
+  const hex = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, real, Utilities.Charset.UTF_8)
+    .map(function (x) { return ('0' + (x & 255).toString(16)).slice(-2); }).join('');
+  if (String(b.h || '').toLowerCase() !== hex) {
+    cache.put('rstfail', String(fails + 1), 600);
+    return { ok: false, error: 'Password RESET_PASSWORD di Seminar Kit berbeda dengan Dashboard.' };
+  }
+  cache.remove('rstfail');
+  const lock = LockService.getScriptLock(); lock.waitLock(25000);
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const pen = ss.getSheetByName(SHEET_PENERIMA), dt = ss.getSheetByName(SHEET_DITOLAK);
+    const n = pen ? Math.max(0, pen.getLastRow() - 1) : 0, nd = dt ? Math.max(0, dt.getLastRow() - 1) : 0;
+    // kunci cache tanda tangan (nomor kit akan dipakai ulang mulai 001 → TTD lama jangan ikut ke PDF)
+    const keys = ['stats', 'kitidx', 'reg_int', 'reg_mit'];
+    if (n) pen.getRange(2, C.id, n, 1).getDisplayValues().forEach(function (r) {
+      const raw = String(r[0]).trim(); keys.push('ttd_' + raw, 'ttd_' + keyOf_(raw));
+    });
+    let stamp = '';
+    if (n || nd) {
+      stamp = Utilities.formatDate(new Date(), TZ, 'yyyyMMdd-HHmm');
+      [pen, dt].forEach(function (sh) { if (sh) sh.setName('Arsip ' + sh.getName() + ' ' + stamp); });
+      sheetPenerima_(); sheetDitolak_();
+    }
+    for (let i = 0; i < keys.length; i += 900) cache.removeAll(keys.slice(i, i + 900));
+    return { ok: true, archived: n, ditolak: nd, stamp: stamp };
+  } finally { lock.releaseLock(); }
+}
+
 // ---------- HTTP ----------
 function doGet(e) {
   const p = (e && e.parameter) || {};
@@ -101,7 +144,8 @@ function doPost(e) {
   try {
     const b = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     const a = String(b.action || '');
-    if (a.indexOf('self_') === 0) {
+    if (a === 'reset_all') out = resetAll_(b);   // dari Reset Log Dashboard Kehadiran (password reset, bukan PIN)
+    else if (a.indexOf('self_') === 0) {
       if (a === 'self_check' || a === 'self_kit') out = kitInfo_(b.id, false);
       else if (a === 'self_submit') out = save_(b, 'Mandiri');
       else if (a === 'self_status') out = selfStatus_(b.id, b.kategori);
