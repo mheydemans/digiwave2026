@@ -357,6 +357,7 @@ body.vmode #vpage{display:flex}
   td.c-nama{font-weight:700;font-size:15px}
 }
 @media print{header.top nav,.btn,.toolbar{display:none!important}main.wrap{margin-top:0}}
+.title-live{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:4px}.brand .title-live h1{margin:0}.title-live .pill{flex:none}@media(max-width:640px){.title-live{gap:6px}.title-live .pill{font-size:11px;padding:4px 7px}}
 </style>
 </head>
 <body>
@@ -367,13 +368,12 @@ body.vmode #vpage{display:flex}
       <div class="ttl">
         <button class="hamb" id="btnMenu" aria-label="Buka menu" aria-expanded="false" aria-controls="drawer"><span></span><span></span><span></span></button>
         <div>
-          <h1>Dashboard Kehadiran</h1>
+          <div class="title-live"><h1>Dashboard Kehadiran</h1><span class="pill"><span class="dot" id="liveDot"></span><span id="liveTxt">Memuat data…</span></span></div>
           <p class="subt">Acara Puncak Digiwave 2026 <span class="regst hidden" id="regSt">Registrasi <b>–</b></span></p>
         </div>
       </div>
       <div class="status">
         <button class="btn ghost homebtn" id="btnHome" title="Home" aria-label="Kembali ke Home"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg></button>
-        <span class="pill"><span class="dot" id="liveDot"></span><span id="liveTxt">Memuat data…</span></span>
         <button class="btn ghost" id="btnRefresh" title="Muat ulang data" aria-label="Perbarui data">↻<span class="rlbl"> Perbarui</span></button>
         <button class="btn qrbtn" id="btnQrTop" title="Tampilkan QR registrasi layar penuh"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M3 3h8v8H3V3zm2 2v4h4V5H5zm8-2h8v8h-8V3zm2 2v4h4V5h-4zM3 13h8v8H3v-8zm2 2v4h4v-4H5zm11-2h2v2h-2v-2zm-3 0h2v3h-2v-3zm5 3h3v2h-3v-2zm-5 2h3v3h-3v-3zm5 2h3v1h-3v-1zm1-7h2v3h-2v-3z"/></svg> QR Regis</button>
       </div>
