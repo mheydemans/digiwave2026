@@ -1,6 +1,14 @@
 /**
- * LAST UPDATE: 02 Dec 2026 09.30 WIB
- * Perubahan terakhir: TTE (tanda tangan elektronik) WAJIB untuk registrasi.
+ * LAST UPDATE: 02 Dec 2026 12.10 WIB
+ * Perubahan terakhir: Fitur Seminar Kit di Dashboard (menggantikan modul Seminar Kit lama):
+ *   - tab baru "Serah Kit" (Waktu Serah, NoSeminarKit, Nama, Satuan Kerja, Kategori, Petugas) di spreadsheet log;
+ *   - GET action=kitauth (PIN petugas) & action=serah (cek ulang data terbaru lalu catat serah terima, anti-dobel);
+ *   - PIN dari Script Property PIN_PETUGAS (bila belum diatur, sementara memakai LIHAT_PASSWORD);
+ *   - Reset Log juga mengarsipkan & mengosongkan tab "Serah Kit".
+ * Sebelumnya: POST action=laporan (password LIHAT_PASSWORD) → daftar peserta yang sudah registrasi
+ *                     + gambar TTE, untuk menu "Unduh Laporan" (PDF) di Dashboard. Gambar TTE kini juga
+ *                     disimpan sementara di cache (6 jam) agar laporan cepat dibuat.
+ * Sebelumnya: TTE (tanda tangan elektronik) WAJIB untuk registrasi.
  *   - action=verify (GET) kini hanya MEMERIKSA data: bila ditemukan → status "found" (nama & satker), TIDAK dicatat.
  *     Peserta isi TTE lalu tekan Registrasi → POST action=register → baru dicatat ke log + No. Seminar Kit.
  *   - Form Registrasi juga wajib TTE (POST action=walkin). GET walkin ditolak.
@@ -30,6 +38,7 @@
  *                     Ditolak (online / belum konfirmasi) tetap dicatat seperti sebelumnya.
  *  - POST register  : {nip, ttd, ua} → TTE wajib → dicatat "Disetujui" + No. Seminar Kit + tautan TTE.
  *  - POST walkin    : Form Registrasi + TTE wajib.
+ *  - POST laporan   : {h, kat} → password LIHAT_PASSWORD → peserta sudah registrasi (unik) + gambar TTE.
  *  (lama) action=verify : input berupa NIP (pegawai, 18 digit) ATAU nomor WhatsApp (mitra, 08/+62).
  *                     NIP dicek ke sheet Konfirmasi Kehadiran; nomor WA dicek ke sheet Mitra Kerja.
  *                     Hasil dicatat ke tab "Log Verifikasi" (nomor WA disimpan tersamar + kode hash).
@@ -56,6 +65,7 @@ const PESERTA_GID = 285352326;                                       // Tab "For
 const MITRA_ID    = '1NGtIN89bHyVUo7xG1pTENzwLWsj-NaN_HI9jUziOu5M'; // Sheet hasil Form Konfirmasi Mitra (tab pertama)
 const LOG_SHEET   = 'Log Verifikasi';                                 // Nama tab log (dibuat otomatis)
 const SET_SHEET   = 'Pengaturan';                                    // Tab status registrasi (dibuat otomatis)
+const KIT_SHEET   = 'Serah Kit';                                     // Tab serah terima seminar kit (dibuat otomatis)
 const TZ          = 'Asia/Jakarta';
 // Web App modul Seminar Kit (ikut direset saat Reset Log). Kosongkan ('') bila tidak ingin ikut direset.
 const SEMKIT_URL  = 'https://script.google.com/macros/s/AKfycby1c-2jwvZlCuVbLGSTY_sDdG8WGUdci8IuNBDdqe8HvcQicaWi8n-XVs4FHZPB2iRDlg/exec';
@@ -108,6 +118,7 @@ function cDel_(keys) { try { cache_().removeAll(keys.map(function (k) { return k
 function setup() {
   cDel_(['peserta', 'mitra', 'reg', 'logidx', 'logresp']); cache_().removeAll(['regopen', 'hdr_ok']);
   logSheet_();
+  kitSheet_();
   Logger.log('Folder TTE: ' + tteFolder_().getUrl());   // sekaligus meminta izin Google Drive
   setSheet_();
   Logger.log('Sheet privat Registrasi Langsung: ' + regData_().getParent().getUrl());
@@ -128,6 +139,8 @@ function doGet(e) {
     else if (p.action === 'walkin') out = { ok: false, error: 'Halaman perlu diperbarui (TTE wajib). Muat ulang halaman lalu coba lagi.' };
     else if (p.action === 'status') out = { ok: true, open: regOpen_() };
     else if (p.action === 'setreg') out = setReg_(p);
+    else if (p.action === 'kitauth') out = checkPin_(p.h);
+    else if (p.action === 'serah') out = serah_(p);
     else out = { ok: true, msg: 'API verifikasi Digiwave 2026 aktif' };
   } catch (err) {
     out = { ok: false, error: String(err) };
@@ -148,6 +161,7 @@ function doPost(e) {
     const b = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     if (b.action === 'register') out = register_(b);
     else if (b.action === 'walkin') out = walkin_(b);
+    else if (b.action === 'laporan') out = laporan_(b);
     else out = { ok: false, error: 'Aksi tidak dikenal' };
   } catch (err) {
     out = { ok: false, error: String(err) };
@@ -389,7 +403,52 @@ function tteFolder_() {
 }
 function tteSave_(blob, label) {
   const name = 'TTE_' + Utilities.formatDate(new Date(), TZ, 'yyyyMMdd-HHmmss') + '_' + String(label).replace(/[^\w .-]/g, '').slice(0, 60) + '.png';
-  return tteFolder_().createFile(blob.setName(name)).getUrl();
+  const f = tteFolder_().createFile(blob.setName(name));
+  try {                                                             // cache 6 jam → Unduh Laporan tidak perlu buka Drive
+    const d = 'data:image/png;base64,' + Utilities.base64Encode(blob.getBytes());
+    if (d.length < 95000) cache_().put('tte_' + f.getId(), d, 21600);
+  } catch (e) {}
+  return f.getUrl();
+}
+function tteId_(url) { const m = /\/d\/([\w-]+)/.exec(String(url || '')) || /[?&]id=([\w-]+)/.exec(String(url || '')); return m ? m[1] : ''; }
+
+// ---------- LAPORAN (Unduh Laporan di Dashboard) ----------
+// Peserta yang sudah registrasi (unik, sama seperti kotak "Registrasi") + gambar TTE (data URL PNG).
+function laporan_(b) {
+  const c = checkPwd_(b.h, 'LIHAT_PASSWORD');
+  if (!c.ok) return c;
+  const want = String(b.kat || '');
+  const sh = logSheet_(), last = sh.getLastRow();
+  const v = last > 1 ? sh.getRange(2, 1, last - 1, 12).getValues() : [];   // sekali baca seluruh rentang
+  const seen = {}, out = [];
+  v.map(function (r) { return r; })
+    .sort(function (a, b) { return ((a[0] instanceof Date) ? a[0].getTime() : 0) - ((b[0] instanceof Date) ? b[0].getTime() : 0); })
+    .forEach(function (r) {
+      if (!isOk_(String(r[4]))) return;
+      const kat = katN_(r[7]);
+      if (want && want !== 'Semua' && kat !== want) return;
+      const key = kat === 'Internal' ? 'i:' + norm_(r[1]) : (kat === 'Mitra' ? 'm:' : 'e:') + String(r[8] || '');
+      if (seen[key]) { if (!seen[key].tte && r[11]) seen[key].tte = String(r[11]); return; }
+      seen[key] = { kat: kat, nama: String(r[2] || ''), sat: String(r[3] || ''), t: (r[0] instanceof Date) ? r[0].getTime() : null, kit: String(r[9] || ''), tte: String(r[11] || '') };
+      out.push(seen[key]);
+    });
+  // gambar TTE: dari cache dulu, sisanya dari Drive (lalu disimpan ke cache)
+  const ids = out.map(function (x) { return tteId_(x.tte); });
+  const keys = ids.filter(String).map(function (id) { return 'tte_' + id; });
+  const got = {};
+  for (let i = 0; i < keys.length; i += 100) { const g = cache_().getAll(keys.slice(i, i + 100)); Object.keys(g).forEach(function (k) { got[k] = g[k]; }); }
+  out.forEach(function (x, i) {
+    const id = ids[i]; x.ttd = '';
+    if (!id) return;
+    if (got['tte_' + id]) { x.ttd = got['tte_' + id]; return; }
+    try {
+      x.ttd = 'data:image/png;base64,' + Utilities.base64Encode(DriveApp.getFileById(id).getBlob().getBytes());
+      if (x.ttd.length < 95000) cache_().put('tte_' + id, x.ttd, 21600);
+    } catch (e) { x.ttd = ''; }
+    delete x.tte;
+  });
+  out.forEach(function (x) { delete x.tte; });
+  return { ok: true, rows: out };
 }
 
 function summary_() {
@@ -482,6 +541,12 @@ function reset_(p) {
       out.archived = last - 1; out.sheet = name;
     }
     cDel_(['logidx', 'logresp']);                                    // WRITE → cache log dibuang
+    const ks = kitSheet_(), kl = ks.getLastRow();                     // serah terima seminar kit
+    if (kl >= 2) {
+      ks.copyTo(ss).setName('Arsip Serah Kit ' + Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH.mm.ss'));
+      ks.getRange(2, 1, kl - 1, Math.max(6, ks.getLastColumn())).clearContent();
+    }
+    out.kit = kl >= 2 ? kl - 1 : 0;
     out.reg = resetRegData_();                                       // data Form Registrasi
   } finally {
     lock.releaseLock();
@@ -551,6 +616,54 @@ function resetSemkit_(h) {
     return d && typeof d === 'object' ? d : { ok: false, error: 'Jawaban Seminar Kit tidak dikenali.' };
   } catch (e) {
     return { ok: false, error: 'Tidak dapat menghubungi modul Seminar Kit (' + String(e).slice(0, 120) + ').' };
+  }
+}
+
+// ---------- SEMINAR KIT (serah terima di Dashboard) ----------
+function kitSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(KIT_SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(KIT_SHEET);
+    sh.getRange(1, 1, 1, 6).setValues([['Waktu Serah', 'NoSeminarKit', 'Nama', 'Satuan Kerja', 'Kategori', 'Petugas']]);
+    sh.setFrozenRows(1);
+    sh.getRange('1:1').setFontWeight('bold');
+    sh.getRange('A:A').setNumberFormat('dd/mm/yyyy HH:mm:ss');
+    sh.getRange('B:B').setNumberFormat('@');
+  }
+  return sh;
+}
+// PIN petugas meja seminar kit (Script Property PIN_PETUGAS; bila belum diatur → LIHAT_PASSWORD)
+function checkPin_(h) {
+  const has = PropertiesService.getScriptProperties().getProperty('PIN_PETUGAS');
+  return checkPwd_(h, has ? 'PIN_PETUGAS' : 'LIHAT_PASSWORD');
+}
+// Serahkan kit: cek ulang data TERBARU (nomor terdaftar & belum diserahkan) di dalam kunci → catat.
+function serah_(p) {
+  const c = checkPin_(p.h);
+  if (!c.ok) return c;
+  const d = norm_(p.kit);
+  if (!d) return { ok: false, error: 'Nomor seminar kit tidak valid.' };
+  const kit = kitFmt_(Number(d));
+  const petugas = String(p.petugas || '').trim().slice(0, 60);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    // 1) nomor harus milik peserta yang sudah registrasi (baca log terbaru, sekali baca seluruh rentang)
+    const ls = logSheet_(), last = ls.getLastRow();
+    const v = last > 1 ? ls.getRange(2, 1, last - 1, 10).getValues() : [];
+    const own = v.find(function (r) { return isOk_(String(r[4])) && kitFmt_(Number(norm_(r[9]))) === kit && norm_(r[9]); });
+    if (!own) return { ok: false, error: 'Nomor seminar kit ' + kit + ' belum terdaftar di registrasi.' };
+    // 2) belum pernah diserahkan
+    const ks = kitSheet_(), kl = ks.getLastRow();
+    const done = (kl > 1 ? ks.getRange(2, 1, kl - 1, 6).getValues() : []).find(function (r) { return norm_(r[1]) && kitFmt_(Number(norm_(r[1]))) === kit; });
+    if (done) return { ok: true, status: 'dup', kit: kit, nama: String(done[2] || ''), waktu: (done[0] instanceof Date) ? Utilities.formatDate(done[0], TZ, 'HH:mm') : '', petugas: String(done[5] || '') };
+    // 3) catat
+    const now = new Date();
+    ks.appendRow([now, "'" + kit, String(own[2] || ''), String(own[3] || ''), katN_(own[7]), petugas]);
+    return { ok: true, status: 'ok', kit: kit, nama: String(own[2] || ''), satker: String(own[3] || ''), kategori: katN_(own[7]), waktu: Utilities.formatDate(now, TZ, 'HH:mm') };
+  } finally {
+    lock.releaseLock();
   }
 }
 
