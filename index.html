@@ -83,8 +83,14 @@ main.wrap{margin-top:-44px}
 .kpi.int .val{color:#1a56c4} .kpi.int .lab,.kpi.int .sub{color:#2f4f86}
 .kpi.int[data-go]::after{color:#8fb0e6}
 .kpi.cek{background:#e9f7ef;border:1px solid #bfe5cf}
-.kpis.k8{grid-template-columns:repeat(4,1fr)}
-@media (max-width:640px){.kpis.k8{grid-template-columns:repeat(2,1fr)}}
+.kpis.k8{grid-template-columns:repeat(5,1fr)}
+@media (max-width:1100px){.kpis.k8{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:640px){.kpis.k8{grid-template-columns:repeat(2,1fr)} .kpis.k8 .kpi.kitk{grid-column:1/-1}}
+.kpi.kitk{background:#f3e8fb;border:1px solid #dcc4f0}
+.kpi.kitk .val{color:#6a1b9a} .kpi.kitk .lab,.kpi.kitk .sub{color:#5b2a7e}
+.kpi.kitk[data-go]::after{color:#b994d6}
+.bar.prog{grid-template-columns:minmax(120px,240px) 1fr 74px}
+.bar .tr i.pi{background:#1a73e8} .bar .tr i.pe{background:#fbc02d} .bar .tr i.pm{background:#d32f2f}
 .kpi.logbtn{background:#fff;border:1.5px dashed #9fd3b5}
 .kpi.logbtn .val{display:flex;align-items:center;gap:8px;color:var(--ok)}
 .kpi.logbtn .val span{font-size:clamp(20px,4.5vw,26px)}
@@ -281,6 +287,12 @@ body.vmode #vpage{display:flex}
 .kitlogin .btn{flex:0 0 auto}
 .kituser{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#eef3fd;border-radius:10px;padding:8px 12px;font-size:14px;color:#1a3d7a}
 .kituser button{border:0;background:transparent;color:var(--brand2);font-weight:700;cursor:pointer;font-size:13px}
+.kittabs{display:flex;gap:6px;margin-top:12px;background:#f1f4f9;border-radius:14px;padding:5px}
+.kittabs .kt{flex:1 1 0;min-width:0;border:0;background:transparent;border-radius:10px;padding:11px 8px;font-weight:700;font-size:15px;color:#4b5770;cursor:pointer;line-height:1.25}
+.kittabs .kt span{display:inline-block;min-width:22px;padding:1px 7px;margin-left:4px;border-radius:999px;background:#e1e6ef;font-size:12.5px;color:#4b5770}
+.kittabs .kt.on.ki{background:#1a73e8;color:#fff} .kittabs .kt.on.ke{background:#fbc02d;color:#3e2c00} .kittabs .kt.on.km{background:#d32f2f;color:#fff}
+.kittabs .kt.on span{background:rgba(255,255,255,.28);color:inherit}
+@media (max-width:560px){ .kittabs .kt{font-size:13px;padding:10px 4px} .kittabs .kt span{display:block;margin:4px auto 0;width:max-content} }
 .kitchips{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 6px}
 .kitchips .kc{padding:6px 14px;border-radius:999px;font-weight:700;font-size:13.5px}
 .kc.siap{background:#fff3dc;color:#b06a00} .kc.done{background:#e3f4ea;color:#0f7a43}
@@ -365,9 +377,10 @@ body.vmode #vpage{display:flex}
     <nav class="tabs" id="tabs">
       <button data-t="ringkasan" class="on">Home</button>
       <button data-t="reg" class="t-reg hidden">Daftar Registrasi</button>
+      <button data-t="kit">Seminar Kit</button>
       <button data-t="peserta">Daftar Internal</button>
       <button data-t="eks" class="t-eks hidden">Daftar Eksternal</button>
-      <button data-t="mitra" class="t-mitra">Daftar Mitra</button>
+      <button data-t="mitra">Daftar Mitra</button>
       <button data-t="verifikasi">QR Regis</button>
       <button data-t="log" class="t-log hidden">Log Regis</button>
       <button data-t="kualitas">Kualitas Data</button>
@@ -423,9 +436,15 @@ body.vmode #vpage{display:flex}
       <div class="card kpi int" data-go="all" role="button" tabindex="0" title="Lihat Daftar Internal"><div class="lab">Internal (Data Konfirmasi)</div><div class="val" id="kUnik">–</div><div class="sub" id="kUnikSub">&nbsp;</div></div>
       <div class="card kpi eks hidden" id="kpiEks" data-go="eks" role="button" tabindex="0" title="Lihat Daftar Eksternal"><div class="lab">Eksternal</div><div class="val" id="kEks">–</div><div class="sub" id="kEksSub">registrasi berhasil</div></div>
       <div class="card kpi mitra" data-go="mitra" role="button" tabindex="0" title="Lihat Daftar Mitra"><div class="lab">Mitra Kerja (Data Konfirmasi)</div><div class="val" id="kMitra">–</div><div class="sub" id="kMitraSub">Konfirmasi hadir</div></div>
+      <div class="card kpi kitk hidden" id="kpiKit" data-go="kit" role="button" tabindex="0" title="Buka Seminar Kit"><div class="lab">Seminar Kit</div><div class="val" id="kKit">–</div><div class="sub" id="kKitSub">&nbsp;</div></div>
     </div>
     <div class="grid2">
       <div class="stack">
+      <div class="card hidden" id="cardProg">
+        <h2>Progres Registrasi <small>per jenis peserta</small></h2>
+        <div class="legend"><span style="--c:#1a73e8">Internal (DJID)</span><span style="--c:#fbc02d">Eksternal (KOMDIGI)</span><span style="--c:#d32f2f">Mitra Kerja</span></div>
+        <div class="bars" id="barProg"></div>
+      </div>
       <div class="card">
         <h2>Hadir per Satuan Kerja <small id="barSub">orang unik</small></h2>
         <div class="legend"><span style="--c:var(--off)">Offline</span><span style="--c:var(--on)">Online</span></div>
@@ -563,7 +582,6 @@ body.vmode #vpage{display:flex}
             <li>Jika NIP ditemukan pada data konfirmasi status <b>Online</b> → <b style="color:var(--bad)">DITOLAK</b> Registrasi.</li>
             <li>Jika NIP tidak ditemukan maka isi <b>Form Registrasi</b> + <b>TTE</b> → <b style="color:var(--ok)">DISETUJUI</b> Registrasi.</li>
             <li>Mitra: nomor WhatsApp ditemukan pada data konfirmasi → isi <b>TTE</b> → tekan <b>Registrasi</b> → <b style="color:var(--ok)">DISETUJUI</b> Registrasi.</li>
-            <li>Eksternal: isi data <b>11111</b> (angka 1 sebanyak 5x) agar memicu tombol isi <b>Form Registrasi</b> + <b>TTE</b> → <b style="color:var(--ok)">DISETUJUI</b> Registrasi.</li>
           </ol>
           <div class="logst" id="logStatus"></div>
           <div class="field">
@@ -630,6 +648,11 @@ body.vmode #vpage{display:flex}
         <button class="btn" id="kitLoginBtn" type="submit">Masuk</button>
       </form>
       <div class="kituser hidden" id="kitUser"></div>
+      <div class="kittabs" id="kitTabs" role="tablist">
+        <button type="button" role="tab" class="kt ki on" data-kt="Hadir">Internal (DJID) <span id="ktHadir">0</span></button>
+        <button type="button" role="tab" class="kt ke" data-kt="Eksternal">Eksternal (KOMDIGI) <span id="ktEksternal">0</span></button>
+        <button type="button" role="tab" class="kt km" data-kt="Mitra">Mitra <span id="ktMitra">0</span></button>
+      </div>
       <div class="toolbar" style="margin-top:12px">
         <input id="kq" type="search" placeholder="Cari no. kit, nama, atau satker…">
         <select id="kf"><option value="belum">Belum Diserahkan</option><option value="sudah">Sudah Diserahkan</option><option value="semua">Semua</option></select>
@@ -3927,6 +3950,7 @@ function renderAll(){
     var nK=Object.keys(state.checkinK||{}).length, tot=Object.keys(state.checkin||{}).length+Object.keys(state.checkinM||{}).length+nK;
     $('kCek').textContent=state.ciErr&&!Object.keys(state.checkin).length?'!':tot;
     $('kCekSub').textContent=state.ciErr?'log gagal dimuat':'Internal: '+ci+'/'+offP.length+' | Eksternal: '+nK+' | Mitra: '+nCiM+'/'+MM.length;
+    renderProg(ci,offP.length,nK,nCiM,MM.length); renderKitKpi();
   }
 
   var max=sats.length?bySat[sats[0]].n:1;
@@ -4066,12 +4090,13 @@ function load(full){
   var pm = isV? Promise.resolve() : fetchData(MITRA_SHEET_ID,MITRA_GID).then(buildMitra).catch(function(e){state.mitraErr=e.message});
   var pc = isV? Promise.resolve() : loadCheckin();
   var pr = loadReg();
+  var pk = (isV||!LOG_SHEET_ID)? Promise.resolve() : loadSerah().catch(function(){});
   // SESUDAH: di HP peserta (halaman QR Verifikasi) data pegawai tidak diunduh tiap 60 dtk — pengecekan
   // dilakukan server (yang kini memakai cache). Cukup status Buka/Tutup registrasi yang diperbarui.
   var pp = (isV && !full) ? Promise.resolve(null) : fetchData(SHEET_ID,GID);
   return pp.then(function(t){
     if(t) build(t); else state.loadedAt=new Date();
-    return Promise.all([pm,pc,pr]);
+    return Promise.all([pm,pc,pr,pk]);
   }).then(function(){
     $('errBox').classList.add('hidden');
     $('liveDot').classList.remove('err'); $('liveTxt').textContent='Live · '+state.loadedAt.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
@@ -4161,6 +4186,7 @@ function bindClick(id,sel,fn){
   el.addEventListener('keydown',function(e){if(e.key!=='Enter'&&e.key!==' ')return; var b=e.target.closest(sel); if(b){e.preventDefault();fn(b)}});
 }
 bindClick('barSatker','.bar.clk',function(b){openHadir({sat:b.dataset.sat})});
+bindClick('barProg','.bar.clk',function(b){ $('qr2').value=''; $('fKatR').value=b.dataset.k; state.pg.r=1; renderRegList(); showTab('reg'); window.scrollTo({top:0,behavior:'smooth'}); });
 bindClick('barMitra','.bar.clk',function(b){openMitra({ins:b.dataset.ins})});
 bindClick('days','.d.clk',function(b){openHadir({day:b.dataset.day})});
 bindClick('daysM','.d.clk',function(b){openMitra({day:b.dataset.day})});
@@ -4204,8 +4230,29 @@ $('rYes').addEventListener('click',function(){
   .finally(function(){y.disabled=false;y.textContent='Ya, reset sekarang'; $('rConfirm').classList.add('hidden')});
 });
 
+// ---------- HOME: progres registrasi & kotak Seminar Kit ----------
+function renderProg(ci,offN,nK,nM,mN){
+  $('cardProg').classList.remove('hidden');
+  // Internal & Mitra: terhadap jumlah konfirmasi; Eksternal (tanpa data konfirmasi): terhadap jumlah terbesar yang sudah registrasi
+  var maxReg=Math.max(ci,nK,nM,1);
+  var rows=[{k:'Hadir',nm:'Internal (DJID)',c:'pi',v:ci,t:offN},{k:'Eksternal',nm:'Eksternal (KOMDIGI)',c:'pe',v:nK,t:0},{k:'Mitra',nm:'Mitra Kerja',c:'pm',v:nM,t:mN}];
+  $('barProg').innerHTML=rows.map(function(r){
+    var w=r.t? Math.min(100,r.v/r.t*100) : r.v/maxReg*100, pct=r.t? Math.round(r.v/r.t*100)+'%' : '';
+    return '<div class="bar prog clk" data-k="'+r.k+'" role="button" tabindex="0" title="'+esc(r.nm)+': '+r.v+(r.t?' dari '+r.t+' konfirmasi ('+pct+')':' sudah registrasi')+' — klik untuk lihat daftar"><div class="nm">'+esc(r.nm)+'</div><div class="tr"><i class="'+r.c+'" style="width:'+w+'%"></i></div><div class="ct">'+r.v+(r.t?' / '+r.t:'')+'</div></div>';
+  }).join('');
+}
+function renderKitKpi(){
+  if(!LOG_SHEET_ID&&!LOG_API_URL) return;
+  $('kpiKit').classList.remove('hidden');
+  var all=regList().filter(function(x){return x.kit}), c={Hadir:[0,0],Eksternal:[0,0],Mitra:[0,0]}, done=0;
+  all.forEach(function(x){ var g=c[x.kat]; if(!g) return; g[1]++; if(state.serah[kitKey(x.kit)]){ g[0]++; done++; } });
+  $('kKit').textContent=done;
+  $('kKitSub').textContent='Internal '+c.Hadir[0]+'/'+c.Hadir[1]+' | Eksternal '+c.Eksternal[0]+'/'+c.Eksternal[1]+' | Mitra '+c.Mitra[0]+'/'+c.Mitra[1];
+}
+
 // ---------- SEMINAR KIT (serah terima) ----------
-state.serah={}; state.kitAuth=null; state.kitConfirm=null; state.kitAt=null;
+state.serah={}; state.kitAuth=null; state.kitConfirm=null; state.kitAt=null; state.kitTab='Hadir';
+$('kitTabs').addEventListener('click',function(e){ var b=e.target.closest('[data-kt]'); if(!b) return; state.kitTab=b.dataset.kt; state.kitConfirm=null; renderKit(); });
 try{ $('kitPetugas').value=localStorage.getItem('kitPetugas')||''; }catch(e){}
 function kitMsg(cls,html){ var m=$('kitMsg'); if(!cls){m.className='rmsg hidden';return} m.className='rmsg '+cls; m.innerHTML=html; }
 // tab "Serah Kit" di spreadsheet log (dibaca langsung, akses Viewer)
@@ -4218,11 +4265,15 @@ function loadSerah(){
     state.serah=m;
   });
 }
-function kitRefresh(){ return Promise.all([loadCheckin(),loadSerah()]).then(function(){ state.kitAt=new Date(); $('kitDot').className='dot'; renderKit(); },function(e){ $('kitDot').className='dot err'; $('kitUpd').textContent='Gagal memuat ('+e.message+') · mencoba lagi…'; throw e; }); }
+function kitRefresh(){ return Promise.all([loadCheckin(),loadSerah()]).then(function(){ state.kitAt=new Date(); $('kitDot').className='dot'; renderKit(); renderKitKpi(); },function(e){ $('kitDot').className='dot err'; $('kitUpd').textContent='Gagal memuat ('+e.message+') · mencoba lagi…'; throw e; }); }
 function kitKey(k){ k=String(k||'').replace(/\D/g,''); if(!k) return ''; k=String(Number(k)); return k.length<3?('00'+k).slice(-3):k; }   // 1 / 01 / 001 → 001
 function renderKit(){
   var all=regList().filter(function(x){return x.kit}).map(function(x){ var k=kitKey(x.kit); return {kit:k,nama:x.nama,sat:x.sat,kat:x.kat,s:state.serah[k]||null}; })
     .sort(function(a,b){return Number(a.kit)-Number(b.kit)});
+  // jumlah "belum diserahkan" per tab, lalu tampilkan hanya kategori tab yang aktif
+  ['Hadir','Eksternal','Mitra'].forEach(function(k){ $('kt'+k).textContent=all.filter(function(x){return x.kat===k && !x.s}).length; });
+  [].forEach.call(document.querySelectorAll('#kitTabs .kt'),function(b){ var on=b.dataset.kt===state.kitTab; b.classList.toggle('on',on); b.setAttribute('aria-selected',on?'true':'false'); });
+  all=all.filter(function(x){ return x.kat===state.kitTab; });
   var nDone=all.filter(function(x){return x.s}).length;
   $('kcSiap').textContent=(all.length-nDone)+' siap diserahkan'; $('kcDone').textContent=nDone+' sudah diserahkan';
   var q=$('kq').value.toLowerCase().trim(), f=$('kf').value;
@@ -4236,7 +4287,7 @@ function renderKit(){
       : conf? '<div class="kconf"><button class="btn ok" data-ky="'+x.kit+'">Ya, serahkan</button><button class="btn light" data-kn="1">Batal</button></div>'
       : '<button class="kbtn" data-kit="'+x.kit+'"'+(auth?'':' disabled title="Masuk sebagai petugas terlebih dahulu"')+'>Serahkan Kit</button>';
     return '<div class="kitrow"><div class="kno '+cls+'">'+esc(x.kit)+'</div><div class="kinfo"><b>'+esc(x.nama||'—')+'</b><span>'+sub+'</span></div>'+act+'</div>';
-  }).join('') || '<div class="kitempty">'+(all.length? 'Tidak ada data yang cocok.' : 'Belum ada peserta yang mendapat nomor seminar kit.')+'</div>';
+  }).join('') || '<div class="kitempty">'+(all.length? 'Tidak ada data yang cocok.' : 'Belum ada peserta '+({Hadir:'Internal (DJID)',Eksternal:'Eksternal (KOMDIGI)',Mitra:'Mitra'})[state.kitTab]+' yang mendapat nomor seminar kit.')+'</div>';
   if(state.kitAt) $('kitUpd').textContent='Diperbarui '+state.kitAt.toLocaleTimeString('id-ID')+' · otomatis tiap 5 detik';
 }
 ['kq','kf'].forEach(function(id){ $(id).addEventListener('input',function(){ state.kitConfirm=null; renderKit(); }); });
@@ -4494,6 +4545,8 @@ function kpiGo(go){
     state.pg.p=1; renderTable(); showTab('peserta'); window.scrollTo({top:0,behavior:'smooth'});
   } else if(go==='eks'){
     $('qe').value=''; $('fUnitE').value=''; state.pg.e=1; renderEks(); showTab('eks'); window.scrollTo({top:0,behavior:'smooth'});
+  } else if(go==='kit'){
+    showTab('kit'); window.scrollTo({top:0,behavior:'smooth'});
   } else if(go==='cek'){
     $('qr2').value=''; $('fKatR').value=''; state.pg.r=1; renderRegList(); showTab('reg'); window.scrollTo({top:0,behavior:'smooth'});
   } else if(go==='log'){
