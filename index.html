@@ -90,6 +90,7 @@ main.wrap{margin-top:-44px}
 .kpi.kitk .val{color:#6a1b9a} .kpi.kitk .lab,.kpi.kitk .sub{color:#5b2a7e}
 .kpi.kitk[data-go]::after{color:#b994d6}
 .bar.prog{grid-template-columns:minmax(120px,240px) 1fr 74px}
+.bar.prog .ct{white-space:nowrap}
 .bar .tr i.pi{background:#1a73e8} .bar .tr i.pe{background:#fbc02d} .bar .tr i.pm{background:#d32f2f}
 .kpi.logbtn{background:#fff;border:1.5px dashed #9fd3b5}
 .kpi.logbtn .val{display:flex;align-items:center;gap:8px;color:var(--ok)}
@@ -332,6 +333,7 @@ body.vmode #vpage{display:flex}
   .wrap{padding:12px}
   .kpis{grid-template-columns:repeat(2,1fr);gap:10px}
   .bar{grid-template-columns:1fr 34px;gap:4px 8px}
+  .bar.prog{grid-template-columns:1fr 78px}
   .bar .nm{grid-column:1/-1;white-space:normal}
   .qrwrap{grid-template-columns:1fr}
   .ulist ul{columns:1}
@@ -446,25 +448,25 @@ body.vmode #vpage{display:flex}
         <div class="bars" id="barProg"></div>
       </div>
       <div class="card">
-        <h2>Hadir per Satuan Kerja <small id="barSub">orang unik</small></h2>
+        <h2>Konfirmasi Hadir per Satuan Kerja <small id="barSub">orang unik</small></h2>
         <div class="legend"><span style="--c:var(--off)">Offline</span><span style="--c:var(--on)">Online</span></div>
         <div class="bars" id="barSatker"></div>
         <button type="button" class="seeall hidden" id="barMore"></button>
       </div>
       <div class="card">
-        <h2>Mitra per PT/Instansi <small id="barSubM">orang</small></h2>
+        <h2>Konfirmasi Hadir Mitra per PT/Instansi <small id="barSubM">orang</small></h2>
         <div class="legend"><span style="--c:#e0457b">Mitra kerja</span></div>
         <div class="bars" id="barMitra"></div>
         <button type="button" class="seeall hidden" id="barMoreM"></button>
       </div>
       </div>
       <div class="card">
-        <h2>Komposisi Kehadiran</h2>
+        <h2>Komposisi Konfirmasi Kehadiran</h2>
         <div class="donut">
           <svg viewBox="0 0 42 42" id="donut" aria-label="Komposisi kehadiran"></svg>
           <div class="info" id="donutInfo"></div>
         </div>
-        <h2 style="margin-top:22px">Respons Masuk per Hari</h2>
+        <h2 style="margin-top:22px">Respons Masuk (Konfirmasi Kehadiran) per Hari</h2>
         <div class="days" id="days"></div>
         <div class="days m" id="daysM" title="Respons mitra masuk per hari"></div>
       </div>
