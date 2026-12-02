@@ -269,6 +269,7 @@ body.vmode #vpage{display:flex}
 .kat-r.ki{background:#1a73e8;color:#fff}
 .kat-r.ke{background:#fbc02d;color:#3e2c00}
 .kat-r.km{background:#d32f2f;color:#fff}
+.kit-done-no{min-width:48px;text-align:center;font-size:14px;padding:5px 12px}
 .tag.walk{background:#fff4e0;color:#b26a00;margin-left:4px}
 .vforms{margin-top:16px;text-align:center}
 .vf-t{font-size:13.5px;color:var(--muted);margin-bottom:8px}
@@ -292,6 +293,7 @@ body.vmode #vpage{display:flex}
 .kittabs .kt{flex:1 1 0;min-width:0;border:0;background:transparent;border-radius:10px;padding:11px 8px;font-weight:700;font-size:15px;color:#4b5770;cursor:pointer;line-height:1.25}
 .kittabs .kt span{display:inline-block;min-width:22px;padding:1px 7px;margin-left:4px;border-radius:999px;background:#e1e6ef;font-size:12.5px;color:#4b5770}
 .kittabs .kt.on.ki{background:#1a73e8;color:#fff} .kittabs .kt.on.ke{background:#fbc02d;color:#3e2c00} .kittabs .kt.on.km{background:#d32f2f;color:#fff}
+.kittabs .kt.on.kd{background:#0f8a4b;color:#fff}
 .kittabs .kt.on span{background:rgba(255,255,255,.28);color:inherit}
 @media (max-width:560px){ .kittabs .kt{font-size:13px;padding:10px 4px} .kittabs .kt span{display:block;margin:4px auto 0;width:max-content} }
 .kitchips{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 6px}
@@ -652,14 +654,32 @@ body.vmode #vpage{display:flex}
         <button type="button" role="tab" class="kt ki on" data-kt="Hadir">Internal (DJID) <span id="ktHadir">0</span></button>
         <button type="button" role="tab" class="kt ke" data-kt="Eksternal">Eksternal (KOMDIGI) <span id="ktEksternal">0</span></button>
         <button type="button" role="tab" class="kt km" data-kt="Mitra">Mitra <span id="ktMitra">0</span></button>
+        <button type="button" role="tab" class="kt kd" data-kt="done">Sudah Terima Kit <span id="ktDone">0</span></button>
       </div>
+      <div class="rmsg hidden" id="kitMsg"></div>
+      <div id="kitNormal">
       <div class="toolbar" style="margin-top:12px">
         <input id="kq" type="search" placeholder="Cari no. kit, nama, atau satker…">
         <select id="kf"><option value="belum">Belum Diserahkan</option><option value="sudah">Sudah Diserahkan</option><option value="semua">Semua</option></select>
       </div>
       <div class="kitchips"><span class="kc siap" id="kcSiap">0 siap diserahkan</span><span class="kc done" id="kcDone">0 sudah diserahkan</span></div>
-      <div class="rmsg hidden" id="kitMsg"></div>
       <div id="kitList" class="kitlist"></div>
+      </div>
+      <div id="kitDonePanel" class="hidden" style="margin-top:16px">
+      <h2>Daftar Penerima Seminar Kit <small id="cntKitDone"></small></h2>
+      <div class="toolbar">
+        <button type="button" class="btn pdfbtn" data-pdf="kitdone"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M20 2H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-8.5 7.5c0 .83-.67 1.5-1.5 1.5H9v2H7.5V7H10c.83 0 1.5.67 1.5 1.5v1zm5 2c0 .83-.67 1.5-1.5 1.5h-2.5V7H15c.83 0 1.5.67 1.5 1.5v3zm4-3H19v1h1.5V11H19v2h-1.5V7h3v1.5zM9 9.5h1v-1H9v1zM4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm10 5.5h1v-3h-1v3z"/></svg> Semua Data</button>
+        <input id="qKitDone" type="search" placeholder="Cari nama atau satker/instansi…">
+        <select id="fKatKitDone"><option value="">Semua kategori</option><option value="Hadir">Internal</option><option value="Eksternal">Eksternal</option><option value="Mitra">Mitra</option></select>
+      </div>
+      <div class="tscroll">
+        <table>
+          <thead><tr><th>#</th><th>Nama</th><th>Satker / Instansi / Perusahaan</th><th>WhatsApp</th><th>No. Antrean</th><th>Kategori</th><th>Waktu Terima</th></tr></thead>
+          <tbody id="kitDoneBody"></tbody>
+        </table>
+      </div>
+      <div class="pager" id="pgKitDone" data-key="kd"></div>
+      </div>
       <div class="kitfoot"><span class="dot" id="kitDot"></span><span id="kitUpd">Memuat…</span></div>
     </div>
   </section>
@@ -4267,12 +4287,30 @@ function loadSerah(){
 }
 function kitRefresh(){ return Promise.all([loadCheckin(),loadSerah()]).then(function(){ state.kitAt=new Date(); $('kitDot').className='dot'; renderKit(); renderKitKpi(); },function(e){ $('kitDot').className='dot err'; $('kitUpd').textContent='Gagal memuat ('+e.message+') · mencoba lagi…'; throw e; }); }
 function kitKey(k){ k=String(k||'').replace(/\D/g,''); if(!k) return ''; k=String(Number(k)); return k.length<3?('00'+k).slice(-3):k; }   // 1 / 01 / 001 → 001
+function renderKitDone(){
+  var A=regList().filter(function(x){return x.kit && state.serah[kitKey(x.kit)];}).map(function(x){return Object.assign({},x,{t:state.serah[kitKey(x.kit)].t});}), q=$('qKitDone').value.toLowerCase().trim(), f=$('fKatKitDone').value;
+  var list=A.filter(function(x){ if(f && x.kat!==f) return false; if(q && (x.nama+' '+x.sat).toLowerCase().indexOf(q)<0) return false; return true; })
+    .sort(function(a,b){return (b.t||0)-(a.t||0)});
+  $('cntKitDone').textContent=list.length+' orang';
+  state.curKD={list:list};
+  var pg=paginate(list,'kd','pgKitDone');
+  $('kitDoneBody').innerHTML=pg.items.map(function(x,i){i+=pg.start;
+    var katL=x.kat==='Hadir'?'Internal':x.kat, kc=x.kat==='Mitra'?'km':(x.kat==='Eksternal'?'ke':'ki');
+    var kit=x.kit?'<span class="kat-r kit-done-no '+kc+'">'+esc(x.kit)+'</span>':'<span class="muted">—</span>';
+    return '<tr><td class="c-no muted">'+(i+1)+'</td><td class="c-nama" data-k="">'+esc(x.nama||'—')+'</td><td data-k="Satker / instansi">'+esc(x.sat||'—')+'</td><td data-k="WhatsApp" class="mono">'+esc(x.wa||'—')+'</td><td data-k="No. antrean">'+kit+'</td><td data-k="Kategori">'+katL+'</td><td data-k="Waktu terima" class="muted">'+fmtDT(x.t)+'</td></tr>';
+  }).join('') || '<tr><td colspan="7" class="muted" style="text-align:center;padding:24px">'+(A.length?'Tidak ada data yang cocok.':'Belum ada peserta yang menerima seminar kit.')+'</td></tr>';
+}
 function renderKit(){
   var all=regList().filter(function(x){return x.kit}).map(function(x){ var k=kitKey(x.kit); return {kit:k,nama:x.nama,sat:x.sat,kat:x.kat,s:state.serah[k]||null}; })
     .sort(function(a,b){return Number(a.kit)-Number(b.kit)});
   // jumlah "belum diserahkan" per tab, lalu tampilkan hanya kategori tab yang aktif
   ['Hadir','Eksternal','Mitra'].forEach(function(k){ $('kt'+k).textContent=all.filter(function(x){return x.kat===k && !x.s}).length; });
   [].forEach.call(document.querySelectorAll('#kitTabs .kt'),function(b){ var on=b.dataset.kt===state.kitTab; b.classList.toggle('on',on); b.setAttribute('aria-selected',on?'true':'false'); });
+  $('ktDone').textContent=all.filter(function(x){return x.s;}).length;
+  var doneTab=state.kitTab==='done';
+  $('kitNormal').classList.toggle('hidden',doneTab); $('kitDonePanel').classList.toggle('hidden',!doneTab);
+  if(state.kitAt) $('kitUpd').textContent='Diperbarui '+state.kitAt.toLocaleTimeString('id-ID')+' · otomatis tiap 5 detik';
+  if(doneTab){renderKitDone();return;}
   all=all.filter(function(x){ return x.kat===state.kitTab; });
   var nDone=all.filter(function(x){return x.s}).length;
   $('kcSiap').textContent=(all.length-nDone)+' siap diserahkan'; $('kcDone').textContent=nDone+' sudah diserahkan';
@@ -4290,6 +4328,8 @@ function renderKit(){
   }).join('') || '<div class="kitempty">'+(all.length? 'Tidak ada data yang cocok.' : 'Belum ada peserta '+({Hadir:'Internal (DJID)',Eksternal:'Eksternal (KOMDIGI)',Mitra:'Mitra'})[state.kitTab]+' yang mendapat nomor seminar kit.')+'</div>';
   if(state.kitAt) $('kitUpd').textContent='Diperbarui '+state.kitAt.toLocaleTimeString('id-ID')+' · otomatis tiap 5 detik';
 }
+['qKitDone','fKatKitDone'].forEach(function(id){$(id).addEventListener('input',function(){state.pg.kd=1;renderKitDone()})});
+$('pgKitDone').addEventListener('click',function(e){var b=e.target.closest('button[data-pg]');if(!b||b.disabled)return;state.pg.kd=+b.dataset.pg;renderKitDone()});
 ['kq','kf'].forEach(function(id){ $(id).addEventListener('input',function(){ state.kitConfirm=null; renderKit(); }); });
 function kitSetUser(){ var on=!!state.kitAuth; $('kitLogin').classList.toggle('hidden',on); $('kitUser').classList.toggle('hidden',!on);
   if(on) $('kitUser').innerHTML='<span>Petugas: <b>'+esc(state.kitAuth.petugas||'—')+'</b> · tombol Serahkan Kit aktif</span><button type="button" id="kitOut">Keluar</button>'; renderKit(); }
@@ -4418,6 +4458,9 @@ function pdfFilters(kind){
     if($('fCek').value && !$('fCek').classList.contains('hidden')) f.push('Status registrasi: '+selText('fCek'));
     if($('fTgl').value) f.push('Tanggal respons: '+dlabel($('fTgl').value));
     f.push($('fView').value==='semua'?'Tampilan: semua respons':'Tampilan: hadir unik');
+  } else if(kind==='kitdone'){
+    if($('qKitDone').value.trim()) f.push('Pencarian: "'+$('qKitDone').value.trim()+'"');
+    if($('fKatKitDone').value) f.push('Kategori: '+selText('fKatKitDone'));
   } else if(kind==='reg'){
     if($('qr2').value.trim()) f.push('Pencarian: "'+$('qr2').value.trim()+'"');
     if($('fKatR').value) f.push('Kategori: '+selText('fKatR'));
@@ -4449,6 +4492,11 @@ function makePdf(kind){
     var body=c.list.map(function(x,i){var dup=c.all?(x.dup?' (ganda)':''):(x.dup?' ('+x.rows.length+'x isi)':''), ci=ciTime(x.nip);
       return [i+1, x.nama+dup, x.nipValid?mask(x.nip):(x.nipRaw||'-'), x.satker, x.jab||'-', x.hadir].concat(useLog?[ci?'Sudah '+ci:'-']:[]).concat([fmtFull(x.ts)])});
     cfg={title:'Daftar Internal',color:[26,115,232],head:head,body:body,file:'Daftar-Internal',unit:c.all?'respons':'orang'};
+  } else if(kind==='kitdone'){
+    var rr=state.curKD||{list:[]};
+    cfg={title:'Daftar Penerima Seminar Kit',color:[26,115,232],head:['No','Nama','Satker / Instansi / Perusahaan','WhatsApp','No. Antrean','Kategori','Waktu Terima'],
+      body:rr.list.map(function(x,i){return [i+1,x.nama||'-',x.sat||'-',x.wa||'-',x.kit||'-',x.kat==='Hadir'?'Internal':x.kat,fmtFull(x.t)]}),file:'Daftar-Penerima-Seminar-Kit',unit:'orang',
+      katCol:4, kats:rr.list.map(function(x){return x.kat})};
   } else if(kind==='reg'){
     var rr=state.curR||{list:[]};
     cfg={title:'Daftar Registrasi',color:[26,115,232],head:['No','Nama','Satker / Instansi / Perusahaan','WhatsApp','No. Antrean','Kategori','Waktu Regis'],
@@ -4546,6 +4594,7 @@ function kpiGo(go){
   } else if(go==='eks'){
     $('qe').value=''; $('fUnitE').value=''; state.pg.e=1; renderEks(); showTab('eks'); window.scrollTo({top:0,behavior:'smooth'});
   } else if(go==='kit'){
+    state.kitTab='done'; state.kitConfirm=null; $('qKitDone').value=''; $('fKatKitDone').value=''; state.pg.kd=1;
     showTab('kit'); window.scrollTo({top:0,behavior:'smooth'});
   } else if(go==='cek'){
     $('qr2').value=''; $('fKatR').value=''; state.pg.r=1; renderRegList(); showTab('reg'); window.scrollTo({top:0,behavior:'smooth'});
