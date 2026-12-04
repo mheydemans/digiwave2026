@@ -1,5 +1,5 @@
 /**
- * LAST UPDATE: 04 Dec 2026 22:12:00 WIB - Evaluasi 28: Informasi data aktif Reset Log
+ * LAST UPDATE: 04 Dec 2026 23:30 WIB - Evaluasi 31: WhatsApp wajib pada Form Registrasi DJID
  * Perubahan terakhir: Fitur Seminar Kit di Dashboard (menggantikan modul Seminar Kit lama):
  *   - tab baru "Serah Kit" (Waktu Serah, NoSeminarKit, Nama, Satuan Kerja, Kategori, Petugas) di spreadsheet log;
  *   - GET action=kitauth (PIN petugas) & action=serah (cek ulang data terbaru lalu catat serah terima, anti-dobel);
@@ -282,8 +282,8 @@ function logAppend_(sh, idx, row) {
 
 // Cari data seseorang dari NIP / No. WA (TIDAK menulis apa pun).
 // status: ok (boleh registrasi) / online / notfound
-function lookup_(raw) {
-  const mitra = isWa_(raw), nip = norm_(raw);
+function lookup_(raw, category) {
+  const mitra = category === 'Internal' ? false : isWa_(raw), nip = norm_(raw);
   let status = 'notfound', who = null, id, kode = '', kat, waM = '';
   if (mitra) {
     // ---- MITRA: cocokkan nomor WhatsApp ----
@@ -344,7 +344,8 @@ function verify_(p) {
   const closed=closedEvent_(); if(closed) return closed;
   const raw = String(p.nip || '');
   if (norm_(raw).length < 5) return { ok: false, error: 'NIP / nomor tidak valid' };
-  const L = lookup_(raw);
+  const L = lookup_(raw, p.category);
+  if(p.category==='Internal' && L.kat!=='Internal') return {ok:false,error:'Kategori peserta tidak sesuai.'};
   const sh = logSheet_();
   if (L.status === 'ok') {
     const a = already_(prevOf_(logIdx_(sh).map(asRow_), L));
@@ -372,7 +373,8 @@ function register_(b) {
   if (norm_(raw).length < 5) return { ok: false, error: 'NIP / nomor tidak valid' };
   const blob = tteBlob_(b.ttd);
   if (!blob) return { ok: false, error: 'Tanda tangan elektronik (TTE) wajib diisi.' };
-  const L = lookup_(raw);
+  const L = lookup_(raw, b.category);
+  if(b.category==='Internal' && L.kat!=='Internal') return {ok:false,error:'Kategori peserta tidak sesuai.'};
   if (L.status !== 'ok') return merge_({ ok: true, status: L.status }, whoOut_(L));   // data berubah sejak dicek
   const sh = logSheet_();
   const pre = already_(prevOf_(logIdx_(sh).map(asRow_), L));
@@ -686,6 +688,7 @@ function walkin_(p) {
   if (kat !== 'Mitra' && idn.length < 5)
     return { ok: false, error: 'Masukkan NIP yang valid (minimal 5 angka).' };
   if (!nama || !sat) return { ok: false, error: 'Data belum lengkap.' };
+  if (!wa) return { ok: false, error: 'Nomor WhatsApp wajib diisi.' };
   if (!/^08\d{8,11}$/.test(wa)) return { ok: false, error: 'Nomor WhatsApp tidak valid.' };
   const blob = tteBlob_(p.ttd);
   if (!blob) return { ok: false, error: 'Tanda tangan elektronik (TTE) wajib diisi.' };
