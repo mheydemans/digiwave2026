@@ -1,5 +1,5 @@
 /**
- * LAST UPDATE: 04 Dec 2026 21:53:23 WIB - Evaluasi 26: Reset tanpa arsip opsional
+ * LAST UPDATE: 04 Dec 2026 22:12:00 WIB - Evaluasi 28: Informasi data aktif Reset Log
  * Perubahan terakhir: Fitur Seminar Kit di Dashboard (menggantikan modul Seminar Kit lama):
  *   - tab baru "Serah Kit" (Waktu Serah, NoSeminarKit, Nama, Satuan Kerja, Kategori, Petugas) di spreadsheet log;
  *   - GET action=kitauth (PIN petugas) & action=serah (cek ulang data terbaru lalu catat serah terima, anti-dobel);
@@ -168,6 +168,7 @@ function doPost(e) {
     else if (b.action === 'rblist') out = rbList_(b);
     else if (b.action === 'rbdelete') out = rbDelete_(b);
     else if (b.action === 'rollback') out = rbRollback_(b);
+    else if (b.action === 'resetinfo') out = rbResetInfo_(b);
     else if (b.action === 'reset') out = rbReset_(b);
     else out = { ok: false, error: 'Aksi tidak dikenal' };
   } catch (err) {
@@ -847,6 +848,16 @@ function rbRollback_(p) {
     if(mutating) {try{rbClose_();rbAudit_({at:Date.now(),backup:backup&&backup.id,status:'failed',error:String(e)});}catch(ignore){}}
     return {ok:false,error:String(e)+(backup?' | Backup sebelum rollback: '+backup.label+'.':'')+(mutating?' Registrasi tetap ditutup. Periksa data dan pulihkan backup bila perlu.':' Tidak ada penggantian data aktif.')};
   } finally {rbInvalidate_();lock.releaseLock();}
+}
+// Evaluasi 28: ringkasan tab aktif, bukan arsip, hanya setelah autentikasi Reset Log.
+function rbResetInfo_(p) {
+  const auth=checkPwd_(p.h); if(!auth.ok)return auth;
+  const lock=LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const src=rbSources_();
+    const count=sh=>Math.max(0,sh.getLastRow()-1);
+    return {ok:true,eventName:PropertiesService.getScriptProperties().getProperty('EVENT_NAME')||EVENT_DEFAULT,log:count(src.log),kit:count(src.kit),reg:count(src.reg)};
+  } finally {lock.releaseLock();}
 }
 function rbReset_(p) {
   const auth=checkPwd_(p.h);if(!auth.ok)return auth;
