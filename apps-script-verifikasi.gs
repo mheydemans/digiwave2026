@@ -1,5 +1,5 @@
 /**
- * LAST UPDATE: 04 Dec 2026 19:44:22 WIB - Evaluasi 15: validasi NIP
+ * LAST UPDATE: 04 Dec 2026 20:41:12 WIB - Evaluasi 18: lindungi data konfirmasi
  * Perubahan terakhir: Fitur Seminar Kit di Dashboard (menggantikan modul Seminar Kit lama):
  *   - tab baru "Serah Kit" (Waktu Serah, NoSeminarKit, Nama, Satuan Kerja, Kategori, Petugas) di spreadsheet log;
  *   - GET action=kitauth (PIN petugas) & action=serah (cek ulang data terbaru lalu catat serah terima, anti-dobel);
@@ -532,53 +532,6 @@ function checkPwd_(h, prop) {
   return { ok: true };
 }
 
-// Bersihkan data Form Registrasi: arsipkan Sheet privat, kosongkan, lalu hapus baris yang dulu
-// ditambahkan walkin_() ke Sheet Form Konfirmasi (pegawai: NIP + Offline; mitra: No. WA), HANYA bila
-// waktunya sama (selisih ≤ 2 menit) dengan catatan di Sheet privat → jawaban asli Google Form aman.
-function resetRegData_() {
-  const out = { ok: true, archived: 0, removedPeserta: 0, removedMitra: 0 };
-  try {
-    const sh = regData_(), last = sh.getLastRow();
-    if (last < 2) return out;
-    const rows = sh.getRange(2, 1, last - 1, 7).getValues();          // sekali baca
-    const ss = sh.getParent();
-    const name = 'Arsip ' + Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH.mm.ss');
-    sh.copyTo(ss).setName(name);                                      // cadangan lengkap
-    sh.getRange(2, 1, last - 1, Math.max(7, sh.getLastColumn())).clearContent();
-    out.archived = rows.length; out.sheet = name;
-    const t = function (v) { return (v instanceof Date) ? v.getTime() : 0; };
-    const intern = rows.filter(function (r) { return katN_(r[2]) === 'Internal' && norm_(r[3]); })
-      .map(function (r) { return { id: norm_(r[3]), t: t(r[0]) }; });
-    const mit = rows.filter(function (r) { return katN_(r[2]) === 'Mitra'; })
-      .map(function (r) { return { wa: normWa_(r[6]), t: t(r[0]) }; });
-    out.removedPeserta = removeWalkinRows_(sheetOf_(PESERTA_ID, PESERTA_GID), /nip/, norm_, intern.map(function (x) { return { k: x.id, t: x.t }; }), /kehadiran|konfirmasi/);
-    out.removedMitra = removeWalkinRows_(sheetOf_(MITRA_ID), /whatsapp|\bwa\b|telepon|ponsel|hp/, normWa_, mit.map(function (x) { return { k: x.wa, t: x.t }; }));
-  } catch (e) {
-    out.ok = false; out.error = String(e).slice(0, 160);
-  } finally {
-    cDel_(['reg', 'peserta', 'mitra']);                               // WRITE → cache dibuang
-  }
-  return out;
-}
-function removeWalkinRows_(sh, keyRe, normFn, list, hadirRe) {
-  if (!list.length) return 0;
-  const v = sh.getDataRange().getValues();                           // sekali baca seluruh rentang
-  const h = v[0].map(function (x) { return String(x).toLowerCase(); });
-  const iT = h.findIndex(function (c) { return /timestamp|waktu|cap waktu/.test(c); });
-  const iK = h.findIndex(function (c) { return keyRe.test(c); });
-  const iH = hadirRe ? h.findIndex(function (c) { return hadirRe.test(c); }) : -1;
-  if (iT < 0 || iK < 0) return 0;
-  const del = [];
-  for (let r = v.length - 1; r >= 1; r--) {                          // dari bawah agar nomor baris tidak bergeser
-    const ts = (v[r][iT] instanceof Date) ? v[r][iT].getTime() : 0, k = normFn(v[r][iK]);
-    if (!ts || !k) continue;
-    if (iH >= 0 && !/off/i.test(String(v[r][iH]))) continue;          // pegawai: hanya baris Offline buatan walkin
-    if (list.some(function (x) { return x.k === k && x.t && Math.abs(x.t - ts) <= 120000; })) del.push(r + 1);
-  }
-  del.forEach(function (row) { sh.deleteRow(row); });
-  return del.length;
-}
-
 // Minta modul Seminar Kit mengarsipkan datanya. Password tidak dikirim sebagai teks: hanya hash SHA-256
 // yang sama dengan yang dikirim dashboard; Seminar Kit mencocokkannya dengan RESET_PASSWORD miliknya.
 function resetSemkit_(h) {
@@ -720,17 +673,6 @@ function regRows_() {
 }
 function regFind_(fn) { const rows = regRows_().filter(fn); return rows.length ? rows[rows.length - 1] : null; }
 
-function sheetOf_(id, gid) {
-  const ss = SpreadsheetApp.openById(id);
-  return (gid && ss.getSheets().find(function (s) { return s.getSheetId() === gid; })) || ss.getSheets()[0];
-}
-function appendByHeader_(sh, map) {
-  const h = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(function (x) { return String(x).toLowerCase(); });
-  sh.appendRow(h.map(function (col) { for (const k in map) { if (new RegExp(k).test(col)) return map[k]; } return ''; }));
-  const iT = h.findIndex(function (c) { return /timestamp|waktu|cap waktu/.test(c); });
-  if (iT >= 0) sh.getRange(sh.getLastRow(), iT + 1).setNumberFormat('dd/MM/yyyy HH:mm:ss');
-}
-
 function walkin_(p) {
   const closed=closedEvent_(); if(closed) return closed;
   const peserta = String(p.peserta || '');
@@ -758,12 +700,7 @@ function walkin_(p) {
     if (!already) {
       regData_().appendRow([new Date(), peserta, kat, kat === 'Mitra' ? '' : "'" + idn, nama, sat, "'" + wa]);
       cDel_(['reg']);                                  // WRITE → cache sheet privat dibuang
-      // Internal → masuk data konfirmasi pegawai (Offline).
-      // Mitra TIDAK ditambahkan ke Sheet Konfirmasi Mitra (cukup di Sheet privat & log).
-      try {
-        if (kat === 'Internal' && !pesertaRows_().some(function (r) { return r.nip === idn; }))
-          { appendByHeader_(sheetOf_(PESERTA_ID, PESERTA_GID), { 'timestamp|waktu': new Date(), 'nama': nama, 'nip': "'" + idn, 'satuan|satker|unit': sat, 'kehadiran|konfirmasi': 'Offline' }); cDel_(['peserta']); }
-      } catch (e) { /* tanpa akses edit ke sheet konfirmasi: data tetap aman di sheet privat & log */ }
+      // Evaluasi 18: konfirmasi DJID/Mitra hanya dibaca; walk-in dicatat di sheet privat dan log.
     }
     // 2) catat ke log sebagai registrasi disetujui
     let id, kode = '';
@@ -810,50 +747,15 @@ function rbSources_() {
   const id=PropertiesService.getScriptProperties().getProperty('REG_DATA_ID');
   const reg=id?SpreadsheetApp.openById(id).getSheetByName('Registrasi'):regData_();
   if(!reg)throw new Error('Tab Registrasi privat tidak ditemukan.');
-  const peserta=SpreadsheetApp.openById(PESERTA_ID).getSheets().find(s=>s.getSheetId()===PESERTA_GID);
-  if(!peserta)throw new Error('Tab Form Konfirmasi DJID tidak ditemukan.');
-  return {log:logSheet_(),kit:kitSheet_(),reg:reg,peserta:peserta,mitra:sheetOf_(MITRA_ID)};
-}
-function rbMatches_(sh, reg, mitra) {
-  const rows=rbRows_(sh), h=rows[0].map(x=>String(x).toLowerCase());
-  const t=h.findIndex(x=>/timestamp|waktu|cap waktu/.test(x)), k=h.findIndex(x=>(mitra?/whatsapp|\bwa\b|telepon|ponsel|hp/:/nip/).test(x)), hadir=h.findIndex(x=>/kehadiran|konfirmasi/.test(x));
-  const norm=mitra?normWa_:norm_;
-  const candidates=reg.slice(1).filter(r=>katN_(r[2])===(mitra?'Mitra':'Internal')).map(r=>({k:norm(r[mitra?6:3]),t:r[0] instanceof Date?r[0].getTime():0})).filter(x=>x.k&&x.t);
-  if(!candidates.length) return [];
-  if(t<0||k<0||(!mitra&&hadir<0)) throw new Error('Kolom Form Konfirmasi tidak dikenali: '+sh.getName());
-  const found=new Set();
-  candidates.forEach(x=>{
-    const m=[]; rows.slice(1).forEach((r,i)=>{if(r[t] instanceof Date && norm(r[k])===x.k && Math.abs(r[t].getTime()-x.t)<=120000 && (mitra||/off/i.test(String(r[hadir]))))m.push(i+2);});
-    if(m.length>1) throw new Error('Pencocokan baris Form Konfirmasi ambigu; tidak ada data yang dihapus.');
-    if(m.length) found.add(m[0]);
-  });
-  return Array.from(found).sort((a,b)=>a-b);
-}
-function rbWriteValues_(dest,values,formats) {
-  // Literal strings (including IDs with leading zeros or '=' prefix); never interpret participant data as formulas.
-  dest.setNumberFormats(formats);
-  dest.setValues(values.map(r=>r.map(v=>typeof v==='string' && v!=='' ? "'"+v : v)));
-}
-function rbCopyConfirmRow_(source,dest) {
-  if(source.getFormulas().some(r=>r.some(Boolean))) throw new Error('Baris Form Konfirmasi memiliki rumus; pemulihan otomatis dihentikan untuk melindungi data.');
-  rbWriteValues_(dest,source.getValues(),source.getNumberFormats());
+  return {log:logSheet_(),kit:kitSheet_(),reg:reg};
 }
 function rbSnapshot_(src,kind) {
   const date=new Date(), stamp=Utilities.formatDate(date,TZ,'yyyy-MM-dd HH.mm.ss'), id=Utilities.getUuid();
   const suffix=stamp+' '+id.slice(0,8), event=eventStatus_();
-  const manifest={id:id,at:date.getTime(),label:stamp,kind:kind,eventName:event.eventName,ended:event.ended,open:event.open,refs:{}};
-  const reg=rbRows_(src.reg), matches={peserta:rbMatches_(src.peserta,reg,false),mitra:rbMatches_(src.mitra,reg,true)};
+  const manifest={id:id,at:date.getTime(),label:stamp,kind:kind,eventName:event.eventName,ended:event.ended,open:event.open,version:2,refs:{}};
   ['log','kit','reg'].forEach(k=>{
     const sh=src[k], rows=rbRows_(sh), cp=sh.copyTo(sh.getParent()).setName('RB '+k+' '+suffix);
     SpreadsheetApp.flush(); manifest.refs[k]=rbRef_(cp,rows,sh); rbCheck_(manifest.refs[k]);
-  });
-  ['peserta','mitra'].forEach(k=>{
-    const sh=src[k], all=rbRows_(sh), indices=matches[k], cp=src.reg.getParent().insertSheet('RB '+k+' '+suffix);
-    const width=all[0].length; rbEnsure_(cp,indices.length+1,width);
-    rbCopyConfirmRow_(sh.getRange(1,1,1,width),cp.getRange(1,1,1,width));
-    indices.forEach((r,i)=>rbCopyConfirmRow_(sh.getRange(r,1,1,width),cp.getRange(i+2,1,1,width)));
-    const expected=[all[0]].concat(indices.map(r=>all[r-1]));
-    SpreadsheetApp.flush(); manifest.refs[k]=rbRef_(cp,expected,sh); rbCheck_(manifest.refs[k]);
   });
   PropertiesService.getScriptProperties().setProperty(RB_PREFIX+id,JSON.stringify(manifest));
   return manifest;
@@ -865,7 +767,8 @@ function rbLoad_(id) {
   return JSON.parse(raw);
 }
 function rbValidate_(src,m) {
-  const a={}; ['log','kit','reg','peserta','mitra'].forEach(k=>{
+  // Arsip versi lama tetap dapat dipulihkan; referensi konfirmasi lama sengaja diabaikan.
+  const a={}; ['log','kit','reg'].forEach(k=>{
     if(!m.refs[k]) throw new Error('Manifest arsip tidak lengkap.');
     a[k]=rbCheck_(m.refs[k]); rbHeader_(rbRows_(src[k])[0],a[k].rows[0]);
     if(src[k].getParent().getId()!==m.refs[k].sourceBook || src[k].getSheetId()!==m.refs[k].sourceSheet) throw new Error('Spreadsheet/tab sumber berbeda.');
@@ -873,20 +776,6 @@ function rbValidate_(src,m) {
 }
 function rbClose_() { setSheet_().getRange(2,1,1,2).setValues([['Tutup',new Date()]]); SpreadsheetApp.flush(); }
 function rbClear_(sh) { const n=sh.getLastRow(); if(n>1) sh.getRange(2,1,n-1,sh.getLastColumn()).clearContent(); }
-function rbFindRows_(sh,snapshot) {
-  const all=rbRows_(sh), keys=new Map();
-  snapshot.rows.slice(1).forEach(r=>{const k=rbHash_([r]);keys.set(k,(keys.get(k)||0)+1);});
-  const del=[]; all.slice(1).forEach((r,i)=>{const k=rbHash_([r]),n=keys.get(k)||0;if(n){del.push(i+2);keys.set(k,n-1);}});
-  if(Array.from(keys.values()).some(n=>n>0)) throw new Error('Baris Form Konfirmasi berubah sejak snapshot.');
-  return del;
-}
-function rbRemoveRows_(sh,snapshot) {const del=rbFindRows_(sh,snapshot);del.reverse().forEach(r=>sh.deleteRow(r));return del.length;}
-function rbRestoreRows_(sh,a) {
-  const existing=new Set(rbRows_(sh).slice(1).map(r=>rbHash_([r]))), w=a.rows[0].length;
-  a.rows.slice(1).forEach((r,i)=>{const key=rbHash_([r]);if(existing.has(key))return;sh.appendRow(r.map(v=>typeof v==='string'&&v!==''?"'"+v:v));existing.add(key);});
-  SpreadsheetApp.flush(); const check=new Set(rbRows_(sh).slice(1).map(r=>rbHash_([r])));
-  if(a.rows.slice(1).some(r=>!check.has(rbHash_([r])))) throw new Error('Verifikasi pemulihan Form Konfirmasi gagal.');
-}
 function rbRestoreCore_(sh,a) {
   rbClear_(sh); const n=a.rows.length-1,w=a.rows[0].length;
   if(n){rbEnsure_(sh,n+1,w);a.sh.getRange(2,1,n,w).copyTo(sh.getRange(2,1,n,w));}
@@ -907,12 +796,9 @@ function rbRollback_(p) {
   const lock=LockService.getScriptLock();lock.waitLock(20000);let backup=null,mutating=false;
   try {
     const src=rbSources_(), target=rbLoad_(p.id), a=rbValidate_(src,target);
-    backup=rbSnapshot_(src,'Sebelum rollback'); const before=rbValidate_(src,backup);
-    ['peserta','mitra'].forEach(k=>rbFindRows_(src[k],before[k]));
+    backup=rbSnapshot_(src,'Sebelum rollback'); rbValidate_(src,backup);
     rbClose_();mutating=true;
-    ['peserta','mitra'].forEach(k=>rbRemoveRows_(src[k],before[k]));
     ['log','kit','reg'].forEach(k=>rbRestoreCore_(src[k],a[k]));
-    ['peserta','mitra'].forEach(k=>rbRestoreRows_(src[k],a[k]));
     const props=PropertiesService.getScriptProperties();props.setProperties({EVENT_NAME:target.eventName||EVENT_DEFAULT,EVENT_ENDED:target.ended?'1':'0'});
     rbAudit_({at:Date.now(),target:target.id,backup:backup.id,status:'ok'});
     return {ok:true,backup:backup.label,event:eventStatus_(),archived:target.label,log:target.refs.log.count,kit:target.refs.kit.count,reg:target.refs.reg.count};
@@ -925,12 +811,11 @@ function rbReset_(p) {
   const auth=checkPwd_(p.h);if(!auth.ok)return auth;
   const lock=LockService.getScriptLock();lock.waitLock(20000);let m=null,out;
   try {
-    const src=rbSources_();m=rbSnapshot_(src,'Reset Log');const a=rbValidate_(src,m);['peserta','mitra'].forEach(k=>rbFindRows_(src[k],a[k]));rbClose_();
-    const rp=rbRemoveRows_(src.peserta,a.peserta),rm=rbRemoveRows_(src.mitra,a.mitra);
+    const src=rbSources_();m=rbSnapshot_(src,'Reset Log');rbValidate_(src,m);rbClose_();
     ['log','kit','reg'].forEach(k=>rbClear_(src[k]));SpreadsheetApp.flush();
     if(['log','kit','reg'].some(k=>src[k].getLastRow()>1))throw new Error('Verifikasi reset gagal.');
     rbAudit_({at:Date.now(),backup:m.id,status:'reset_ok'});
-    out={ok:true,archived:m.refs.log.count,sheet:m.refs.log.name,kit:m.refs.kit.count,reg:{ok:true,archived:m.refs.reg.count,removedPeserta:rp,removedMitra:rm},backup:m.label};
+    out={ok:true,archived:m.refs.log.count,sheet:m.refs.log.name,kit:m.refs.kit.count,reg:{ok:true,archived:m.refs.reg.count,removedPeserta:0,removedMitra:0},backup:m.label};
   } catch(e){return {ok:false,error:String(e)+(m?' | Arsip pemulihan: '+m.label+'. Jangan ulang reset sebelum memeriksa data.':' | Reset tidak diterapkan.')};}
   finally{rbInvalidate_();lock.releaseLock();}
   out.semkit=resetSemkit_(p.h); return out;
