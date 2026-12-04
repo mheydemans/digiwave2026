@@ -1,5 +1,5 @@
 /**
- * LAST UPDATE: 04 Dec 2026 14.52 WIB - Evaluasi 03 final: checkbox Tutup Acara dan nama dinamis
+ * LAST UPDATE: 04 Dec 2026 17:53:28 WIB - Evaluasi 08: Validasi PIN_HTML server-side
  * Perubahan terakhir: Fitur Seminar Kit di Dashboard (menggantikan modul Seminar Kit lama):
  *   - tab baru "Serah Kit" (Waktu Serah, NoSeminarKit, Nama, Satuan Kerja, Kategori, Petugas) di spreadsheet log;
  *   - GET action=kitauth (PIN petugas) & action=serah (cek ulang data terbaru lalu catat serah terima, anti-dobel);
@@ -135,7 +135,7 @@ function doGet(e) {
     else if (p.action === 'log') out = log_();
     else if (p.action === 'auth') out = checkPwd_(p.h);
     else if (p.action === 'authview') out = checkPwd_(p.h, 'LIHAT_PASSWORD');
-    else if (p.action === 'reset') out = reset_(p);
+    else if (p.action === 'reset') out = {ok:false,error:'Perbarui dashboard: Reset Log sekarang memakai POST.'};
     else if (p.action === 'walkin') out = { ok: false, error: 'Halaman perlu diperbarui (TTE wajib). Muat ulang halaman lalu coba lagi.' };
     else if (p.action === 'status') out = eventStatus_();
     else if (p.action === 'setreg') out = setReg_(p);
@@ -159,11 +159,15 @@ function doPost(e) {
   let out;
   try {
     const b = JSON.parse((e && e.postData && e.postData.contents) || '{}');
-    if (b.action === 'register') out = register_(b);
+    if (b.action === 'htmlauth') out = htmlAuth_(b);
+    else if (b.action === 'register') out = register_(b);
     else if (b.action === 'walkin') out = walkin_(b);
     else if (b.action === 'setreg') out = setReg_(b);
     else if (b.action === 'setevent') out = setEvent_(b);
     else if (b.action === 'laporan') out = laporan_(b);
+    else if (b.action === 'rblist') out = rbList_(b);
+    else if (b.action === 'rollback') out = rbRollback_(b);
+    else if (b.action === 'reset') out = rbReset_(b);
     else out = { ok: false, error: 'Aksi tidak dikenal' };
   } catch (err) {
     out = { ok: false, error: String(err) };
@@ -528,37 +532,6 @@ function checkPwd_(h, prop) {
   return { ok: true };
 }
 
-function reset_(p) {
-  const c = checkPwd_(p.h);
-  if (!c.ok) return c;
-  const out = { ok: true, archived: 0 };
-  const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
-  try {
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
-    const sh = logSheet_();
-    const last = sh.getLastRow();
-    if (last >= 2) {
-      const name = 'Arsip ' + Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH.mm.ss');
-      sh.copyTo(ss).setName(name);                                   // cadangan lengkap
-      sh.getRange(2, 1, last - 1, Math.max(12, sh.getLastColumn())).clearContent(); // kosongkan log (judul tetap)
-      out.archived = last - 1; out.sheet = name;
-    }
-    cDel_(['logidx', 'logresp']);                                    // WRITE → cache log dibuang
-    const ks = kitSheet_(), kl = ks.getLastRow();                     // serah terima seminar kit
-    if (kl >= 2) {
-      ks.copyTo(ss).setName('Arsip Serah Kit ' + Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH.mm.ss'));
-      ks.getRange(2, 1, kl - 1, Math.max(6, ks.getLastColumn())).clearContent();
-    }
-    out.kit = kl >= 2 ? kl - 1 : 0;
-    out.reg = resetRegData_();                                       // data Form Registrasi
-  } finally {
-    lock.releaseLock();
-  }
-  out.semkit = resetSemkit_(p.h);   // di luar kunci: panggilan HTTP bisa butuh beberapa detik
-  return out;
-}
-
 // Bersihkan data Form Registrasi: arsipkan Sheet privat, kosongkan, lalu hapus baris yang dulu
 // ditambahkan walkin_() ke Sheet Form Konfirmasi (pegawai: NIP + Offline; mitra: No. WA), HANYA bila
 // waktunya sama (selisih ≤ 2 menit) dengan catatan di Sheet privat → jawaban asli Google Form aman.
@@ -811,4 +784,166 @@ function walkin_(p) {
   } finally {
     lock.releaseLock();
   }
+}
+
+// ===== EVALUASI 07: ARSIP TERPADU DAN ROLLBACK =====
+// Snapshot immutable; manifest baru dipublikasikan setelah seluruh salinan tervalidasi.
+const RB_PREFIX = 'RB_MANIFEST_';
+const RB_ACTION_PREFIX = 'RB_ACTION_';
+function rbHash_(rows) { return hash_(JSON.stringify(rows)); }
+function rbRows_(sh) { return sh.getDataRange().getValues(); }
+function rbSheet_(ref) {
+  const sh=SpreadsheetApp.openById(ref.book).getSheets().find(s=>s.getSheetId()===ref.sheet);
+  if(!sh) throw new Error('Tab arsip tidak ditemukan: '+ref.name);
+  return sh;
+}
+function rbRef_(sh, rows, source) { source=source||sh;return {book:sh.getParent().getId(),sheet:sh.getSheetId(),sourceBook:source.getParent().getId(),sourceSheet:source.getSheetId(),name:sh.getName(),count:rows.length-1,width:rows[0].length,digest:rbHash_(rows)}; }
+function rbCheck_(ref) {
+  const sh=rbSheet_(ref), rows=rbRows_(sh);
+  if(rows.length-1!==ref.count || rows[0].length!==ref.width || rbHash_(rows)!==ref.digest) throw new Error('Arsip berubah/tidak lengkap: '+ref.name);
+  return {sh:sh,rows:rows};
+}
+function rbHeader_(a,b) { if(rbHash_([a])!==rbHash_([b])) throw new Error('Struktur kolom berbeda; rollback dibatalkan.'); }
+function rbEnsure_(sh,r,c) { if(sh.getMaxRows()<r) sh.insertRowsAfter(sh.getMaxRows(),r-sh.getMaxRows()); if(sh.getMaxColumns()<c) sh.insertColumnsAfter(sh.getMaxColumns(),c-sh.getMaxColumns()); }
+function rbSources_() {
+  // Jangan diam-diam membuat spreadsheet privat pengganti jika ID lama tidak dapat diakses.
+  const id=PropertiesService.getScriptProperties().getProperty('REG_DATA_ID');
+  const reg=id?SpreadsheetApp.openById(id).getSheetByName('Registrasi'):regData_();
+  if(!reg)throw new Error('Tab Registrasi privat tidak ditemukan.');
+  const peserta=SpreadsheetApp.openById(PESERTA_ID).getSheets().find(s=>s.getSheetId()===PESERTA_GID);
+  if(!peserta)throw new Error('Tab Form Konfirmasi DJID tidak ditemukan.');
+  return {log:logSheet_(),kit:kitSheet_(),reg:reg,peserta:peserta,mitra:sheetOf_(MITRA_ID)};
+}
+function rbMatches_(sh, reg, mitra) {
+  const rows=rbRows_(sh), h=rows[0].map(x=>String(x).toLowerCase());
+  const t=h.findIndex(x=>/timestamp|waktu|cap waktu/.test(x)), k=h.findIndex(x=>(mitra?/whatsapp|\bwa\b|telepon|ponsel|hp/:/nip/).test(x)), hadir=h.findIndex(x=>/kehadiran|konfirmasi/.test(x));
+  const norm=mitra?normWa_:norm_;
+  const candidates=reg.slice(1).filter(r=>katN_(r[2])===(mitra?'Mitra':'Internal')).map(r=>({k:norm(r[mitra?6:3]),t:r[0] instanceof Date?r[0].getTime():0})).filter(x=>x.k&&x.t);
+  if(!candidates.length) return [];
+  if(t<0||k<0||(!mitra&&hadir<0)) throw new Error('Kolom Form Konfirmasi tidak dikenali: '+sh.getName());
+  const found=new Set();
+  candidates.forEach(x=>{
+    const m=[]; rows.slice(1).forEach((r,i)=>{if(r[t] instanceof Date && norm(r[k])===x.k && Math.abs(r[t].getTime()-x.t)<=120000 && (mitra||/off/i.test(String(r[hadir]))))m.push(i+2);});
+    if(m.length>1) throw new Error('Pencocokan baris Form Konfirmasi ambigu; tidak ada data yang dihapus.');
+    if(m.length) found.add(m[0]);
+  });
+  return Array.from(found).sort((a,b)=>a-b);
+}
+function rbWriteValues_(dest,values,formats) {
+  // Literal strings (including IDs with leading zeros or '=' prefix); never interpret participant data as formulas.
+  dest.setNumberFormats(formats);
+  dest.setValues(values.map(r=>r.map(v=>typeof v==='string' && v!=='' ? "'"+v : v)));
+}
+function rbCopyConfirmRow_(source,dest) {
+  if(source.getFormulas().some(r=>r.some(Boolean))) throw new Error('Baris Form Konfirmasi memiliki rumus; pemulihan otomatis dihentikan untuk melindungi data.');
+  rbWriteValues_(dest,source.getValues(),source.getNumberFormats());
+}
+function rbSnapshot_(src,kind) {
+  const date=new Date(), stamp=Utilities.formatDate(date,TZ,'yyyy-MM-dd HH.mm.ss'), id=Utilities.getUuid();
+  const suffix=stamp+' '+id.slice(0,8), event=eventStatus_();
+  const manifest={id:id,at:date.getTime(),label:stamp,kind:kind,eventName:event.eventName,ended:event.ended,open:event.open,refs:{}};
+  const reg=rbRows_(src.reg), matches={peserta:rbMatches_(src.peserta,reg,false),mitra:rbMatches_(src.mitra,reg,true)};
+  ['log','kit','reg'].forEach(k=>{
+    const sh=src[k], rows=rbRows_(sh), cp=sh.copyTo(sh.getParent()).setName('RB '+k+' '+suffix);
+    SpreadsheetApp.flush(); manifest.refs[k]=rbRef_(cp,rows,sh); rbCheck_(manifest.refs[k]);
+  });
+  ['peserta','mitra'].forEach(k=>{
+    const sh=src[k], all=rbRows_(sh), indices=matches[k], cp=src.reg.getParent().insertSheet('RB '+k+' '+suffix);
+    const width=all[0].length; rbEnsure_(cp,indices.length+1,width);
+    rbCopyConfirmRow_(sh.getRange(1,1,1,width),cp.getRange(1,1,1,width));
+    indices.forEach((r,i)=>rbCopyConfirmRow_(sh.getRange(r,1,1,width),cp.getRange(i+2,1,1,width)));
+    const expected=[all[0]].concat(indices.map(r=>all[r-1]));
+    SpreadsheetApp.flush(); manifest.refs[k]=rbRef_(cp,expected,sh); rbCheck_(manifest.refs[k]);
+  });
+  PropertiesService.getScriptProperties().setProperty(RB_PREFIX+id,JSON.stringify(manifest));
+  return manifest;
+}
+function rbLoad_(id) {
+  if(!/^[a-f0-9-]{36}$/i.test(String(id||''))) throw new Error('ID arsip tidak valid.');
+  const raw=PropertiesService.getScriptProperties().getProperty(RB_PREFIX+id);
+  if(!raw) throw new Error('Arsip tidak ditemukan.');
+  return JSON.parse(raw);
+}
+function rbValidate_(src,m) {
+  const a={}; ['log','kit','reg','peserta','mitra'].forEach(k=>{
+    if(!m.refs[k]) throw new Error('Manifest arsip tidak lengkap.');
+    a[k]=rbCheck_(m.refs[k]); rbHeader_(rbRows_(src[k])[0],a[k].rows[0]);
+    if(src[k].getParent().getId()!==m.refs[k].sourceBook || src[k].getSheetId()!==m.refs[k].sourceSheet) throw new Error('Spreadsheet/tab sumber berbeda.');
+  }); return a;
+}
+function rbClose_() { setSheet_().getRange(2,1,1,2).setValues([['Tutup',new Date()]]); SpreadsheetApp.flush(); }
+function rbClear_(sh) { const n=sh.getLastRow(); if(n>1) sh.getRange(2,1,n-1,sh.getLastColumn()).clearContent(); }
+function rbFindRows_(sh,snapshot) {
+  const all=rbRows_(sh), keys=new Map();
+  snapshot.rows.slice(1).forEach(r=>{const k=rbHash_([r]);keys.set(k,(keys.get(k)||0)+1);});
+  const del=[]; all.slice(1).forEach((r,i)=>{const k=rbHash_([r]),n=keys.get(k)||0;if(n){del.push(i+2);keys.set(k,n-1);}});
+  if(Array.from(keys.values()).some(n=>n>0)) throw new Error('Baris Form Konfirmasi berubah sejak snapshot.');
+  return del;
+}
+function rbRemoveRows_(sh,snapshot) {const del=rbFindRows_(sh,snapshot);del.reverse().forEach(r=>sh.deleteRow(r));return del.length;}
+function rbRestoreRows_(sh,a) {
+  const existing=new Set(rbRows_(sh).slice(1).map(r=>rbHash_([r]))), w=a.rows[0].length;
+  a.rows.slice(1).forEach((r,i)=>{const key=rbHash_([r]);if(existing.has(key))return;sh.appendRow(r.map(v=>typeof v==='string'&&v!==''?"'"+v:v));existing.add(key);});
+  SpreadsheetApp.flush(); const check=new Set(rbRows_(sh).slice(1).map(r=>rbHash_([r])));
+  if(a.rows.slice(1).some(r=>!check.has(rbHash_([r])))) throw new Error('Verifikasi pemulihan Form Konfirmasi gagal.');
+}
+function rbRestoreCore_(sh,a) {
+  rbClear_(sh); const n=a.rows.length-1,w=a.rows[0].length;
+  if(n){rbEnsure_(sh,n+1,w);a.sh.getRange(2,1,n,w).copyTo(sh.getRange(2,1,n,w));}
+  SpreadsheetApp.flush(); if(rbHash_(rbRows_(sh))!==rbHash_(a.rows)) throw new Error('Verifikasi pemulihan gagal: '+sh.getName());
+}
+function rbAudit_(data) { try{const p=PropertiesService.getScriptProperties();p.setProperty(RB_ACTION_PREFIX+Utilities.getUuid(),JSON.stringify(data));}catch(e){Logger.log('Rollback audit: '+JSON.stringify(data));} }
+function rbInvalidate_(){try{cDel_(['logidx','logresp','reg','peserta','mitra']);cache_().remove('regopen');}catch(e){Logger.log(String(e));}}
+function rbList_(p) {
+  const auth=checkPwd_(p.h);if(!auth.ok)return auth;
+  const props=PropertiesService.getScriptProperties().getProperties(), archives=[];
+  Object.keys(props).filter(k=>k.indexOf(RB_PREFIX)===0).forEach(k=>{try{const m=JSON.parse(props[k]);archives.push({id:m.id,at:m.at,label:m.label,kind:m.kind,eventName:m.eventName,ended:m.ended,log:m.refs.log.count,kit:m.refs.kit.count,reg:m.refs.reg.count});}catch(e){}});
+  archives.sort((a,b)=>b.at-a.at);
+  const legacy=SpreadsheetApp.getActiveSpreadsheet().getSheets().map(s=>s.getName()).filter(n=>/^Arsip \d{4}-\d{2}-\d{2} \d{2}\.\d{2}\.\d{2}/.test(n)).sort().reverse();
+  return {ok:true,archives:archives,legacy:legacy};
+}
+function rbRollback_(p) {
+  const auth=checkPwd_(p.h);if(!auth.ok)return auth;
+  const lock=LockService.getScriptLock();lock.waitLock(20000);let backup=null,mutating=false;
+  try {
+    const src=rbSources_(), target=rbLoad_(p.id), a=rbValidate_(src,target);
+    backup=rbSnapshot_(src,'Sebelum rollback'); const before=rbValidate_(src,backup);
+    ['peserta','mitra'].forEach(k=>rbFindRows_(src[k],before[k]));
+    rbClose_();mutating=true;
+    ['peserta','mitra'].forEach(k=>rbRemoveRows_(src[k],before[k]));
+    ['log','kit','reg'].forEach(k=>rbRestoreCore_(src[k],a[k]));
+    ['peserta','mitra'].forEach(k=>rbRestoreRows_(src[k],a[k]));
+    const props=PropertiesService.getScriptProperties();props.setProperties({EVENT_NAME:target.eventName||EVENT_DEFAULT,EVENT_ENDED:target.ended?'1':'0'});
+    rbAudit_({at:Date.now(),target:target.id,backup:backup.id,status:'ok'});
+    return {ok:true,backup:backup.label,event:eventStatus_(),archived:target.label,log:target.refs.log.count,kit:target.refs.kit.count,reg:target.refs.reg.count};
+  } catch(e) {
+    if(mutating) {try{rbClose_();rbAudit_({at:Date.now(),backup:backup&&backup.id,status:'failed',error:String(e)});}catch(ignore){}}
+    return {ok:false,error:String(e)+(backup?' | Backup sebelum rollback: '+backup.label+'.':'')+(mutating?' Registrasi tetap ditutup. Periksa data dan pulihkan backup bila perlu.':' Tidak ada penggantian data aktif.')};
+  } finally {rbInvalidate_();lock.releaseLock();}
+}
+function rbReset_(p) {
+  const auth=checkPwd_(p.h);if(!auth.ok)return auth;
+  const lock=LockService.getScriptLock();lock.waitLock(20000);let m=null,out;
+  try {
+    const src=rbSources_();m=rbSnapshot_(src,'Reset Log');const a=rbValidate_(src,m);['peserta','mitra'].forEach(k=>rbFindRows_(src[k],a[k]));rbClose_();
+    const rp=rbRemoveRows_(src.peserta,a.peserta),rm=rbRemoveRows_(src.mitra,a.mitra);
+    ['log','kit','reg'].forEach(k=>rbClear_(src[k]));SpreadsheetApp.flush();
+    if(['log','kit','reg'].some(k=>src[k].getLastRow()>1))throw new Error('Verifikasi reset gagal.');
+    rbAudit_({at:Date.now(),backup:m.id,status:'reset_ok'});
+    out={ok:true,archived:m.refs.log.count,sheet:m.refs.log.name,kit:m.refs.kit.count,reg:{ok:true,archived:m.refs.reg.count,removedPeserta:rp,removedMitra:rm},backup:m.label};
+  } catch(e){return {ok:false,error:String(e)+(m?' | Arsip pemulihan: '+m.label+'. Jangan ulang reset sebelum memeriksa data.':' | Reset tidak diterapkan.')};}
+  finally{rbInvalidate_();lock.releaseLock();}
+  out.semkit=resetSemkit_(p.h); return out;
+}
+
+// Evaluasi 08: PIN hanya dibaca dari Script Properties; tidak dikirim ke klien.
+function htmlAuth_(b) {
+  const expected = PropertiesService.getScriptProperties().getProperty('PIN_HTML');
+  const supplied = typeof b.pin === 'string' ? b.pin : '';
+  if (!expected || !supplied || supplied.length > 128) return {ok:false,authenticated:false};
+  const a = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, expected, Utilities.Charset.UTF_8);
+  const c = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, supplied, Utilities.Charset.UTF_8);
+  let diff = 0;
+  for (let i=0;i<a.length;i++) diff |= a[i] ^ c[i];
+  return {ok:diff===0,authenticated:diff===0};
 }
