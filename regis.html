@@ -361,12 +361,12 @@ body.vmode #vpage{display:flex}
 </style>
 </head>
 <body class="vmode">
-<!-- LAST UPDATE: 04 Dec 2026 19:44:22 WIB - Evaluasi 15: validasi NIP -->
+<!-- LAST UPDATE: 04 Dec 2026 22:18:10 WIB - Evaluasi 29: sembunyikan subjudul saat acara selesai -->
 <!-- HALAMAN VERIFIKASI (dibuka dari QR) -->
 <div id="vpage">
   <div class="vcard">
     <h1>Registrasi Kehadiran</h1>
-    <p class="s"><span id="eventNameReg">Acara Puncak Digiwave 2026</span> · Masukkan <b>NIP</b> (pegawai) atau <b>nomor WhatsApp</b> (mitra kerja)</p>
+    <p class="s" id="vdesc"><span id="eventNameReg">Acara Puncak Digiwave 2026</span> · Masukkan <b>NIP</b> (pegawai) atau <b>nomor WhatsApp</b> (mitra kerja)</p>
     <form id="vform" autocomplete="off">
       <input disabled id="vnip" inputmode="tel" placeholder="NIP atau No. WhatsApp" aria-label="NIP atau nomor WhatsApp" required>
       <button disabled class="btn" id="vbtn" type="submit">Verifikasi</button>
@@ -570,6 +570,7 @@ function renderReg(){
     if(lock && typeof hideSig==='function') hideSig();
     var finished=state.regOpen===false&&state.eventEnded;
     $('vform').classList.toggle('hidden',finished);
+    var vd=$('vdesc'); if(vd) vd.classList.toggle('hidden',finished);
     if(lock){ showResult(finished?{k:'ok',msg:state.eventName+' sudah selesai.',note:'Sampai bertemu di waktu mendatang.'}:{k:'closed',msg:state.regOpen===null?'Status registrasi belum tersedia':'Registrasi belum dibuka',note:state.regOpen===null?'Periksa koneksi dan muat ulang halaman.':'Silakan scan kembali saat registrasi dibuka oleh panitia.'}); $('vres').classList.toggle('event-ended',finished); }
     else if($('vres').classList.contains('closed') || $('vres').classList.contains('event-ended')) $('vres').className='result';
   }
