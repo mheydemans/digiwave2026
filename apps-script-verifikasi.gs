@@ -1,5 +1,5 @@
 /**
- * LAST UPDATE: 02 Dec 2026 12.10 WIB
+ * LAST UPDATE: 04 Dec 2026 14.52 WIB - Evaluasi 03 final: checkbox Tutup Acara dan nama dinamis
  * Perubahan terakhir: Fitur Seminar Kit di Dashboard (menggantikan modul Seminar Kit lama):
  *   - tab baru "Serah Kit" (Waktu Serah, NoSeminarKit, Nama, Satuan Kerja, Kategori, Petugas) di spreadsheet log;
  *   - GET action=kitauth (PIN petugas) & action=serah (cek ulang data terbaru lalu catat serah terima, anti-dobel);
@@ -137,7 +137,7 @@ function doGet(e) {
     else if (p.action === 'authview') out = checkPwd_(p.h, 'LIHAT_PASSWORD');
     else if (p.action === 'reset') out = reset_(p);
     else if (p.action === 'walkin') out = { ok: false, error: 'Halaman perlu diperbarui (TTE wajib). Muat ulang halaman lalu coba lagi.' };
-    else if (p.action === 'status') out = { ok: true, open: regOpen_() };
+    else if (p.action === 'status') out = eventStatus_();
     else if (p.action === 'setreg') out = setReg_(p);
     else if (p.action === 'kitauth') out = checkPin_(p.h);
     else if (p.action === 'serah') out = serah_(p);
@@ -161,6 +161,8 @@ function doPost(e) {
     const b = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     if (b.action === 'register') out = register_(b);
     else if (b.action === 'walkin') out = walkin_(b);
+    else if (b.action === 'setreg') out = setReg_(b);
+    else if (b.action === 'setevent') out = setEvent_(b);
     else if (b.action === 'laporan') out = laporan_(b);
     else out = { ok: false, error: 'Aksi tidak dikenal' };
   } catch (err) {
@@ -333,7 +335,7 @@ function merge_(a, b) { Object.keys(b).forEach(function (k) { a[k] = b[k]; }); r
 
 // GET action=verify: hanya MEMERIKSA. Ditemukan → belum dicatat (menunggu TTE + Registrasi).
 function verify_(p) {
-  if (!regOpen_()) return { ok: true, status: 'closed' };   // registrasi belum dibuka: tolak & tidak dicatat
+  const closed=closedEvent_(); if(closed) return closed;
   const raw = String(p.nip || '');
   if (norm_(raw).length < 5) return { ok: false, error: 'NIP / nomor tidak valid' };
   const L = lookup_(raw);
@@ -347,6 +349,7 @@ function verify_(p) {
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
+    const closedNow=closedEvent_(); if(closedNow) return closedNow;
     const idx = logIdx_(sh), prev = prevOf_(idx.map(asRow_), L), ke = prev.length + 1;
     const label = { online: 'Ditolak - terdaftar online', notfound: 'Ditolak - belum konfirmasi' }[L.status];
     logAppend_(sh, idx, [new Date(), "'" + L.id, L.who ? L.who.nama : '', L.who ? L.who.sat : '', label, ke, String(p.ua || '').slice(0, 150), L.kat, L.kode, '', '', '']);
@@ -358,7 +361,7 @@ function verify_(p) {
 
 // POST action=register: TTE wajib → catat "Disetujui" + No. Seminar Kit + tautan TTE.
 function register_(b) {
-  if (!regOpen_()) return { ok: true, status: 'closed' };
+  const closed=closedEvent_(); if(closed) return closed;
   const raw = String(b.nip || '');
   if (norm_(raw).length < 5) return { ok: false, error: 'NIP / nomor tidak valid' };
   const blob = tteBlob_(b.ttd);
@@ -372,6 +375,7 @@ function register_(b) {
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
+    const closedNow=closedEvent_(); if(closedNow) return closedNow;
     const idx = logIdx_(sh), all = idx.map(asRow_), prev = prevOf_(all, L);
     const a = already_(prev);                                       // cek ulang (tekan dua kali / HP lain)
     if (a) return merge_({ ok: true, status: 'already', kit: a.kit, firstOk: a.t }, whoOut_(L));
@@ -679,21 +683,33 @@ function setSheet_() {
   return sh;
 }
 
-function regOpen_() {
-  const hit = cache_().get('regopen');             // SESUDAH: status disimpan 30 dtk (dicek di setiap scan)
-  if (hit) return hit === '1';
-  const open = String(setSheet_().getRange(2, 1).getValue()).trim().toLowerCase() === 'buka';
-  cache_().put('regopen', open ? '1' : '0', CACHE_TTL.regopen);
-  return open;
+const EVENT_DEFAULT = 'Acara Puncak Digiwave 2026';
+function eventStatus_() {
+  const row = setSheet_().getRange(2, 1, 1, 2).getValues()[0];
+  const cfg = PropertiesService.getScriptProperties();
+  const ended = cfg.getProperty('EVENT_ENDED') === '1';
+  return {ok:true, open:!ended && String(row[0]).trim().toLowerCase()==='buka', ended:ended, eventName:cfg.getProperty('EVENT_NAME') || EVENT_DEFAULT, changedAt:row[1] instanceof Date ? row[1].getTime() : null};
 }
-
+function regOpen_() { return eventStatus_().open; }
+function closedEvent_() { const s=eventStatus_(); return s.open ? null : {ok:true,status:'closed',open:false,ended:s.ended,eventName:s.eventName,changedAt:s.changedAt}; }
 function setReg_(p) {
-  const c = checkPwd_(p.h);
-  if (!c.ok) return c;
-  const open = String(p.open) === '1';
-  setSheet_().getRange(2, 1, 1, 2).setValues([[open ? 'Buka' : 'Tutup', new Date()]]);
-  cache_().put('regopen', open ? '1' : '0', CACHE_TTL.regopen);   // WRITE → cache langsung diperbarui
-  return { ok: true, open: open };
+  const c=checkPwd_(p.h); if(!c.ok) return c;
+  const open=String(p.open)==='1', ended=!open && String(p.ended)==='1';
+  const lock=LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    PropertiesService.getScriptProperties().setProperty('EVENT_ENDED',ended?'1':'0');
+    setSheet_().getRange(2,1,1,2).setValues([[open?'Buka':'Tutup',new Date()]]);
+    SpreadsheetApp.flush(); cache_().remove('regopen');
+    return eventStatus_();
+  } finally {lock.releaseLock();}
+}
+function setEvent_(p) {
+  const c=checkPwd_(p.h); if(!c.ok) return c;
+  const name=String(p.eventName||'').trim();
+  if(!name || name.length>120 || /[\x00-\x1f]/.test(name)) return {ok:false,error:'Nama acara harus 1–120 karakter tanpa baris baru.'};
+  const lock=LockService.getScriptLock(); lock.waitLock(20000);
+  try {PropertiesService.getScriptProperties().setProperty('EVENT_NAME',name);return eventStatus_();}
+  finally {lock.releaseLock();}
 }
 
 // ---------- FORM REGISTRASI DI LOKASI ----------
@@ -743,7 +759,7 @@ function appendByHeader_(sh, map) {
 }
 
 function walkin_(p) {
-  if (!regOpen_()) return { ok: true, status: 'closed' };
+  const closed=closedEvent_(); if(closed) return closed;
   const peserta = String(p.peserta || '');
   const kat = (peserta === 'Internal' || peserta === 'Eksternal' || peserta === 'Mitra') ? peserta : '';
   const idn = norm_(p.id), nama = String(p.nama || '').trim().slice(0, 120), sat = String(p.sat || '').trim().slice(0, 200);
@@ -761,6 +777,7 @@ function walkin_(p) {
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
+    const closedNow=closedEvent_(); if(closedNow) return closedNow;
     // 1) simpan data lengkap ke sheet privat (sekali per orang)
     const already = kat === 'Mitra'
       ? regFind_(function (r) { return katN_(r.kat) === 'Mitra' && r.wa === wa; })

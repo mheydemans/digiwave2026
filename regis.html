@@ -361,15 +361,15 @@ body.vmode #vpage{display:flex}
 </style>
 </head>
 <body class="vmode">
-<!-- LAST UPDATE: 04 Desember 2026 - Evaluasi 02: halaman registrasi mandiri -->
+<!-- LAST UPDATE: 04 Desember 2026 14.52 WIB - Evaluasi 03 final: checkbox Tutup Acara dan nama dinamis -->
 <!-- HALAMAN VERIFIKASI (dibuka dari QR) -->
 <div id="vpage">
   <div class="vcard">
     <h1>Registrasi Kehadiran</h1>
-    <p class="s">Acara Puncak Digiwave 2026 · Masukkan <b>NIP</b> (pegawai) atau <b>nomor WhatsApp</b> (mitra kerja)</p>
+    <p class="s"><span id="eventNameReg">Acara Puncak Digiwave 2026</span> · Masukkan <b>NIP</b> (pegawai) atau <b>nomor WhatsApp</b> (mitra kerja)</p>
     <form id="vform" autocomplete="off">
-      <input id="vnip" inputmode="tel" placeholder="NIP atau No. WhatsApp" aria-label="NIP atau nomor WhatsApp" required>
-      <button class="btn" id="vbtn" type="submit">Verifikasi</button>
+      <input disabled id="vnip" inputmode="tel" placeholder="NIP atau No. WhatsApp" aria-label="NIP atau nomor WhatsApp" required>
+      <button disabled class="btn" id="vbtn" type="submit">Verifikasi</button>
     </form>
     <form id="frView" class="hidden" autocomplete="off" novalidate>
       <h1 style="font-size:19px">Form Registrasi</h1>
@@ -546,20 +546,21 @@ function jsonpGet(url,timeoutMs){
     document.head.appendChild(s);
   });
 }
-state.regOpen=null; state.regAt=null;
+state.regOpen=null; state.regAt=null; state.eventEnded=false; state.eventName='Acara Puncak Digiwave 2026';
+function applyEvent(d){
+  if(!d || !d.ok || typeof d.open!=='boolean') throw new Error('Status acara tidak tersedia');
+  state.eventEnded=d.open===false&&d.ended===true; state.regOpen=d.open&&!state.eventEnded;
+  if(typeof d.eventName==='string' && d.eventName.trim()) state.eventName=d.eventName;
+  state.regAt=d.changedAt||null;
+}
 function loadReg(){
-  if(!LOG_SHEET_ID && !LOG_API_URL) return Promise.resolve();
-  var viaApi=function(){ if(!LOG_API_URL) return; return jsonpGet(LOG_API_URL+'?action=status').then(function(d){ if(d&&d.ok&&typeof d.open==='boolean') state.regOpen=d.open }).catch(function(){}) };
-  if(!LOG_SHEET_ID) return viaApi();
-  return fetchData(LOG_SHEET_ID,REG_SHEET_NAME).then(function(a){
-    if(a&&a.length>1&&clean(a[0][0]).toLowerCase()==='registrasi'){ state.regOpen=clean(a[1][0]).toLowerCase()==='buka'; var d=parseTs(clean(a[1][1])); state.regAt=d?d.getTime():null; }
-    else return viaApi();
-  }).catch(viaApi);
+  if(!LOG_API_URL) return Promise.resolve();
+  return jsonpGet(LOG_API_URL+'?action=status').then(applyEvent).catch(function(){state.regOpen=null;state.eventEnded=false;});
 }
 function renderReg(){
   var known=state.regOpen!==null, open=state.regOpen===true, ctl=!!LOG_API_URL;
   // halaman verifikasi
-  var lock=state.regOpen===false, vc=document.querySelector('.vcard');
+  $('eventNameReg').textContent=state.eventName; document.title='Registrasi Kehadiran · '+state.eventName; var lock=state.regOpen!==true, vc=document.querySelector('.vcard');
   if(vc){ vc.classList.toggle('locked',lock);
     // registrasi tutup → kolom NIP/WA & tombol benar-benar nonaktif (tidak bisa diketik / ditekan)
     var vi=$('vnip'); vi.disabled=lock; $('vbtn').disabled=lock;
@@ -567,8 +568,10 @@ function renderReg(){
     if(lock && document.activeElement===vi) vi.blur();
     if(lock && !$('frView').classList.contains('hidden')) frShow(false);
     if(lock && typeof hideSig==='function') hideSig();
-    if(lock) showResult({k:'closed',msg:'Registrasi belum dibuka',note:'Silakan scan kembali saat registrasi dibuka oleh panitia.'});
-    else if($('vres').className.indexOf('closed')>=0) $('vres').className='result';
+    var finished=state.regOpen===false&&state.eventEnded;
+    $('vform').classList.toggle('hidden',finished);
+    if(lock){ showResult(finished?{k:'ok',msg:state.eventName+' sudah selesai.',note:'Sampai bertemu di waktu mendatang.'}:{k:'closed',msg:state.regOpen===null?'Status registrasi belum tersedia':'Registrasi belum dibuka',note:state.regOpen===null?'Periksa koneksi dan muat ulang halaman.':'Silakan scan kembali saat registrasi dibuka oleh panitia.'}); $('vres').classList.toggle('event-ended',finished); }
+    else if($('vres').classList.contains('closed') || $('vres').classList.contains('event-ended')) $('vres').className='result';
   }
 }
 var preferJSONP = location.protocol==='file:' || location.origin==='null';
@@ -644,9 +647,9 @@ function build(a){
 
 function load(full){
   var pp=full?fetchData(SHEET_ID,GID).then(build):Promise.resolve();
-  return Promise.all([pp,loadReg()]).then(function(){
+  return Promise.all([pp.catch(function(){}),loadReg()]).then(function(){
     state.loadedAt=new Date(); renderReg();
-    $('vfoot').textContent='Data terhubung · diperbarui '+state.loadedAt.toLocaleTimeString('id-ID');
+    $('vfoot').textContent=state.regOpen===null?'Status acara belum terhubung. Periksa koneksi.':'Data terhubung · diperbarui '+state.loadedAt.toLocaleTimeString('id-ID');
   }).catch(function(e){ $('vfoot').textContent='Belum terhubung ke data. Periksa koneksi internet.'; throw e; });
 }
 var FORM_URL='https://forms.gle/dB3de2T3CDBUH4u66';
@@ -675,16 +678,16 @@ function showResult(r){
   var k=r.k||(r.ok?'ok':'no');
   var nf = /belum melakukan konfirmasi/.test(r.msg||'');
   if(nf){ var ag=/<div class="again">.*?<\/div>/.exec(r.note||''); r.msg=NF_MSG; r.note=ag?ag[0]:''; }
-  state.lastNF = nf && state.regOpen!==false && !!LOG_API_URL;
+  state.lastNF = nf && state.regOpen===true && !!LOG_API_URL;
   $('frOpen').classList.toggle('hidden',!state.lastNF);
   $('vres').className='result show '+k; $('vic').textContent={ok:'\u2713',no:'\u2715',warn:'!',closed:'\u2715',info:'\u270D'}[k]; $('vmsg').textContent=r.msg; $('vwho').innerHTML=r.note;
 }
 $('vform').addEventListener('submit',function(e){
-  e.preventDefault(); if(state.regOpen===false){renderReg();return} var v=$('vnip').value; if(normNip(v).length<5){showResult({ok:false,msg:'NIP tidak valid',note:'Masukkan NIP Anda (angka).'});return}
+  e.preventDefault(); if(state.regOpen!==true){renderReg();return} var v=$('vnip').value; if(normNip(v).length<5){showResult({ok:false,msg:'NIP tidak valid',note:'Masukkan NIP Anda (angka).'});return}
   $('vbtn').disabled=true; $('vbtn').textContent='Memeriksa…';
-  function done(){$('vbtn').disabled=state.regOpen===false;$('vbtn').textContent='Verifikasi'}
+  function done(){$('vbtn').disabled=state.regOpen!==true;$('vbtn').textContent='Verifikasi'}
   function local(extra){
-    if(state.regOpen===false){ renderReg(); return Promise.resolve(); }
+    if(state.regOpen!==true){ renderReg(); return Promise.resolve(); }
     var pre = isWaInput(v) && !(state.mitra&&state.mitra.length) ? fetchData(MITRA_SHEET_ID,MITRA_GID).then(buildMitra).catch(function(){}) : Promise.resolve();
     return pre.then(function(){return load(true)}).then(function(){var r=verify(v); if(extra) r.note+=extra; showResult(r)}).catch(function(){
       if(state.rows.length){var r=verify(v); if(extra) r.note+=extra; showResult(r)} else showResult({ok:false,msg:'Gagal memeriksa',note:'Koneksi ke data bermasalah. Silakan coba lagi atau hubungi petugas registrasi.'});
@@ -696,7 +699,7 @@ $('vform').addEventListener('submit',function(e){
     if(d.nama) d.nama=niceName(d.nama);
     var who='<b>'+esc(d.nama||'')+'</b><br>'+esc(d.satker||'');
     var again=d.ke>1?'<div class="again">Verifikasi ke-'+d.ke+(d.firstOk?' · pertama disetujui pukul '+esc(d.firstOk):'')+'</div>':'';
-    if(d.status==='closed'){ state.regOpen=false; renderReg(); return; }
+    if(d.status==='closed'){ applyEvent(d); renderReg(); return; }
     if(d.status==='found'){ showFound(d, normNip(v)); return; }            // data ada → isi TTE lalu tekan Registrasi
     if(d.status==='already'){ showDone(d,true); return; }                  // sudah registrasi sebelumnya
     var r= d.kategori==='Mitra'? (d.status==='ok'? {k:'ok',msg:'Anda terdaftar sebagai Mitra Kerja - silahkan masuk',note:who+again}
@@ -707,7 +710,7 @@ $('vform').addEventListener('submit',function(e){
     if(r.k==='ok') r.note+=kitBadge(d.kit,d.kategori);
     showResult(r);
   }).catch(function(){
-    return local('<div class="again">⚠ Hasil belum tercatat (koneksi ke log gagal)</div>');
+    return loadReg().then(function(){renderReg();if(state.regOpen===true)showResult({k:'no',msg:'Gagal memeriksa',note:'Koneksi ke server bermasalah. Silakan coba lagi.'});});
   }).finally(done);
 });
 $('vnip').addEventListener('input',function(){$('vres').className='result'; state.lastNF=false; $('frOpen').classList.add('hidden'); hideSig();});
@@ -731,13 +734,13 @@ function showDone(d,before){
 }
 $('sigReg').addEventListener('click',function(){
   if(!state.pending) return;
-  if(state.regOpen===false){ renderReg(); return; }
+  if(state.regOpen!==true){ renderReg(); return; }
   var e=sigPad.check(); if(e){ sigMsg('no',e); return; }
   var b=this; b.disabled=true; b.textContent='Memproses…'; sigMsg('');
   postJSON(LOG_API_URL,{action:'register',nip:state.pending.nip,ttd:sigPad.data(),ua:navigator.userAgent.slice(0,150)},30000).then(function(d){
     if(!d||!d.ok) throw new Error((d&&d.error)||'Registrasi gagal.');
     if(d.nama) d.nama=niceName(d.nama);
-    if(d.status==='closed'){ hideSig(); state.regOpen=false; renderReg(); return; }
+    if(d.status==='closed'){ hideSig(); applyEvent(d); renderReg(); return; }
     if(d.status==='ok'||d.status==='already'){ showDone(d,d.status==='already'); return; }
     hideSig();   // data berubah sejak dicek (mis. konfirmasi diubah ke online)
     showResult(d.status==='online'? {k:'no',msg:'Anda terdaftar online - ditolak masuk',note:'<b>'+esc(d.nama||'')+'</b>'} : {k:'warn',msg:'Anda belum melakukan konfirmasi kehadiran',note:''});
@@ -766,7 +769,7 @@ function frShow(on){
   if(on){ $('frMsg').className='rmsg hidden'; hideSig(); setTimeout(function(){ frPad.resize(); $('frPes').focus(); },50); }
 }
 $('frOpen').addEventListener('click',function(){
-  if(state.regOpen===false){renderReg();return}
+  if(state.regOpen!==true){renderReg();return}
   // bawa NIP / No. WhatsApp yang tadi diverifikasi ke Form Registrasi (tidak perlu mengetik ulang)
   var raw=$('vnip').value, d=normNip(raw);
   var pre=state.frPre||{};                                       // isian otomatis sebelumnya (dari percobaan lain di HP yang sama)
@@ -798,7 +801,7 @@ $('frView').addEventListener('submit',function(e){
   postJSON(LOG_API_URL,{action:'walkin',peserta:pes,id:(pes==='Mitra'?'':id),nama:nama,sat:sat,wa:wa,ttd:frPad.data(),ua:navigator.userAgent.slice(0,120)},30000).then(function(d){
     if(!d||!d.ok) throw new Error((d&&d.error)||'Gagal memproses registrasi.');
     frShow(false);
-    if(d.status==='closed'){ state.regOpen=false; renderReg(); return; }
+    if(d.status==='closed'){ applyEvent(d); renderReg(); return; }
     var who='<b>'+esc(niceName(d.nama||nama))+'</b><br>'+esc(d.satker||sat);
     var again=d.ke>1?'<div class="again">Verifikasi ke-'+d.ke+'</div>':'';
     if(d.status==='already') again='<div class="again">Sudah registrasi'+(d.firstOk?' pukul '+esc(d.firstOk):'')+'</div>';
