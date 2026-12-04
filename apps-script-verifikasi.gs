@@ -1,5 +1,5 @@
 /**
- * LAST UPDATE: 04 Dec 2026 20:41:12 WIB - Evaluasi 18: lindungi data konfirmasi
+ * LAST UPDATE: 04 Dec 2026 20:51:11 WIB - Evaluasi 19: Delete Log
  * Perubahan terakhir: Fitur Seminar Kit di Dashboard (menggantikan modul Seminar Kit lama):
  *   - tab baru "Serah Kit" (Waktu Serah, NoSeminarKit, Nama, Satuan Kerja, Kategori, Petugas) di spreadsheet log;
  *   - GET action=kitauth (PIN petugas) & action=serah (cek ulang data terbaru lalu catat serah terima, anti-dobel);
@@ -166,6 +166,7 @@ function doPost(e) {
     else if (b.action === 'setevent') out = setEvent_(b);
     else if (b.action === 'laporan') out = laporan_(b);
     else if (b.action === 'rblist') out = rbList_(b);
+    else if (b.action === 'rbdelete') out = rbDelete_(b);
     else if (b.action === 'rollback') out = rbRollback_(b);
     else if (b.action === 'reset') out = rbReset_(b);
     else out = { ok: false, error: 'Aksi tidak dikenal' };
@@ -786,16 +787,56 @@ function rbInvalidate_(){try{cDel_(['logidx','logresp','reg','peserta','mitra'])
 function rbList_(p) {
   const auth=checkPwd_(p.h);if(!auth.ok)return auth;
   const props=PropertiesService.getScriptProperties().getProperties(), archives=[];
-  Object.keys(props).filter(k=>k.indexOf(RB_PREFIX)===0).forEach(k=>{try{const m=JSON.parse(props[k]);archives.push({id:m.id,at:m.at,label:m.label,kind:m.kind,eventName:m.eventName,ended:m.ended,log:m.refs.log.count,kit:m.refs.kit.count,reg:m.refs.reg.count});}catch(e){}});
+  Object.keys(props).filter(k=>k.indexOf(RB_PREFIX)===0).forEach(k=>{try{const m=JSON.parse(props[k]);archives.push({id:m.id,at:m.at,label:m.label,kind:m.kind,eventName:m.eventName,ended:m.ended,deleting:!!m.deleting,log:m.refs.log.count,kit:m.refs.kit.count,reg:m.refs.reg.count});}catch(e){}});
   archives.sort((a,b)=>b.at-a.at);
   const legacy=SpreadsheetApp.getActiveSpreadsheet().getSheets().map(s=>s.getName()).filter(n=>/^Arsip \d{4}-\d{2}-\d{2} \d{2}\.\d{2}\.\d{2}/.test(n)).sort().reverse();
-  return {ok:true,archives:archives,legacy:legacy};
+  return {ok:true,archives:archives.filter(a=>!a.deleting),deleteArchives:archives,legacy:legacy};
 }
+// Evaluasi 19: hapus hanya tab salinan yang tercantum dalam manifest terpilih.
+function rbDelete_(p) {
+  const auth=checkPwd_(p.h); if(!auth.ok)return auth;
+  if(p.confirm!==true)return {ok:false,error:'Konfirmasi penghapusan diperlukan.'};
+  const lock=LockService.getScriptLock(); lock.waitLock(20000);
+  let m=null, started=false;
+  try {
+    m=rbLoad_(p.id);
+    if(m.id!==p.id || !m.refs || !m.refs.log || !m.refs.kit || !m.refs.reg)throw new Error('Manifest arsip tidak valid.');
+    const props=PropertiesService.getScriptProperties(), key=RB_PREFIX+m.id;
+    const suffix=m.label+' '+m.id.slice(0,8), seen={}, targets=[];
+    const all=props.getProperties();
+    const others=Object.keys(all).filter(k=>k.indexOf(RB_PREFIX)===0&&k!==key).map(k=>JSON.parse(all[k]));
+    Object.keys(m.refs).forEach(k=>{
+      const r=m.refs[k];
+      if(['log','kit','reg','peserta','mitra'].indexOf(k)<0 || !r || !r.book || !Number.isInteger(r.sheet) || r.name!=='RB '+k+' '+suffix || (r.book===r.sourceBook&&r.sheet===r.sourceSheet))throw new Error('Referensi tab arsip tidak aman: '+k);
+      const uid=r.book+':'+r.sheet;
+      if(seen[uid] || others.some(o=>Object.keys(o.refs||{}).some(j=>{const x=o.refs[j];return (x.book===r.book&&x.sheet===r.sheet)||(x.sourceBook===r.book&&x.sourceSheet===r.sheet);})))throw new Error('Tab digunakan oleh arsip lain: '+r.name);
+      if(Object.keys(m.refs).some(j=>{const x=m.refs[j];return x.sourceBook===r.book&&x.sourceSheet===r.sheet;}))throw new Error('Tab merupakan sumber aktif: '+r.name);
+      seen[uid]=true;
+      const book=SpreadsheetApp.openById(r.book), sh=book.getSheets().find(x=>x.getSheetId()===r.sheet);
+      if(!sh){if(!m.deleting)throw new Error('Tab arsip tidak ditemukan: '+r.name);return;}
+      if(sh.getName()!==r.name)throw new Error('Nama tab arsip berubah: '+r.name);
+      targets.push({book:book,sh:sh});
+    });
+    // Jangan menghapus tab terakhir pada spreadsheet mana pun.
+    targets.forEach(t=>{if(t.book.getSheets().length<=targets.filter(x=>x.book.getId()===t.book.getId()).length)throw new Error('Penghapusan akan mengosongkan spreadsheet.');});
+    m.deleting=true; props.setProperty(key,JSON.stringify(m)); started=true;
+    targets.forEach(t=>t.book.deleteSheet(t.sh)); SpreadsheetApp.flush();
+    Object.keys(m.refs).forEach(k=>{const r=m.refs[k];if(SpreadsheetApp.openById(r.book).getSheets().some(x=>x.getSheetId()===r.sheet))throw new Error('Tab arsip belum terhapus: '+r.name);});
+    props.deleteProperty(key);
+    rbAudit_({at:Date.now(),target:m.id,status:'delete_ok',label:m.label});
+    return {ok:true,deleted:m.label};
+  }catch(e){
+    if(started)rbAudit_({at:Date.now(),target:m.id,status:'delete_incomplete',error:String(e)});
+    return {ok:false,error:String(e)+(started?' | Penghapusan belum selesai. Buka kembali Delete Log untuk melanjutkan. Arsip ini tidak dapat di-rollback.':' | Tidak ada tab yang dihapus pada percobaan ini.')};
+  }finally{lock.releaseLock();}
+}
+
 function rbRollback_(p) {
   const auth=checkPwd_(p.h);if(!auth.ok)return auth;
   const lock=LockService.getScriptLock();lock.waitLock(20000);let backup=null,mutating=false;
   try {
-    const src=rbSources_(), target=rbLoad_(p.id), a=rbValidate_(src,target);
+    const target=rbLoad_(p.id); if(target.deleting) throw new Error('Arsip sedang dalam proses penghapusan.');
+    const src=rbSources_(), a=rbValidate_(src,target);
     backup=rbSnapshot_(src,'Sebelum rollback'); rbValidate_(src,backup);
     rbClose_();mutating=true;
     ['log','kit','reg'].forEach(k=>rbRestoreCore_(src[k],a[k]));
