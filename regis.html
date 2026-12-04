@@ -359,7 +359,7 @@ body.vmode #vpage{display:flex}
 @media print{header.top nav,.btn,.toolbar{display:none!important}main.wrap{margin-top:0}}
 .title-live{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:4px}.brand .title-live h1{margin:0}.title-live .pill{flex:none}@media(max-width:640px){.title-live{gap:6px}.title-live .pill{font-size:11px;padding:4px 7px}}
 </style>
-</head>
+<style>.st{display:flex;justify-content:space-between;color:#1a73e8;font-weight:700;margin:14px 0 6px}.st small{color:#5b6678;font-weight:500}.track{background:#e8edf4;height:5px;border-radius:5px;margin-bottom:16px}.track i{display:block;background:#1a73e8;height:5px;border-radius:5px}.cat{background:#1976df;color:white;padding:12px;border-radius:10px;font-weight:700;margin:12px 0}.choice{display:flex;gap:8px;margin:12px 0}.choice a{flex:1;text-decoration:none;padding:15px;border-radius:12px;font-weight:700;color:white}.choice button{width:46px;border:1px solid #ddd;border-radius:10px;background:#eef3fd;font-weight:800;cursor:pointer}.help,.guidance{background:#eef5ff;padding:12px;border-radius:10px;margin:10px 0;color:#334155;font-size:13.5px}.backstep{display:block;text-align:center;margin:16px 0;color:#1a73e8;background:none;border:0;width:100%;cursor:pointer}.vcard .backstep{font-size:14px}.vcard #frView input[readonly]{background:#f4f6fa}.vcard .result .msg{font-size:18px}</style></head>
 <body class="vmode">
 <!-- LAST UPDATE: 04 Dec 2026 22:18:10 WIB - Evaluasi 29: sembunyikan subjudul saat acara selesai -->
 <!-- HALAMAN VERIFIKASI (dibuka dari QR) -->
@@ -367,7 +367,7 @@ body.vmode #vpage{display:flex}
   <div class="vcard">
     <h1>Registrasi Kehadiran</h1>
     <p class="s" id="vdesc"><span id="eventNameReg">Acara Puncak Digiwave 2026</span> · Masukkan <b>NIP</b> (pegawai) atau <b>nomor WhatsApp</b> (mitra kerja)</p>
-    <form id="vform" autocomplete="off">
+    <p class="s hidden" id="choiceEvent"></p><div id="choose" class="hidden"><div class="st">STEP 1 <small>Jenis Kepesertaan</small></div><div class="track"><i style="width:25%"></i></div><h2 style="font-size:18px">Pilih jenis kepesertaan Anda</h2><div class="choice"><a href="regis_djid.html" style="background:#1976df;color:white">DJID <span style="float:right">›</span></a><button type="button" aria-label="Informasi DJID" aria-expanded="false" data-help="h0">?</button></div><div class="help hidden" id="h0">Pegawai Komdigi di lingkungan Direktorat Jenderal Infrastruktur Digital (DJID), Pusat, BP2Komdigi, UPT baik Balmon maupun Loka.</div><div class="choice"><a href="regis_komdigi.html" style="background:#fbc02d;color:#654400">KOMDIGI <span style="float:right">›</span></a><button type="button" aria-label="Informasi KOMDIGI" aria-expanded="false" data-help="h1">?</button></div><div class="help hidden" id="h1">Pegawai Komdigi unit kerja selain DJID, termasuk Menteri, Wamen, Staf Ahli dan Staf Khusus.</div><div class="choice"><a href="regis_mitra.html" style="background:#d32f2f;color:white">Mitra Kerja <span style="float:right">›</span></a><button type="button" aria-label="Informasi Mitra Kerja" aria-expanded="false" data-help="h2">?</button></div><div class="help hidden" id="h2">Kementerian / Lembaga Pemerintahan di luar KOMDIGI, BUMN dan Pihak Swasta.</div></div><form id="vform" autocomplete="off">
       <input disabled id="vnip" inputmode="tel" placeholder="NIP atau No. WhatsApp" aria-label="NIP atau nomor WhatsApp" required>
       <button disabled class="btn" id="vbtn" type="submit">Verifikasi</button>
     </form>
@@ -570,7 +570,8 @@ function renderReg(){
     if(lock && typeof hideSig==='function') hideSig();
     var finished=state.regOpen===false&&state.eventEnded;
     $('vform').classList.toggle('hidden',finished);
-    var vd=$('vdesc'); if(vd) vd.classList.toggle('hidden',finished);
+    var vd=$('vdesc'); if(vd) vd.classList.toggle('hidden',finished || open);
+    $('choiceEvent').textContent=state.eventName; $('choiceEvent').classList.toggle('hidden',!open); $('choose').classList.toggle('hidden',!open); if(open) $('vform').classList.add('hidden');
     if(lock){ showResult(finished?{k:'ok',msg:state.eventName+' sudah selesai.',note:'Sampai bertemu di waktu mendatang.'}:{k:'closed',msg:state.regOpen===null?'Status registrasi belum tersedia':'Registrasi belum dibuka',note:state.regOpen===null?'Periksa koneksi dan muat ulang halaman.':'Silakan scan kembali saat registrasi dibuka oleh panitia.'}); $('vres').classList.toggle('event-ended',finished); }
     else if($('vres').classList.contains('closed') || $('vres').classList.contains('event-ended')) $('vres').className='result';
   }
@@ -816,7 +817,7 @@ $('frView').addEventListener('submit',function(e){
 });
 
 
-setTimeout(function(){$('vnip').focus()},100);
+document.querySelectorAll('[data-help]').forEach(function(b){b.addEventListener('click',function(){var h=$(b.dataset.help), open=h.classList.contains('hidden'); document.querySelectorAll('#choose .help').forEach(x=>x.classList.add('hidden')); document.querySelectorAll('[data-help]').forEach(x=>x.setAttribute('aria-expanded','false')); h.classList.toggle('hidden',!open); b.setAttribute('aria-expanded',String(open));});});
 load().catch(function(){});
 setInterval(function(){if(!document.hidden)load().catch(function(){})},REFRESH_SEC*1000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden && state.loadedAt && Date.now()-state.loadedAt>REFRESH_SEC*1000)load().catch(function(){})});

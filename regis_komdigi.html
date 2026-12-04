@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Registrasi Kehadiran · Digiwave 2026</title>
+<meta name="theme-color" content="#0b3d91">
+<style>
+:root{
+  --bg:#f4f6fa; --card:#fff; --ink:#152033; --muted:#5b6678; --line:#e3e7ef;
+  --brand:#0b3d91; --brand2:#1a73e8; --ok:#0f8a4b; --ok-bg:#e6f6ee; --bad:#c62828; --bad-bg:#fdecec;
+  --warn:#b26a00; --warn-bg:#fff4e0; --off:#1a73e8; --on:#f29900;
+  --r:14px; --shadow:0 1px 2px rgba(16,24,40,.05),0 2px 8px rgba(16,24,40,.06);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45;-webkit-text-size-adjust:100%}
+button,input,select{font:inherit;color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:16px}
+header.top{background:linear-gradient(135deg,#0b3d91,#1a73e8);color:#fff;padding:18px 0 56px}
+header.top .wrap{padding-top:0;padding-bottom:0}
+.brand{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.brand h1{font-size:clamp(18px,4.2vw,26px);margin:0 0 4px;font-weight:700;letter-spacing:-.01em}
+.brand p{margin:0;opacity:.85;font-size:13px}
+.status{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.25);padding:6px 10px;border-radius:999px;font-size:12.5px;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:#7CFFB2;box-shadow:0 0 0 0 rgba(124,255,178,.7);animation:pulse 2s infinite}
+.dot.err{background:#ff8a80;animation:none}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(124,255,178,.6)}70%{box-shadow:0 0 0 8px rgba(124,255,178,0)}100%{box-shadow:0 0 0 0 rgba(124,255,178,0)}}
+.btn{border:0;border-radius:10px;padding:9px 14px;cursor:pointer;font-weight:600;background:var(--brand2);color:#fff;display:inline-flex;gap:6px;align-items:center;justify-content:center}
+.ttl{display:flex;align-items:center;gap:12px;min-width:0}
+.hamb{flex:none;width:42px;height:42px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.14);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;cursor:pointer;padding:0}
+.hamb span{display:block;width:18px;height:2px;border-radius:2px;background:#fff}
+.hamb:hover{background:rgba(255,255,255,.24)}
+.scrim{position:fixed;inset:0;background:rgba(10,20,40,.45);opacity:0;pointer-events:none;transition:opacity .2s;z-index:40}
+.scrim.show{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;left:0;bottom:0;width:min(290px,84vw);background:#fff;z-index:41;transform:translateX(-102%);transition:transform .25s ease;display:flex;flex-direction:column;box-shadow:4px 0 24px rgba(0,0,0,.18);padding-bottom:env(safe-area-inset-bottom);visibility:hidden}
+.drawer.open{transform:none;visibility:visible}
+.d-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:18px 16px;background:linear-gradient(135deg,#0b3d91,#1a73e8);color:#fff}
+.d-head b{display:block;font-size:16px} .d-head small{opacity:.85;font-size:12.5px}
+.d-close{background:rgba(255,255,255,.18);border:0;color:#fff;width:32px;height:32px;border-radius:8px;cursor:pointer;font-size:14px}
+.d-nav{display:flex;flex-direction:column;padding:10px;gap:2px;overflow-y:auto}
+.d-nav a.d-link{display:flex;align-items:center;gap:12px;padding:12px;border-radius:10px;font-weight:600;font-size:15px;color:var(--ink);text-decoration:none}
+.d-nav a.d-link svg{color:var(--muted);flex:none}
+.d-nav a.d-link:hover{background:#f2f5fb}
+.d-nav button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;background:transparent;padding:12px;border-radius:10px;font-weight:600;font-size:15px;cursor:pointer;color:var(--ink)}
+.d-nav button svg{color:var(--muted);flex:none}
+.d-nav button:hover{background:#f2f5fb}
+.d-nav button.on{background:#e8f0fe;color:var(--brand)} .d-nav button.on svg{color:var(--brand2)}
+.d-nav button.d-mitra{color:#d32f2f} .d-nav button.d-mitra svg{color:#e57373} .d-nav button.d-mitra.on{background:#fde4ea}
+.d-foot{margin-top:auto;padding:14px 16px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+body.noscroll{overflow:hidden}
+.btn.homebtn{padding:0;width:42px;height:42px;flex:none}
+@media (max-width:640px){.status .btn.homebtn{width:36px;height:36px;padding:0}}
+@media (max-width:400px){.status .rlbl{display:none}.status #btnRefresh{padding:8px 11px}}
+.btn.qrbtn{background:#fff;color:var(--brand)}
+.btn.qrbtn:hover{background:#eef3fd}
+.btn.ghost{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35)}
+.btn.light{background:#eef3fd;color:var(--brand)}
+.btn:disabled{opacity:.6;cursor:default}
+nav.tabs{display:flex;gap:6px;margin-top:16px;overflow-x:auto;scrollbar-width:none}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs button{background:transparent;border:0;color:rgba(255,255,255,.8);padding:8px 14px;border-radius:999px;cursor:pointer;font-weight:600;white-space:nowrap}
+nav.tabs button.on{background:#fff;color:var(--brand)}
+main.wrap{margin-top:-44px}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:16px}
+.card h2{font-size:15px;margin:0 0 12px;font-weight:700}
+.card h2 small{font-weight:500;color:var(--muted);font-size:12.5px;margin-left:6px}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:12px}
+.kpi{padding:14px 16px}
+.kpi[data-go]{cursor:pointer;transition:transform .15s ease,box-shadow .15s ease;position:relative;-webkit-tap-highlight-color:transparent;user-select:none}
+.kpi[data-go]::after{content:"›";position:absolute;top:10px;right:14px;font-size:20px;line-height:1;color:#b8c2d3;transition:transform .15s,color .15s}
+.kpi[data-go]:hover{transform:translateY(-2px);box-shadow:0 4px 14px rgba(16,24,40,.12)}
+.kpi[data-go]:hover::after{color:var(--brand2);transform:translateX(2px)}
+.kpi[data-go]:active{transform:scale(.97)}
+.kpi[data-go]:focus-visible{outline:3px solid #9cc0ff;outline-offset:2px}
+.kpi.mitra[data-go]::after{color:#e7a3b8}
+.kpi.cek .val{color:var(--ok)}
+.kpi.eks{background:#fff6d6;border:1px solid #f1d98a}
+.kpi.eks .val{color:#8a5a00} .kpi.eks .lab,.kpi.eks .sub{color:#7a5a12}
+.kpi.eks[data-go]::after{color:#d8b45a}
+.kpi.int{background:#e3eefd;border:1px solid #bcd3f6}
+.kpi.int .val{color:#1a56c4} .kpi.int .lab,.kpi.int .sub{color:#2f4f86}
+.kpi.int[data-go]::after{color:#8fb0e6}
+.kpi.cek{background:#e9f7ef;border:1px solid #bfe5cf}
+.kpis.k8{grid-template-columns:repeat(5,1fr)}
+@media (max-width:1100px){.kpis.k8{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:640px){.kpis.k8{grid-template-columns:repeat(2,1fr)} .kpis.k8 .kpi.kitk{grid-column:1/-1}}
+.kpi.kitk{background:#f3e8fb;border:1px solid #dcc4f0}
+.kpi.kitk .val{color:#6a1b9a} .kpi.kitk .lab,.kpi.kitk .sub{color:#5b2a7e}
+.kpi.kitk[data-go]::after{color:#b994d6}
+.bar.prog{grid-template-columns:minmax(120px,240px) 1fr 74px}
+.bar.prog .ct{white-space:nowrap}
+.bar .tr i.pi{background:#1a73e8} .bar .tr i.pe{background:#fbc02d} .bar .tr i.pm{background:#d32f2f}
+.kpi.logbtn{background:#fff;border:1.5px dashed #9fd3b5}
+.kpi.logbtn .val{display:flex;align-items:center;gap:8px;color:var(--ok)}
+.kpi.logbtn .val span{font-size:clamp(20px,4.5vw,26px)}
+.logsum{display:flex;gap:8px;flex-wrap:wrap;margin:-2px 0 12px}
+.logsum span{font-size:12.5px;padding:4px 10px;border-radius:999px;background:#eef1f6;color:var(--muted)} .logsum b{color:var(--ink)}
+.tag.h-ok{background:var(--ok-bg);color:var(--ok)} .tag.h-on{background:#fef3e0;color:#a35f00} .tag.h-nf{background:var(--bad-bg);color:var(--bad)}
+.rcard{max-width:520px}
+.btn.danger{background:var(--bad)} .btn.danger:hover{background:#a31f1f}
+.rinfo{background:#f6f8fc;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13.5px;margin-bottom:12px}
+.rconfirm{margin-top:12px;background:var(--bad-bg);color:#7a1717;border-radius:10px;padding:12px;font-size:13.5px}
+.rbtns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.rmsg{margin-top:14px;border-radius:10px;padding:10px 12px;font-size:13.5px}
+.rmsg.ok{background:var(--ok-bg);color:var(--ok)} .rmsg.no{background:var(--bad-bg);color:var(--bad)} .rmsg.warn{background:#fff4e0;color:#8a4b00}
+.pdfbtn{order:99;flex:0 0 auto;background:#fff;color:#c62828;border:1.5px solid #f2b8b5;padding:8px 14px}
+.pdfbtn:hover{background:#fdecec}
+@media (max-width:640px){.pdfbtn{flex:1 1 100%}}
+.pdfbtn.qrpdf{order:0}
+@media (max-width:640px){.pdfbtn.qrpdf{flex:0 0 auto}}
+.tag.mit{background:#fde4ea;color:#c2185b;margin-left:4px}
+.btn.qrshow{background:#0b3d91}
+#qrFull{position:fixed;inset:0;background:#fff;z-index:100;display:flex;align-items:center;justify-content:center;cursor:zoom-out}
+#qrFull.hidden{display:none}
+#qrFullCv{image-rendering:pixelated;display:block}
+#qrFullClose{position:fixed;top:max(10px,env(safe-area-inset-top));right:12px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(11,31,68,.08);color:#0b1f44;font-size:18px;cursor:pointer}
+.brand p.subt{display:flex;align-items:center;gap:8px;flex-wrap:wrap;opacity:1}
+.brand p.subt{color:rgba(255,255,255,.85)}
+.regst{background:#fff;color:#5b6678;border-radius:999px;padding:2px 10px;font-size:11.5px;font-weight:600;white-space:nowrap;line-height:1.5}
+.regst b.on{color:#0f8a4b} .regst b.off{color:#c62828}
+.btn.ok{background:var(--ok)} .btn.ok:hover{background:#0b6e3b}
+.result.closed{background:#fdecec} .result.closed .ic{background:#c62828} .result.closed .msg{color:#c62828}
+.vcard.locked input,.vcard.locked #vbtn{opacity:.5;pointer-events:none}
+.wacell{display:inline-flex;align-items:center;gap:6px}
+.eyebtn{border:0;background:#f2f4f8;color:var(--muted);width:28px;height:28px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.eyebtn:hover{background:#fde4ea;color:#c2185b}
+.walink{color:#0f8a4b;font-weight:700;text-decoration:none} .walink:hover{text-decoration:underline}
+#pwModal{position:fixed;inset:0;background:rgba(10,20,40,.5);z-index:90;display:flex;align-items:center;justify-content:center;padding:16px}
+#pwModal.hidden{display:none}
+.pwbox{background:#fff;border-radius:16px;padding:20px;width:100%;max-width:360px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.pwbox h3{margin:0 0 6px;font-size:17px} .pwbox p{margin:0 0 12px;font-size:13.5px}
+.pwbox input{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:15px}
+.tag.rep{background:var(--warn-bg);color:var(--warn);margin-left:4px}
+.tag.cek{background:var(--ok-bg);color:var(--ok);margin-left:4px}
+.logst{font-size:13px;margin:10px 0 4px;padding:8px 12px;border-radius:10px}
+.logst.on{background:var(--ok-bg);color:var(--ok)} .logst.off{background:#eef1f6;color:var(--muted)}
+.result .again{margin-top:8px;font-size:12.5px;color:var(--muted)}
+.kpi .lab{font-size:12.5px;color:var(--muted);font-weight:600}
+.kpi .val{font-size:clamp(24px,5vw,32px);font-weight:750;letter-spacing:-.02em;margin-top:2px;font-variant-numeric:tabular-nums}
+.kpi .sub{font-size:12px;color:var(--muted)}
+.kpi.mitra{background:#fde4ea;border:1px solid #f8c6d3}
+.kpi.mitra .val{color:#c2185b} .kpi.mitra .lab,.kpi.mitra .sub{color:#8e3b55}
+nav.tabs button.t-mitra{color:#ffb3b3}
+nav.tabs button.t-mitra.on{color:#d32f2f;background:#fff}
+.kpi.off .val{color:var(--off)} .kpi.on .val{color:var(--on)} .kpi.dup .val{color:var(--warn)}
+.grid2{display:grid;grid-template-columns:1.5fr 1fr;gap:12px;margin-bottom:12px}
+.bars{display:flex;flex-direction:column;gap:9px}
+.bar{display:grid;grid-template-columns:minmax(120px,240px) 1fr 34px;gap:10px;align-items:center;font-size:13px}
+.bar .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
+.bar .tr{height:14px;background:#eef1f6;border-radius:7px;overflow:hidden;display:flex}
+.bar .tr i{display:block;height:100%}
+.bar .tr i.o{background:var(--off)} .bar .tr i.n{background:var(--on)}
+.bar .ct{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin:-4px 0 12px;flex-wrap:wrap}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.donut{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.donut svg{width:150px;height:150px;flex:none}
+.donut .info div{margin:4px 0;font-size:13.5px}
+.donut .info b{font-variant-numeric:tabular-nums}
+.grid2.units{grid-template-columns:1fr 1fr}
+.tag.ok{background:var(--ok-bg);color:var(--ok)} .tag.no{background:#eef1f6;color:var(--muted)}
+.ulist details{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.ulist summary{cursor:pointer;font-weight:700;font-size:13.5px;list-style:none;display:flex;justify-content:space-between;align-items:center}
+.ulist summary::-webkit-details-marker{display:none}
+.ulist summary::after{content:"▾";color:var(--muted)}
+.ulist details[open] summary::after{content:"▴"}
+.ulist ul{margin:8px 0 0;padding:0;list-style:none;columns:2;column-gap:18px}
+.ulist li{font-size:13px;padding:3px 0;break-inside:avoid;display:flex;justify-content:space-between;gap:8px}
+.ulist li b{font-variant-numeric:tabular-nums}
+.stack{display:flex;flex-direction:column;gap:12px;min-width:0}
+.bar .tr i.m{background:#e0457b}
+.bar.clk{cursor:pointer;border-radius:8px;padding:3px 6px;margin:-3px -6px;transition:background .15s}
+.bar.clk:hover{background:#f2f6fd} .bar.clk:active{background:#e6eefc}
+#barMitra .bar.clk:hover{background:#fdf0f4} #barMitra .bar.clk:active{background:#fbe1ea}
+.bar.clk:hover .nm{color:var(--brand2)} #barMitra .bar.clk:hover .nm{color:#c2185b}
+.days .d.clk{cursor:pointer;border-radius:8px;transition:background .15s}
+.days .d.clk:hover{background:#f2f6fd} .days.m .d.clk:hover{background:#fdf0f4}
+.days .d.clk:active i{filter:brightness(.92)}
+.bar.clk:focus-visible,.days .d.clk:focus-visible{outline:3px solid #9cc0ff;outline-offset:1px}
+.seeall{margin-top:14px;width:100%;border:1px dashed #c7d2e6;background:#f8faff;color:var(--brand2);font-weight:700;border-radius:10px;padding:9px;cursor:pointer}
+.seeall:hover{background:#eef3fd}
+.pager{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+.pg-info{font-size:13px;color:var(--muted)} .pg-info b{color:var(--ink);font-variant-numeric:tabular-nums}
+.pg-btns{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.pg-btns button{min-width:36px;height:36px;padding:0 8px;border:1px solid var(--line);background:#fff;border-radius:9px;cursor:pointer;font-weight:600;font-variant-numeric:tabular-nums}
+.pg-btns button:hover:not(:disabled):not(.on){background:#eef3fd;border-color:#c7d2e6}
+.pg-btns button.on{background:var(--brand2);border-color:var(--brand2);color:#fff}
+.pg-btns button:disabled{opacity:.4;cursor:default}
+.pg-gap{padding:0 4px;color:var(--muted)}
+.days{display:flex;align-items:flex-end;gap:8px;height:120px;margin-top:18px;padding-top:6px;border-top:1px solid var(--line)}
+.days .d{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:11.5px;color:var(--muted)}
+.days .d i{display:block;width:100%;max-width:44px;background:#c7d7f7;border-radius:6px 6px 2px 2px;min-height:3px}
+.days .d b{color:var(--ink);font-size:12px}
+.days.m{margin-top:14px}
+.days.m .d i{background:#f48fb1}
+.days .d.z{color:#b8bfcc}
+.days .empty{margin:auto;font-size:13px;color:#8e3b55}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.toolbar input,.toolbar select{border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:#fff;min-width:0}
+.toolbar input{flex:2 1 220px} .toolbar select{flex:1 1 160px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.03em;background:#fafbfd;position:sticky;top:0}
+tbody tr:hover{background:#f8faff}
+.tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:700}
+.tag.Offline{background:#e8f0fe;color:var(--off)} .tag.Online{background:#fef3e0;color:#a35f00}
+.tag.dup{background:var(--warn-bg);color:var(--warn);margin-left:4px}
+.tag.bad{background:var(--bad-bg);color:var(--bad);margin-left:4px}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px}
+.tscroll{max-height:560px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.muted{color:var(--muted)}
+.note{font-size:12.5px;color:var(--muted);margin-top:10px}
+.formlink{margin-top:14px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#f8faff}
+.formlink .fl-t{font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:6px}
+.formlink .fl-r{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.formlink a{font-weight:700;color:var(--brand2);word-break:break-all;text-decoration:none}
+.formlink a:hover{text-decoration:underline}
+.formlink .btn{padding:6px 12px;font-size:13px}
+.qsec{border:1px solid var(--line);border-left:4px solid var(--brand2);border-radius:12px;padding:12px 14px;margin-top:12px}
+.qsec.qs-m{border-left-color:#d32f2f;background:#fffafb}
+.qsec h3{margin:0;font-size:15px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.qs-m h3{color:#b71c1c}
+.qcnt{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:#eef1f6;color:var(--muted)}
+.qcnt.has{background:var(--warn-bg);color:var(--warn)} .qcnt.ok{background:var(--ok-bg);color:var(--ok)}
+.qsrc{font-size:12px;color:var(--muted);margin:2px 0 4px}
+.issues{margin:6px 0 0;padding-left:20px}
+.issues li{margin:6px 0;font-size:13.5px}
+.hidden{display:none!important}
+.err-box{background:var(--bad-bg);color:var(--bad);border-radius:10px;padding:12px 14px;margin-bottom:12px;font-size:13.5px}
+/* QR / verifikasi */
+.qrwrap{display:grid;grid-template-columns:auto 1fr;gap:24px;align-items:start}
+#qrBox{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;text-align:center}
+#qrBox img,#qrBox canvas{display:block;width:260px;height:260px;image-rendering:pixelated}
+#qrBox .cap{font-size:12px;color:var(--muted);margin-top:8px;font-weight:600}
+.field{display:flex;flex-direction:column;gap:6px;margin:10px 0}
+.field label{font-size:12.5px;font-weight:700;color:var(--muted)}
+.field input{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+ol.steps{padding-left:18px;margin:8px 0} ol.steps li{margin:4px 0;font-size:13.5px}
+/* halaman verifikasi (mode scan) */
+body.vmode header.top,body.vmode main.wrap{display:none}
+#vpage{display:none;min-height:100vh;min-height:100dvh;background:linear-gradient(160deg,#0b3d91,#1a73e8);padding:24px 16px;align-items:center;justify-content:center}
+body.vmode #vpage{display:flex}
+.vcard{background:#fff;border-radius:20px;box-shadow:0 10px 40px rgba(0,0,0,.2);padding:24px 20px;width:100%;max-width:420px}
+.vcard h1{font-size:20px;margin:0 0 4px}
+.vcard p.s{margin:0 0 18px;color:var(--muted);font-size:13.5px}
+.vcard input{width:100%;border:2px solid var(--line);border-radius:12px;padding:14px;font-size:20px;letter-spacing:.06em;text-align:center;font-family:ui-monospace,Menlo,Consolas,monospace}
+.vcard input:focus{outline:none;border-color:var(--brand2)}
+.vcard .btn{width:100%;padding:14px;font-size:16px;margin-top:12px;border-radius:12px}
+.regbtn{display:flex;flex-direction:column;align-items:center;width:100%;margin-top:12px;padding:11px 8px;border-radius:12px;border:0;background:#b26a00;color:#fff;font-weight:700;font-size:15px;cursor:pointer;line-height:1.25;font-family:inherit}
+.regbtn small{font-weight:500;font-size:11.5px;opacity:.9}
+.regbtn:active{transform:scale(.98)}
+.vcard.locked .regbtn{opacity:.5;pointer-events:none}
+#frView .frf{display:flex;flex-direction:column;gap:4px;margin-bottom:10px;text-align:left}
+#frView .frf label{font-size:12.5px;font-weight:700;color:var(--muted)}
+#frView .frf input,#frView .frf select{border:1.5px solid var(--line);border-radius:10px;padding:11px 12px;font-size:15px;width:100%;background:#fff;font-family:inherit;letter-spacing:normal;text-align:left}
+#frView .frf input:focus,#frView .frf select:focus{outline:none;border-color:var(--brand2)}
+#frView .btn{width:100%}
+#frView.nopes .frf ~ .frf,#frView.nopes #frSend,#frView.nopes #frMsg{display:none!important}
+.kitwrap{display:block;text-align:center;width:100%}
+.kitbox{margin:14px auto 2px;display:inline-flex;flex-direction:column;align-items:center;padding:10px 26px;border-radius:14px;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.15)}
+.kitbox small{font-size:12px;font-weight:600;opacity:.9;letter-spacing:.02em}
+.kitbox b{font-size:40px;font-weight:800;line-height:1.1;letter-spacing:.04em;font-variant-numeric:tabular-nums}
+.kit-int{background:#1a73e8} .kit-mit{background:#d32f2f} .kit-eks{background:#fbc02d;color:#3e2c00}
+.tag.kit{color:#fff;margin-left:4px} .tag.kit.i{background:#1a73e8} .tag.kit.m{background:#d32f2f} .tag.kit.e{background:#fbc02d;color:#3e2c00}
+.tag.kom{background:#e3f2fd;color:#0d47a1;margin-left:4px}
+.kat-r{display:inline-block;padding:3px 12px;font-variant-numeric:tabular-nums;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.kat-r.ki{background:#1a73e8;color:#fff}
+.kat-r.ke{background:#fbc02d;color:#3e2c00}
+.kat-r.km{background:#d32f2f;color:#fff}
+.kit-done-no{min-width:48px;text-align:center;font-size:14px;padding:5px 12px}
+.tag.walk{background:#fff4e0;color:#b26a00;margin-left:4px}
+.vforms{margin-top:16px;text-align:center}
+.vf-t{font-size:13.5px;color:var(--muted);margin-bottom:8px}
+.vf-b{display:flex;gap:8px}
+.vf-b a{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;padding:10px 8px;border-radius:12px;border:1.5px solid #c7d7f7;background:#f5f8ff;color:var(--brand2);font-weight:700;font-size:14px;text-decoration:none;line-height:1.25}
+.vf-b a small{font-weight:500;font-size:11.5px;color:var(--muted)}
+.vf-b a.m{border-color:#f6bfcf;background:#fff6f8;color:#c2185b}
+.vf-b a:active{transform:scale(.98)}
+.result{margin-top:18px;border-radius:14px;padding:18px 16px;text-align:center;display:none}
+.result.show{display:block;animation:pop .25s ease-out}
+@keyframes pop{from{transform:scale(.96);opacity:0}to{transform:none;opacity:1}}
+.result .ic{width:56px;height:56px;border-radius:50%;margin:0 auto 10px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:30px;font-weight:800}
+.result.ok{background:var(--ok-bg)} .result.ok .ic{background:var(--ok)} .result.ok .msg{color:var(--ok)}
+.result.no{background:var(--bad-bg)} .result.no .ic{background:var(--bad)} .result.no .msg{color:var(--bad)}
+.kitlogin{display:flex;gap:8px;flex-wrap:wrap}
+.kitlogin input{flex:1 1 160px;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:15px;min-width:0}
+.kitlogin .btn{flex:0 0 auto}
+.kituser{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#eef3fd;border-radius:10px;padding:8px 12px;font-size:14px;color:#1a3d7a}
+.kituser button{border:0;background:transparent;color:var(--brand2);font-weight:700;cursor:pointer;font-size:13px}
+.kittabs{display:flex;gap:6px;margin-top:12px;background:#f1f4f9;border-radius:14px;padding:5px}
+.kittabs .kt{flex:1 1 0;min-width:0;border:0;background:transparent;border-radius:10px;padding:11px 8px;font-weight:700;font-size:15px;color:#4b5770;cursor:pointer;line-height:1.25}
+.kittabs .kt span{display:inline-block;min-width:22px;padding:1px 7px;margin-left:4px;border-radius:999px;background:#e1e6ef;font-size:12.5px;color:#4b5770}
+.kittabs .kt.on.ki{background:#1a73e8;color:#fff} .kittabs .kt.on.ke{background:#fbc02d;color:#3e2c00} .kittabs .kt.on.km{background:#d32f2f;color:#fff}
+.kittabs .kt.on.kd{background:#0f8a4b;color:#fff}
+.kittabs .kt.on span{background:rgba(255,255,255,.28);color:inherit}
+@media (max-width:560px){ .kittabs .kt{font-size:13px;padding:10px 4px} .kittabs .kt span{display:block;margin:4px auto 0;width:max-content} }
+.kitchips{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 6px}
+.kitchips .kc{padding:6px 14px;border-radius:999px;font-weight:700;font-size:13.5px}
+.kc.siap{background:#fff3dc;color:#b06a00} .kc.done{background:#e3f4ea;color:#0f7a43}
+.kitlist{display:flex;flex-direction:column}
+.kitrow{display:flex;align-items:center;gap:14px;padding:12px 4px;border-bottom:1px solid var(--line)}
+.kitrow .kno{flex:none;width:76px;height:56px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.kno.ki{background:#1a73e8} .kno.ke{background:#fbc02d;color:#3e2c00} .kno.km{background:#d32f2f}
+.kitrow .kinfo{flex:1;min-width:0}
+.kitrow .kinfo b{display:block;font-size:16.5px;color:var(--ink)}
+.kitrow .kinfo span{display:block;font-size:13.5px;color:var(--muted);margin-top:2px}
+.kitrow .kinfo .kdone{color:#0f7a43;font-weight:700}
+.kitrow .kbtn{flex:none;min-width:136px;padding:12px 16px;border:0;border-radius:12px;font-weight:700;font-size:15px;cursor:pointer;background:var(--brand2);color:#fff}
+.kitrow .kbtn:disabled{background:#d6dbe6;color:#6b7587;cursor:default}
+.kitrow .kbtn.done{background:#e3f4ea;color:#0f7a43;cursor:default}
+.kitrow .kconf{display:flex;gap:6px;flex:none;flex-wrap:wrap;justify-content:flex-end}
+.kitrow .kconf .btn{padding:10px 14px}
+.kitempty{padding:26px 8px;text-align:center;color:var(--muted)}
+.kitfoot{display:flex;align-items:center;gap:8px;margin-top:12px;color:var(--muted);font-size:13.5px}
+.kitfoot .dot{width:9px;height:9px;border-radius:50%;background:#0f8a4b;flex:none} .kitfoot .dot.err{background:var(--bad)}
+@media (max-width:560px){ .kitrow{flex-wrap:wrap} .kitrow .kbtn,.kitrow .kconf{width:calc(100% - 90px);margin-left:90px;box-sizing:border-box} .kitrow .kconf .btn{flex:1} }
+.result.info{background:#e8f0fe} .result.info .ic{background:var(--brand2)} .result.info .msg{color:#0d47a1;font-size:16px}
+#sigBox{margin-top:12px;text-align:left}
+.siglbl{font-size:12.5px;font-weight:700;color:var(--muted);text-align:left;margin:4px 0 6px} .siglbl .req{color:var(--bad)}
+.sigwrap{position:relative;height:170px;border:1.5px dashed #9fb3d6;border-radius:12px;background:#fff;margin-bottom:10px;touch-action:none;user-select:none;-webkit-user-select:none}
+.sigwrap canvas{display:block;width:100%;height:100%;border-radius:12px;touch-action:none;cursor:crosshair}
+.sigwrap .sighint{position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#a4afc0;font-size:12.5px;pointer-events:none;border-top:1px solid #e3e8f2;margin:0 18px;padding-top:4px}
+.sigwrap.has .sighint{display:none}
+.sigclr{position:absolute;top:6px;right:6px;padding:4px 10px!important;font-size:12px!important;width:auto!important}
+.sigwrap.bad{border-color:var(--bad)}
+.result.warn{background:var(--warn-bg)} .result.warn .ic{background:#e69500} .result.warn .msg{color:var(--warn);font-size:16px}
+.result .flink{display:inline-block;margin-top:4px;font-weight:700;color:var(--brand2);word-break:break-all;font-size:15px}
+.result .msg{font-size:18px;font-weight:800;line-height:1.3}
+.result .who{margin-top:8px;font-size:13.5px;color:var(--ink)}
+.vfoot{font-size:12px;color:var(--muted);text-align:center;margin-top:16px}
+@media (max-width:980px){.grid2,.grid2.units{grid-template-columns:1fr}}
+@media (max-width:640px){
+  .wrap{padding:12px}
+  .kpis{grid-template-columns:repeat(2,1fr);gap:10px}
+  .bar{grid-template-columns:1fr 34px;gap:4px 8px}
+  .bar.prog{grid-template-columns:1fr 78px}
+  .bar .nm{grid-column:1/-1;white-space:normal}
+  .qrwrap{grid-template-columns:1fr}
+  .ulist ul{columns:1}
+  .status{width:100%;gap:6px;flex-wrap:nowrap}
+  .status .btn{padding:8px 10px;font-size:13.5px;white-space:nowrap}
+  .status .pill{padding:6px 8px;font-size:12px}
+  .status .btn.qrbtn{margin-left:auto}
+  .pager{flex-direction:column-reverse;align-items:stretch;text-align:center}
+  .pg-btns{justify-content:center}
+  #qrBox{justify-self:center}
+  /* tabel jadi kartu */
+  .tscroll{max-height:none;border:0}
+  table thead{display:none}
+  table,tbody,tr,td{display:block;width:100%}
+  tbody tr{border:1px solid var(--line);border-radius:12px;margin-bottom:10px;padding:8px 10px;background:#fff}
+  td{border:0;padding:3px 0}
+  td[data-k]::before{content:attr(data-k);display:block;font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase}
+  td.c-no{display:none}
+  td.c-nama{font-weight:700;font-size:15px}
+}
+@media print{header.top nav,.btn,.toolbar{display:none!important}main.wrap{margin-top:0}}
+.title-live{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:4px}.brand .title-live h1{margin:0}.title-live .pill{flex:none}@media(max-width:640px){.title-live{gap:6px}.title-live .pill{font-size:11px;padding:4px 7px}}
+</style>
+<style>.st{display:flex;justify-content:space-between;color:#1a73e8;font-weight:700;margin:14px 0 6px}.st small{color:#5b6678;font-weight:500}.track{background:#e8edf4;height:5px;border-radius:5px;margin-bottom:16px}.track i{display:block;background:#1a73e8;height:5px;border-radius:5px}.cat{background:#1976df;color:white;padding:12px;border-radius:10px;font-weight:700;margin:12px 0}.choice{display:flex;gap:8px;margin:12px 0}.choice a{flex:1;text-decoration:none;padding:15px;border-radius:12px;font-weight:700;color:white}.choice button{width:46px;border:1px solid #ddd;border-radius:10px;background:#eef3fd;font-weight:800;cursor:pointer}.help,.guidance{background:#eef5ff;padding:12px;border-radius:10px;margin:10px 0;color:#334155;font-size:13.5px}.backstep{display:block;text-align:center;margin:16px 0;color:#1a73e8;background:none;border:0;width:100%;cursor:pointer}.vcard .backstep{font-size:14px}.vcard #frView input[readonly]{background:#f4f6fa}.vcard .result .msg{font-size:18px}</style></head>
+<body class="vmode">
+<!-- LAST UPDATE: 04 Dec 2026 22:18:10 WIB - Evaluasi 29: sembunyikan subjudul saat acara selesai -->
+<!-- HALAMAN VERIFIKASI (dibuka dari QR) -->
+<div id="vpage">
+  <div class="vcard">
+    <h1>Registrasi Kehadiran</h1>
+    <p class="s" id="vdesc"><span id="eventNameReg">Acara Puncak Digiwave 2026</span> · Masukkan <b>NIP</b> (pegawai) atau <b>nomor WhatsApp</b> (mitra kerja)</p>
+    <form id="vform" autocomplete="off">
+      <input disabled id="vnip" inputmode="tel" placeholder="NIP atau No. WhatsApp" aria-label="NIP atau nomor WhatsApp" required>
+      <button disabled class="btn" id="vbtn" type="submit">Verifikasi</button>
+    </form>
+    <form id="frView" class="hidden" autocomplete="off" novalidate>
+      <h1 style="font-size:19px">Form Registrasi</h1>
+      <p class="s">Isi data Anda untuk registrasi di lokasi acara.</p>
+      <div class="frf"><label for="frPes">Peserta</label><select id="frPes"><option value="">— Pilih jenis peserta —</option><option value="Internal">DJID</option><option value="Eksternal">KOMDIGI</option><option value="Mitra">Mitra</option></select></div>
+      <div class="frf" id="frIdBox"><label for="frId">NIP</label><input id="frId" inputmode="numeric" placeholder="Masukkan NIP"></div>
+      <div class="frf"><label for="frNama">Nama</label><input id="frNama" maxlength="120" placeholder="Nama lengkap"></div>
+      <div class="frf"><label for="frSatSel" id="frSatLbl">Satuan Kerja/Instansi/Perusahaan</label>
+        <select id="frSatSel" class="hidden"></select>
+        <select id="frSatKom" class="hidden"></select>
+        <input id="frSatTxt" maxlength="200" placeholder="Nama instansi / perusahaan"></div>
+      <div class="frf"><label for="frWa">WhatsApp</label><input id="frWa" inputmode="tel" maxlength="20" placeholder="08xxxxxxxxxx"></div>
+      <div class="siglbl">Tanda tangan elektronik (TTE) <span class="req">* wajib</span></div><div class="sigwrap"><canvas id="frSig" aria-label="Kotak tanda tangan"></canvas><span class="sighint">Tanda tangan di sini</span><button type="button" class="btn light sigclr" id="frSigClr">Hapus</button></div>
+      <div class="rmsg hidden" id="frMsg"></div>
+      <button class="btn" id="frSend" type="submit">Proses Registrasi</button>
+      <button class="btn light" id="frBack" type="button" style="margin-top:8px">Kembali</button>
+    </form>
+    <div class="result" id="vres"><div class="ic" id="vic"></div><div class="msg" id="vmsg"></div><div class="who" id="vwho"></div></div>
+    <div id="sigBox" class="hidden">
+      <div class="siglbl">Tanda tangan elektronik (TTE) <span class="req">* wajib</span></div><div class="sigwrap"><canvas id="sigCv" aria-label="Kotak tanda tangan"></canvas><span class="sighint">Tanda tangan di sini</span><button type="button" class="btn light sigclr" id="sigClr">Hapus</button></div>
+      <div class="rmsg hidden" id="sigMsg"></div>
+      <button class="btn" id="sigReg" type="button">Registrasi</button>
+    </div>
+    <button type="button" class="regbtn hidden" id="frOpen">Form Registrasi<small>daftar langsung di lokasi acara</small></button>
+    <div class="vfoot" id="vfoot">Memeriksa data terbaru dari Google Form…</div>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+// ===== KONFIGURASI =====
+var SHEET_ID = '11uyg53RsbUQqK-bgdVyq8e8flY898r07yi82ooB-HsY';
+var GID = '285352326';
+var MITRA_SHEET_ID = '1NGtIN89bHyVUo7xG1pTENzwLWsj-NaN_HI9jUziOu5M'; // data Mitra Kerja (info tambahan)
+var MITRA_GID = '';            // kosong = sheet pertama
+var REFRESH_SEC = 60;
+// URL Web App Google Apps Script untuk mencatat hasil verifikasi (kosongkan jika belum dipasang)
+// Google Sheet log verifikasi (dibaca langsung, akses Viewer). Penulisan tetap lewat LOG_API_URL.
+var LOG_SHEET_ID = '1puDx_c6esQT04rgcn8URENB4PKCy0BLlDZpzco99l00';
+var LOG_SHEET_NAME = 'Log Verifikasi';
+var REG_SHEET_NAME = 'Pengaturan';       // tab status Buka/Tutup registrasi (di Sheet log)
+var LOG_API_URL = 'https://script.google.com/macros/s/AKfycbx23QdQLIl6XbHgncvFndnbRvNfjGxwv_QOrqEHRd1pxqoIDZ6avuQ83w_oImZwMLWL/exec';
+// Daftar unit untuk donut Kantor Pusat & UPT
+var UNIT_PUSAT = ["Sekretariat Direktorat Jenderal Infrastruktur Digital","Direktorat Akselerasi Infrastruktur Digital","Direktorat Layanan Infrastruktur Digital","Direktorat Penataan Spektrum Frekuensi Radio, Orbit Satelit, dan Standardisasi Infrastruktur Digital","Direktorat Pengendalian Infrastruktur Digital","Direktorat Strategi dan Kebijakan Infrastruktur Digital","Balai Besar Pengujian Perangkat Telekomunikasi dan Digital"];
+var UNIT_UPT = ["Balmon SFR dan Infrastruktur Digital Kelas I Banda Aceh","Balmon SFR dan Infrastruktur Digital Kelas I Medan","Balmon SFR dan Infrastruktur Digital Kelas I Pekanbaru","Balmon SFR dan Infrastruktur Digital Kelas I Batam","Balmon SFR dan Infrastruktur Digital Kelas I Palembang","Balmon SFR dan Infrastruktur Digital Kelas I Lampung","Balmon SFR dan Infrastruktur Digital Kelas I Tangerang","Balmon SFR dan Infrastruktur Digital Kelas I Jakarta","Balmon SFR dan Infrastruktur Digital Kelas I Bandung","Balmon SFR dan Infrastruktur Digital Kelas I Semarang","Balmon SFR dan Infrastruktur Digital Kelas I Surabaya","Balmon SFR dan Infrastruktur Digital Kelas I Yogyakarta","Balmon SFR dan Infrastruktur Digital Kelas I Samarinda","Balmon SFR dan Infrastruktur Digital Kelas I Pontianak","Balmon SFR dan Infrastruktur Digital Kelas I Denpasar","Balmon SFR dan Infrastruktur Digital Kelas I Mataram","Balmon SFR dan Infrastruktur Digital Kelas I Kupang","Balmon SFR dan Infrastruktur Digital Kelas I Makassar","Balmon SFR dan Infrastruktur Digital Kelas I Manado","Balmon SFR dan Infrastruktur Digital Kelas II Padang","Balmon SFR dan Infrastruktur Digital Kelas II Jambi","Balmon SFR dan Infrastruktur Digital Kelas II Pangkalpinang","Balmon SFR dan Infrastruktur Digital Kelas II Bengkulu","Balmon SFR dan Infrastruktur Digital Kelas II Palangkaraya","Balmon SFR dan Infrastruktur Digital Kelas II Banjarmasin","Balmon SFR dan Infrastruktur Digital Kelas II Palu","Balmon SFR dan Infrastruktur Digital Kelas II Gorontalo","Balmon SFR dan Infrastruktur Digital Kelas II Merauke","Balmon SFR dan Infrastruktur Digital Kelas II Jayapura","Balmon SFR dan Infrastruktur Digital Kelas II Kendari","Balmon SFR dan Infrastruktur Digital Kelas II Ternate","Loka Monitor SFR dan Infrastruktur Digital Tanjung Selor","Loka Monitor SFR dan Infrastruktur Digital Mamuju","Loka Monitor SFR dan Infrastruktur Digital Ambon","Loka Monitor SFR dan Infrastruktur Digital Manokwari"];
+function sheetParam(gid){return !gid?'':(/^\d+$/.test(gid)?'&gid='+gid:'&sheet='+encodeURIComponent(gid))}
+function sources(id,gid){var g=sheetParam(gid), s=[];
+  if(!gid||/^\d+$/.test(gid)) s.push('https://docs.google.com/spreadsheets/d/'+id+'/export?format=csv'+g); // export hanya mendukung gid
+  s.push('https://docs.google.com/spreadsheets/d/'+id+'/gviz/tq?tqx=out:csv'+g);
+  return s;
+}
+// =======================
+
+var $ = function(id){return document.getElementById(id)};
+var state = {rows:[], people:[], loadedAt:null};
+var isV = true;
+
+function parseCSV(text){
+  var rows=[],row=[],f='',q=false,i=0,c;
+  text=text.replace(/^﻿/,'');
+  for(;i<text.length;i++){
+    c=text[i];
+    if(q){ if(c==='"'){ if(text[i+1]==='"'){f+='"';i++} else q=false } else f+=c; }
+    else if(c==='"') q=true;
+    else if(c===','){row.push(f);f=''}
+    else if(c==='\n'||c==='\r'){ if(c==='\r'&&text[i+1]==='\n') i++; row.push(f);rows.push(row);row=[];f='' }
+    else f+=c;
+  }
+  if(f!==''||row.length){row.push(f);rows.push(row)}
+  return rows.filter(function(r){return r.some(function(x){return x.trim()!==''})});
+}
+function clean(s){return String(s==null?'':s).replace(/[\t ]+/g,' ').replace(/\s+/g,' ').trim()}
+function normNip(s){return String(s||'').replace(/\D/g,'')}
+function title(s){return s.toLowerCase().replace(/(^|[\s.'-])([a-z])/g,function(m,a,b){return a+b.toUpperCase()})}
+// gelar / pangkat: huruf saja (tanpa titik, huruf kecil) → pola kapitalisasi yang benar
+var DEG={spd:'SPd',mpd:'MPd',se:'SE',me:'ME',mm:'MM',mt:'MT',st:'ST',sh:'SH',mh:'MH',skom:'SKom',mkom:'MKom',ssos:'SSos',msi:'MSi',ssi:'SSi',sip:'SIP',sap:'SAP',map:'MAP',mpa:'MPA',sak:'SAk',mak:'MAk',ak:'Ak',sikom:'SIKom',mikom:'MIKom',spsi:'SPsi',mpsi:'MPsi',sfarm:'SFarm',skep:'SKep',sked:'SKed',sag:'SAg',mag:'MAg',shum:'SHum',mhum:'MHum',sstp:'SSTP',sstat:'SStat',mstat:'MStat',mtr:'MTr',amd:'AMd',msc:'MSc',bsc:'BSc',ba:'BA',ma:'MA',mba:'MBA',phd:'PhD',llm:'LLM',cpa:'CPA',cfa:'CFA',drs:'Drs',dra:'Dra',ir:'Ir',prof:'Prof',akbp:'AKBP',akp:'AKP',iptu:'IPTU',ipda:'IPDA',aiptu:'AIPTU',sst:'SST',mmsi:'MMSi',stp:'STP'};
+function degCase(tok,flat){ var k=tok.replace(/\./g,'').toLowerCase(), c=DEG[k]; if(c){ var i=0; return tok.replace(/[A-Za-z]/g,function(){return c[i++]}); } return flat? title(tok) : tok; }
+function niceName(s){ // rapikan kapitalisasi nama tanpa merusak gelar
+  s=String(s==null?'':s).replace(/\s+/g,' ').trim(); if(!s) return s;
+  var ci=s.indexOf(','), name= ci<0? s : s.slice(0,ci), deg= ci<0? '' : s.slice(ci);
+  var flat = name===name.toUpperCase()||name===name.toLowerCase(), flatD = deg===deg.toUpperCase()||deg===deg.toLowerCase();   // nama & gelar dinilai terpisah
+  name = flat? title(name) : name.replace(/(^|\s)([a-z])/g,function(m,a,b){return a+b.toUpperCase()});
+  name = name.replace(/(^|\s)([A-Za-z]{2,5})(?=\.\s|\.$)/g,function(m,a,b){ return DEG[b.toLowerCase()]? a+degCase(b,flat) : m; });   // gelar depan: Ir. Drs. Prof.
+  if(deg) deg=deg.replace(/[A-Za-z][A-Za-z.]*/g,function(t){ return degCase(t,flatD); });
+  return name+deg;
+}
+function parseTs(s){
+  var g=/^Date\((\d+),(\d+),(\d+)(?:,(\d+),(\d+),?(\d+)?)?/.exec(s);
+  if(g) return new Date(+g[1],+g[2],+g[3],+(g[4]||0),+(g[5]||0),+(g[6]||0));
+  var m=/(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2}):?(\d{2})?/.exec(s);
+  return m? new Date(+m[3],+m[2]-1,+m[1],+m[4],+m[5],+(m[6]||0)) : null;
+}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function mask(n){return n.length>=10? n.slice(0,4)+'•'.repeat(n.length-8)+n.slice(-4) : (n||'—')}
+function fmtTime(d){return d? d.toLocaleString('id-ID',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}) : '—'}
+
+function fetchCSV(id,gid){
+  var SOURCES=sources(id,gid), bust='&_='+Date.now(), idx=0;
+  function attempt(){
+    return fetch(SOURCES[idx]+bust,{cache:'no-store'}).then(function(r){
+      if(!r.ok) throw new Error('HTTP '+r.status);
+      return r.text();
+    }).then(function(t){
+      if(/^\s*</.test(t)) throw new Error('Sheet tidak dapat diakses publik');
+      return parseCSV(t);
+    }).catch(function(e){ idx++; if(idx<SOURCES.length) return attempt(); throw e; });
+  }
+  return attempt();
+}
+// Jalur 2: JSONP Google Visualization — tetap jalan saat file dibuka langsung dari folder (file://)
+var jsonpSeq=0;
+function fetchJSONP(id,gid){
+  return new Promise(function(resolve,reject){
+    var name='__gvizCb'+(++jsonpSeq)+'_'+Date.now(), s=document.createElement('script'), done=false;
+    function cleanup(){done=true;try{delete window[name]}catch(e){window[name]=undefined} if(s.parentNode)s.parentNode.removeChild(s)}
+    var timer=setTimeout(function(){if(!done){cleanup();reject(new Error('Waktu habis menghubungi Google'))}},20000);
+    window[name]=function(d){
+      clearTimeout(timer); cleanup();
+      if(!d||d.status!=='ok'||!d.table){reject(new Error((d&&d.errors&&d.errors[0]&&d.errors[0].detailed_message)||'Sheet tidak dapat diakses publik'));return}
+      var head=d.table.cols.map(function(c){return c.label||c.id});
+      var rows=d.table.rows.map(function(r){return d.table.cols.map(function(c,i){var x=r.c[i]; if(!x) return ''; return (x.f!=null && c.type!=='string')? String(x.f) : (x.v==null?'':String(x.v))})});
+      resolve([head].concat(rows));
+    };
+    s.onerror=function(){clearTimeout(timer);cleanup();reject(new Error('Tidak dapat terhubung ke Google'))};
+    s.src='https://docs.google.com/spreadsheets/d/'+id+'/gviz/tq?tqx=responseHandler:'+name+sheetParam(gid)+'&headers=1&_='+Date.now();
+    document.head.appendChild(s);
+  });
+}
+// ---------- TTE: kotak tanda tangan (mouse / jari / stylus) ----------
+function SigPad(cv){
+  var self=this, last=null; this.cv=cv; this.wrap=cv.parentNode; this.len=0; this.box=null; this.w=0; this.h=0;
+  function size(){ var r=cv.getBoundingClientRect(), d=window.devicePixelRatio||1; if(!r.width) return;
+    cv.width=Math.round(r.width*d); cv.height=Math.round(r.height*d); self.w=r.width; self.h=r.height;
+    var c=cv.getContext('2d'); c.setTransform(d,0,0,d,0,0); c.lineWidth=2.6; c.lineCap='round'; c.lineJoin='round'; c.strokeStyle='#14213d'; c.fillStyle='#14213d'; }
+  this.resize=function(){ if(!self.box) size(); };          // kanvas yang tadinya tersembunyi berukuran 0 → ukur saat tampil
+  function pt(e){ var r=cv.getBoundingClientRect(); return {x:e.clientX-r.left, y:e.clientY-r.top}; }
+  function ext(p){ var b=self.box||(self.box={x0:p.x,x1:p.x,y0:p.y,y1:p.y}); b.x0=Math.min(b.x0,p.x); b.x1=Math.max(b.x1,p.x); b.y0=Math.min(b.y0,p.y); b.y1=Math.max(b.y1,p.y); }
+  cv.addEventListener('pointerdown',function(e){ if(!self.w) size(); e.preventDefault(); try{cv.setPointerCapture(e.pointerId)}catch(x){}
+    last=pt(e); ext(last); var c=cv.getContext('2d'); c.beginPath(); c.arc(last.x,last.y,1.3,0,7); c.fill(); self.wrap.classList.add('has'); self.wrap.classList.remove('bad'); if(self.onchange) self.onchange(); });
+  cv.addEventListener('pointermove',function(e){ if(!last) return; e.preventDefault(); var p=pt(e), c=cv.getContext('2d');
+    c.beginPath(); c.moveTo(last.x,last.y); c.lineTo(p.x,p.y); c.stroke(); self.len+=Math.hypot(p.x-last.x,p.y-last.y); ext(p); last=p; });
+  ['pointerup','pointercancel','lostpointercapture'].forEach(function(t){ cv.addEventListener(t,function(){ last=null; }); });
+}
+SigPad.prototype.clear=function(){ var c=this.cv.getContext('2d'); c.save(); c.setTransform(1,0,0,1,0,0); c.clearRect(0,0,this.cv.width,this.cv.height); c.restore();
+  this.len=0; this.box=null; this.wrap.classList.remove('has','bad'); this.resize(); };
+// sama dengan aturan TTD Seminar Kit: bukan titik / coretan pendek
+SigPad.prototype.check=function(){
+  if(!this.box||!this.len){ this.wrap.classList.add('bad'); return 'Tanda tangan elektronik (TTE) wajib diisi.'; }
+  var bw=this.box.x1-this.box.x0, bh=this.box.y1-this.box.y0;
+  if(this.len<Math.max(120,this.w*0.35)||bw<Math.max(60,this.w*0.18)||bh<this.h*0.12){ this.wrap.classList.add('bad'); return 'Tanda tangan terlalu kecil / pendek. Silakan tanda tangan dengan jelas.'; }
+  return ''; };
+// PNG transparan, dipotong ke area tanda tangan & diperkecil (maks 600×240) agar ringan dikirim
+SigPad.prototype.data=function(){
+  var d=window.devicePixelRatio||1, b=this.box, pad=10;
+  var sx=Math.max(0,(b.x0-pad)*d), sy=Math.max(0,(b.y0-pad)*d), sw=Math.min(this.cv.width-sx,(b.x1-b.x0+2*pad)*d), sh=Math.min(this.cv.height-sy,(b.y1-b.y0+2*pad)*d);
+  var k=Math.min(1,600/sw,240/sh), o=document.createElement('canvas'); o.width=Math.max(1,Math.round(sw*k)); o.height=Math.max(1,Math.round(sh*k));
+  o.getContext('2d').drawImage(this.cv,sx,sy,sw,sh,0,0,o.width,o.height); return o.toDataURL('image/png'); };
+// POST JSON ke Apps Script (TTE terlalu besar untuk JSONP). text/plain = tanpa preflight CORS.
+function postJSON(url,obj,ms){
+  var ctl=window.AbortController?new AbortController():null, t=setTimeout(function(){ if(ctl) ctl.abort(); },ms||30000);
+  return fetch(url,{method:'POST',body:JSON.stringify(obj),headers:{'Content-Type':'text/plain;charset=utf-8'},redirect:'follow',signal:ctl?ctl.signal:undefined})
+    .then(function(r){ return r.json(); }, function(e){ throw new Error(e&&e.name==='AbortError'?'Waktu habis':'Tidak dapat terhubung'); })
+    .then(function(d){ clearTimeout(t); return d; }, function(e){ clearTimeout(t); throw (e&&/Waktu habis|Tidak dapat/.test(e.message))?e:new Error('Tidak dapat terhubung'); });
+}
+function jsonpGet(url,timeoutMs){
+  return new Promise(function(resolve,reject){
+    var name='__jp'+(++jsonpSeq)+'_'+Date.now(), s=document.createElement('script'), done=false;
+    function cleanup(){done=true;try{delete window[name]}catch(e){window[name]=undefined} if(s.parentNode)s.parentNode.removeChild(s)}
+    var timer=setTimeout(function(){if(!done){cleanup();reject(new Error('Waktu habis'))}},timeoutMs||15000);
+    window[name]=function(d){clearTimeout(timer);cleanup();resolve(d)};
+    s.onerror=function(){clearTimeout(timer);cleanup();reject(new Error('Tidak dapat terhubung'))};
+    s.src=url+(url.indexOf('?')<0?'?':'&')+'callback='+name+'&_='+Date.now();
+    document.head.appendChild(s);
+  });
+}
+state.regOpen=null; state.regAt=null; state.eventEnded=false; state.eventName='Acara Puncak Digiwave 2026';
+function applyEvent(d){
+  if(!d || !d.ok || typeof d.open!=='boolean') throw new Error('Status acara tidak tersedia');
+  state.eventEnded=d.open===false&&d.ended===true; state.regOpen=d.open&&!state.eventEnded;
+  if(typeof d.eventName==='string' && d.eventName.trim()) state.eventName=d.eventName;
+  state.regAt=d.changedAt||null;
+}
+function loadReg(){
+  if(!LOG_API_URL) return Promise.resolve();
+  return jsonpGet(LOG_API_URL+'?action=status').then(applyEvent).catch(function(){state.regOpen=null;state.eventEnded=false;});
+}
+function renderReg(){
+  var known=state.regOpen!==null, open=state.regOpen===true, ctl=!!LOG_API_URL;
+  // halaman verifikasi
+  $('eventNameReg').textContent=state.eventName; document.title='Registrasi Kehadiran · '+state.eventName; var lock=state.regOpen!==true, vc=document.querySelector('.vcard');
+  if(vc){ vc.classList.toggle('locked',lock);
+    // registrasi tutup → kolom NIP/WA & tombol benar-benar nonaktif (tidak bisa diketik / ditekan)
+    var vi=$('vnip'); vi.disabled=lock; $('vbtn').disabled=lock;
+    vi.placeholder= lock ? 'Belum dibuka' : 'NIP atau No. WhatsApp';
+    if(lock && document.activeElement===vi) vi.blur();
+    if(lock && !$('frView').classList.contains('hidden')) frShow(false);
+    if(lock && typeof hideSig==='function') hideSig();
+    var finished=state.regOpen===false&&state.eventEnded;
+    $('vform').classList.toggle('hidden',finished);
+    var vd=$('vdesc'); if(vd) vd.classList.toggle('hidden',finished);
+    if(lock){ showResult(finished?{k:'ok',msg:state.eventName+' sudah selesai.',note:'Sampai bertemu di waktu mendatang.'}:{k:'closed',msg:state.regOpen===null?'Status registrasi belum tersedia':'Registrasi belum dibuka',note:state.regOpen===null?'Periksa koneksi dan muat ulang halaman.':'Silakan scan kembali saat registrasi dibuka oleh panitia.'}); $('vres').classList.toggle('event-ended',finished); }
+    else if($('vres').classList.contains('closed') || $('vres').classList.contains('event-ended')) $('vres').className='result';
+  }
+}
+var preferJSONP = location.protocol==='file:' || location.origin==='null';
+function fetchData(id,gid){
+  if(preferJSONP) return fetchJSONP(id,gid).catch(function(){return fetchCSV(id,gid)});
+  return fetchCSV(id,gid).catch(function(){preferJSONP=true;return fetchJSONP(id,gid)});
+}
+
+// ---------- DATA MITRA ----------
+function normWa(s){var d=String(s||'').replace(/\D/g,''); if(d.indexOf('62')===0) d='0'+d.slice(2); else if(d.charAt(0)==='8') d='0'+d; return d}
+function sha256Sync(s){
+  function r(n,x){return (x>>>n)|(x<<(32-n))}
+  var K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  var H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  var b=unescape(encodeURIComponent(s)), l=b.length, w=[], i, j;
+  for(i=0;i<l;i++) w[i>>2]|=(b.charCodeAt(i)&255)<<(24-(i%4)*8);
+  w[l>>2]|=0x80<<(24-(l%4)*8); w[((l+8>>6)<<4)+15]=l*8;
+  for(i=0;i<w.length;i+=16){
+    var a=H.slice(0), W=[];
+    for(j=0;j<64;j++){
+      if(j<16) W[j]=w[i+j]|0; else { var s0=r(7,W[j-15])^r(18,W[j-15])^(W[j-15]>>>3), s1=r(17,W[j-2])^r(19,W[j-2])^(W[j-2]>>>10); W[j]=(W[j-16]+s0+W[j-7]+s1)|0; }
+      var t1=(a[7]+(r(6,a[4])^r(11,a[4])^r(25,a[4]))+((a[4]&a[5])^(~a[4]&a[6]))+K[j]+W[j])|0, t2=((r(2,a[0])^r(13,a[0])^r(22,a[0]))+((a[0]&a[1])^(a[0]&a[2])^(a[1]&a[2])))|0;
+      a=[(t1+t2)|0,a[0],a[1],a[2],(a[3]+t1)|0,a[4],a[5],a[6]];
+    }
+    for(j=0;j<8;j++) H[j]=(H[j]+a[j])|0;
+  }
+  return H.map(function(x){return ('00000000'+(x>>>0).toString(16)).slice(-8)}).join('');
+}
+function waCode(d){return d? sha256Sync(d).slice(0,16) : ''}
+function isWaInput(raw){var d=String(raw||'').replace(/\D/g,''); return /^(62|0)?8\d{7,11}$/.test(d)}
+function maskWa(d){return d.length>=8? d.slice(0,4)+'•'.repeat(d.length-7)+d.slice(-3) : (d||'—')}
+function buildMitra(a){
+  if(!a||!a.length) {state.mitra=[];return}
+  var h=a[0].map(function(x){return clean(x).toLowerCase()});
+  function col(re,fb){for(var i=0;i<h.length;i++) if(re.test(h[i])) return i; return fb}
+  var C={ts:col(/timestamp|waktu/,0),nama:col(/nama/,1),jab:col(/jabatan/,2),ins:col(/instansi|perusahaan|lembaga/,3),wa:col(/whatsapp|\bwa\b|telepon|ponsel|hp/,4)};
+  state.mitra=a.slice(1).map(function(r){
+    return {ts:parseTs(clean(r[C.ts])), nama:niceName(clean(r[C.nama])), jab:clean(r[C.jab]), ins:clean(r[C.ins])||'(tanpa instansi)', insRaw:clean(r[C.ins]), wa:normWa(r[C.wa]), waRaw:clean(r[C.wa]), kode:waCode(normWa(r[C.wa]))};
+  }).filter(function(m){return m.nama});
+  state.mitraErr=null;
+}
+function build(a){
+  if(!a||!a.length) throw new Error('Data kosong');
+  var h=a[0].map(function(x){return clean(x).toLowerCase()});
+  function col(re,fb){for(var i=0;i<h.length;i++) if(re.test(h[i])) return i; return fb}
+  var C={ts:col(/timestamp|waktu|cap waktu/,0),nama:col(/nama/,1),nip:col(/nip/,2),satker:col(/satuan|unit|satker/,3),jab:col(/jabatan/,4),hadir:col(/kehadiran|konfirmasi/,5)};
+  var rows=a.slice(1).map(function(r,i){
+    var nipRaw=clean(r[C.nip]), nip=normNip(nipRaw), hadir=clean(r[C.hadir]);
+    hadir=/off/i.test(hadir)?'Offline':(/on/i.test(hadir)?'Online':hadir||'—');
+    return {i:i+1, ts:parseTs(clean(r[C.ts])), tsRaw:clean(r[C.ts]), nama:niceName(clean(r[C.nama])), nipRaw:nipRaw, nip:nip,
+      nipValid:nip.length>=5, satker:clean(r[C.satker])||'(tanpa satker)', jab:clean(r[C.jab]), hadir:hadir};
+  }).filter(function(r){return r.nama||r.nipRaw});
+  // kelompokkan per orang: NIP valid → NIP; selain itu → nama
+  var map={}, people=[];
+  rows.forEach(function(r){
+    var key=r.nipValid? 'n:'+r.nip : 'm:'+r.nama.toLowerCase().replace(/[^a-z]/g,'');
+    r.key=key;
+    if(!map[key]){map[key]={key:key,rows:[]};people.push(map[key])}
+    map[key].rows.push(r);
+  });
+  people.forEach(function(p){
+    p.rows.sort(function(x,y){return (x.ts||0)-(y.ts||0)});
+    var last=p.rows[p.rows.length-1];
+    p.nama=last.nama; p.nip=last.nip; p.nipRaw=last.nipRaw; p.nipValid=last.nipValid; p.satker=last.satker; p.jab=last.jab; p.ts=last.ts;
+    // konsisten dgn aturan verifikasi: cukup 1 isian Offline → Offline
+    p.hadir=p.rows.some(function(r){return r.hadir==='Offline'})?'Offline':last.hadir;
+    p.dup=p.rows.length>1;
+    p.rows.forEach(function(r){r.dup=p.dup});
+  });
+  state.rows=rows; state.people=people; state.loadedAt=new Date();
+}
+
+
+function load(full){
+  var pp=full?fetchData(SHEET_ID,GID).then(build):Promise.resolve();
+  return Promise.all([pp.catch(function(){}),loadReg()]).then(function(){
+    state.loadedAt=new Date(); renderReg();
+    $('vfoot').textContent=state.regOpen===null?'Status acara belum terhubung. Periksa koneksi.':'Data terhubung · diperbarui '+state.loadedAt.toLocaleTimeString('id-ID');
+  }).catch(function(e){ $('vfoot').textContent='Belum terhubung ke data. Periksa koneksi internet.'; throw e; });
+}
+var FORM_URL='https://forms.gle/dB3de2T3CDBUH4u66';
+var FORM_MITRA_URL='https://forms.gle/WdbdPwZ7FcfwcNbZA';
+function formLink(u){return '<a class="flink" href="'+u+'" target="_blank" rel="noopener">'+u+'</a>'}
+function verifyMitraLocal(v){
+  var wa=normWa(v), m=(state.mitra||[]).filter(function(x){return x.wa===wa});
+  if(m.length){var x=m[m.length-1]; return {k:'ok',msg:'Anda terdaftar sebagai Mitra Kerja - silahkan masuk',note:'<b>'+esc(x.nama)+'</b><br>'+esc(x.ins)}}
+  return {k:'warn',msg:'Anda belum melakukan konfirmasi kehadiran pada tautan berikut:',note:formLink(FORM_MITRA_URL)};
+}
+function verify(nipIn){
+  if(isWaInput(nipIn)) return verifyMitraLocal(nipIn);
+  var n=normNip(nipIn);
+  // 1) cari NIP pada data
+  var matches=state.rows.filter(function(r){return r.nip && r.nip===n});
+  if(!matches.length) return {k:'warn',msg:'Anda belum melakukan konfirmasi kehadiran pada tautan berikut:',
+    note:'<a class="flink" href="'+FORM_URL+'" target="_blank" rel="noopener">'+FORM_URL+'</a>'};
+  // 2) NIP ditemukan: cukup satu isian Offline
+  var hit=null; for(var i=0;i<matches.length;i++){ if(matches[i].hadir==='Offline'){hit=matches[i];break} }
+  if(hit) return {k:'ok',msg:'Anda terdaftar offline - silahkan masuk',note:'<b>'+esc(hit.nama)+'</b><br>'+esc(hit.satker)};
+  return {k:'no',msg:'Anda terdaftar online - ditolak masuk',note:'<b>'+esc(matches[0].nama)+'</b><br>'+esc(matches[0].satker)};
+}
+function kitBadge(kit,kat){ if(!kit) return ''; var c=kat==='Mitra'?'kit-mit':(kat==='Eksternal'?'kit-eks':'kit-int'); return '<div class="kitwrap"><div class="kitbox '+c+'"><small>No. Registrasi</small><b>'+esc(kit)+'</b></div></div>'; }
+var NF_MSG='Anda tidak melakukan konfirmasi kehadiran yang dibagikan pada undangan. Lakukan Registrasi pada Form Registrasi';
+function showResult(r){
+  var k=r.k||(r.ok?'ok':'no');
+  var nf = /belum melakukan konfirmasi/.test(r.msg||'');
+  if(nf){ var ag=/<div class="again">.*?<\/div>/.exec(r.note||''); r.msg=NF_MSG; r.note=ag?ag[0]:''; }
+  state.lastNF = nf && state.regOpen===true && !!LOG_API_URL;
+  $('frOpen').classList.toggle('hidden',!state.lastNF);
+  $('vres').className='result show '+k; $('vic').textContent={ok:'\u2713',no:'\u2715',warn:'!',closed:'\u2715',info:'\u270D'}[k]; $('vmsg').textContent=r.msg; $('vwho').innerHTML=r.note;
+}
+$('vform').addEventListener('submit',function(e){
+  e.preventDefault(); if(state.regOpen!==true){renderReg();return} var v=$('vnip').value; if(normNip(v).length<5){showResult({ok:false,msg:'NIP tidak valid',note:'Masukkan NIP Anda (angka).'});return}
+  $('vbtn').disabled=true; $('vbtn').textContent='Memeriksa…';
+  function done(){$('vbtn').disabled=state.regOpen!==true;$('vbtn').textContent='Verifikasi'}
+  function local(extra){
+    if(state.regOpen!==true){ renderReg(); return Promise.resolve(); }
+    var pre = isWaInput(v) && !(state.mitra&&state.mitra.length) ? fetchData(MITRA_SHEET_ID,MITRA_GID).then(buildMitra).catch(function(){}) : Promise.resolve();
+    return pre.then(function(){return load(true)}).then(function(){var r=verify(v); if(extra) r.note+=extra; showResult(r)}).catch(function(){
+      if(state.rows.length){var r=verify(v); if(extra) r.note+=extra; showResult(r)} else showResult({ok:false,msg:'Gagal memeriksa',note:'Koneksi ke data bermasalah. Silakan coba lagi atau hubungi petugas registrasi.'});
+    });
+  }
+  if(!LOG_API_URL){ local().finally(done); return; }
+  jsonpGet(LOG_API_URL+'?action=verify&nip='+encodeURIComponent(normNip(v))+'&ua='+encodeURIComponent(navigator.userAgent.slice(0,150)),15000).then(function(d){
+    if(!d||!d.ok) throw new Error((d&&d.error)||'gagal');
+    if(d.nama) d.nama=niceName(d.nama);
+    var who='<b>'+esc(d.nama||'')+'</b><br>'+esc(d.satker||'');
+    var again=d.ke>1?'<div class="again">Verifikasi ke-'+d.ke+(d.firstOk?' · pertama disetujui pukul '+esc(d.firstOk):'')+'</div>':'';
+    if(d.status==='closed'){ applyEvent(d); renderReg(); return; }
+    if(d.status==='found'){ showFound(d, normNip(v)); return; }            // data ada → isi TTE lalu tekan Registrasi
+    if(d.status==='already'){ showDone(d,true); return; }                  // sudah registrasi sebelumnya
+    var r= d.kategori==='Mitra'? (d.status==='ok'? {k:'ok',msg:'Anda terdaftar sebagai Mitra Kerja - silahkan masuk',note:who+again}
+                                   : {k:'warn',msg:'Anda belum melakukan konfirmasi kehadiran pada tautan berikut:',note:formLink(FORM_MITRA_URL)+again})
+         : d.status==='ok'? {k:'ok',msg:'Anda terdaftar offline - silahkan masuk',note:who+again}
+         : d.status==='online'? {k:'no',msg:'Anda terdaftar online - ditolak masuk',note:who+again}
+         : {k:'warn',msg:'Anda belum melakukan konfirmasi kehadiran pada tautan berikut:',note:'<a class="flink" href="'+FORM_URL+'" target="_blank" rel="noopener">'+FORM_URL+'</a>'+again};
+    if(r.k==='ok') r.note+=kitBadge(d.kit,d.kategori);
+    showResult(r);
+  }).catch(function(){
+    return loadReg().then(function(){renderReg();if(state.regOpen===true)showResult({k:'no',msg:'Gagal memeriksa',note:'Koneksi ke server bermasalah. Silakan coba lagi.'});});
+  }).finally(done);
+});
+$('vnip').addEventListener('input',function(){$('vres').className='result'; state.lastNF=false; $('frOpen').classList.add('hidden'); hideSig();});
+// ---------- REGISTRASI DENGAN TTE ----------
+var sigPad=new SigPad($('sigCv')), frPad=new SigPad($('frSig'));
+$('sigClr').addEventListener('click',function(){ sigPad.clear(); });
+$('frSigClr').addEventListener('click',function(){ frPad.clear(); });
+function sigMsg(cls,t){ var m=$('sigMsg'); if(!cls){m.className='rmsg hidden';return} m.className='rmsg '+cls; m.textContent=t; }
+function hideSig(){ $('sigBox').classList.add('hidden'); state.pending=null; }
+function showFound(d,key){
+  state.pending={nip:key,kat:d.kategori};
+  showResult({k:'info',msg:'Data ditemukan — isi TTE lalu tekan Registrasi',note:'<b>'+esc(d.nama||'')+'</b><br>'+esc(d.satker||'')});
+  $('sigBox').classList.remove('hidden'); sigMsg(''); sigPad.clear();
+  setTimeout(function(){ sigPad.resize(); $('sigBox').scrollIntoView({behavior:'smooth',block:'nearest'}); },30);
+}
+function okMsg(kat){ return kat==='Mitra'?'Anda terdaftar sebagai Mitra Kerja - silahkan masuk':'Anda terdaftar offline - silahkan masuk'; }
+function showDone(d,before){
+  hideSig();
+  var note='<b>'+esc(d.nama||'')+'</b><br>'+esc(d.satker||'')+(before?'<div class="again">Sudah registrasi'+(d.firstOk?' pukul '+esc(d.firstOk):'')+'</div>':'');
+  showResult({k:'ok',msg:okMsg(d.kategori),note:note+kitBadge(d.kit,d.kategori)});
+}
+$('sigReg').addEventListener('click',function(){
+  if(!state.pending) return;
+  if(state.regOpen!==true){ renderReg(); return; }
+  var e=sigPad.check(); if(e){ sigMsg('no',e); return; }
+  var b=this; b.disabled=true; b.textContent='Memproses…'; sigMsg('');
+  postJSON(LOG_API_URL,{action:'register',nip:state.pending.nip,ttd:sigPad.data(),ua:navigator.userAgent.slice(0,150)},30000).then(function(d){
+    if(!d||!d.ok) throw new Error((d&&d.error)||'Registrasi gagal.');
+    if(d.nama) d.nama=niceName(d.nama);
+    if(d.status==='closed'){ hideSig(); applyEvent(d); renderReg(); return; }
+    if(d.status==='ok'||d.status==='already'){ showDone(d,d.status==='already'); return; }
+    hideSig();   // data berubah sejak dicek (mis. konfirmasi diubah ke online)
+    showResult(d.status==='online'? {k:'no',msg:'Anda terdaftar online - ditolak masuk',note:'<b>'+esc(d.nama||'')+'</b>'} : {k:'warn',msg:'Anda belum melakukan konfirmasi kehadiran',note:''});
+  }).catch(function(x){ sigMsg('no',/Tidak dapat|Waktu habis/.test(x.message)?'Gagal terhubung. Periksa sinyal lalu tekan Registrasi lagi.':x.message); })
+  .finally(function(){ b.disabled=false; b.textContent='Registrasi'; });
+});
+// ---------- FORM REGISTRASI DI LOKASI ----------
+$('frSatSel').innerHTML='<option value="">— Pilih satuan kerja —</option>'+UNIT_PUSAT.concat(UNIT_UPT).map(function(u){return '<option>'+esc(u)+'</option>'}).join('');
+var UNIT_KOMDIGI = ["Menteri Komunikasi dan Digital", "Wakil Menteri Komunikasi dan Digital", "Staf Ahli dan Staf Khusus Menteri Komunikasi dan Digital", "Sekretariat Jenderal", "Inspektorat Jenderal", "Direktorat Jenderal Teknologi Pemerintah Digital", "Direktorat Jenderal Ekosistem Digital", "Direktorat Jenderal Pengawasan Ruang Digital", "Direktorat Jenderal Komunikasi Publik dan Media", "Badan Pengembangan Sumber Daya Manusia Komunikasi dan Digital", "Badan Aksesibilitas Telekomunikasi dan Informasi"];
+$('frSatKom').innerHTML='<option value="">— Pilih unit kerja —</option>'+UNIT_KOMDIGI.map(function(u){return '<option>'+esc(u)+'</option>'}).join('');
+function frSyncSat(){
+  var v=$('frPes').value, internal=v==='Internal', kom=v==='Eksternal';
+  $('frView').classList.toggle('nopes',!v);
+  $('frIdBox').classList.toggle('hidden', v==='Mitra');   // Mitra tidak memakai NIP   // isian lain disembunyikan sampai jenis peserta dipilih
+  $('frSatSel').classList.toggle('hidden',!internal); $('frSatKom').classList.toggle('hidden',!kom); $('frSatTxt').classList.toggle('hidden',internal||kom);
+  $('frSatLbl').textContent= internal?'Satuan Kerja' : (kom?'Unit Kerja':(v==='Mitra'?'Instansi/Perusahaan':'Satuan Kerja/Instansi/Perusahaan'));
+  $('frSatLbl').setAttribute('for',internal?'frSatSel':(kom?'frSatKom':'frSatTxt'));
+  $('frId').placeholder='Masukkan NIP';
+}
+$('frPes').addEventListener('change',frSyncSat); frSyncSat();
+function frShow(on){
+  $('frView').classList.toggle('hidden',!on);
+  ['vform','vres'].forEach(function(id){$(id).classList.toggle('hidden',on)});
+  [].forEach.call(document.querySelectorAll('.vcard > h1, .vcard > p.s'),function(e){e.classList.toggle('hidden',on)});
+  $('frOpen').classList.toggle('hidden', on || !state.lastNF);
+  if(on){ $('frMsg').className='rmsg hidden'; hideSig(); setTimeout(function(){ frPad.resize(); $('frPes').focus(); },50); }
+}
+$('frOpen').addEventListener('click',function(){
+  if(state.regOpen!==true){renderReg();return}
+  // bawa NIP / No. WhatsApp yang tadi diverifikasi ke Form Registrasi (tidak perlu mengetik ulang)
+  var raw=$('vnip').value, d=normNip(raw);
+  var pre=state.frPre||{};                                       // isian otomatis sebelumnya (dari percobaan lain di HP yang sama)
+  if(pre.wa && $('frWa').value===pre.wa) $('frWa').value='';
+  if(pre.id && $('frId').value===pre.id) $('frId').value='';
+  if(pre.pes && $('frPes').value===pre.pes) $('frPes').value='';
+  pre={};
+  if(isWaInput(raw)){ pre.wa=$('frWa').value=normWa(raw); pre.pes=$('frPes').value='Mitra'; }   // nomor WA → otomatis Mitra
+  else if(d.length>=5){ pre.id=$('frId').value=d; }                            // NIP yang telah dimasukkan
+  state.frPre=pre;
+  frSyncSat();
+  frShow(true);
+});
+$('frBack').addEventListener('click',function(){ frShow(false); });
+$('frView').addEventListener('input',function(){ $('frMsg').className='rmsg hidden'; });
+$('frView').addEventListener('submit',function(e){
+  e.preventDefault();
+  var pes=$('frPes').value, id=normNip($('frId').value), nama=$('frNama').value.trim(), wa=normWa($('frWa').value);
+  var sat= pes==='Internal'? $('frSatSel').value : (pes==='Eksternal'? $('frSatKom').value : $('frSatTxt').value.trim());
+  function err(t){var x=$('frMsg'); x.className='rmsg no'; x.textContent=t;}
+  if(!pes) return err('Pilih jenis peserta.');
+  if(pes!=='Mitra' && id.length<5) return err('Masukkan NIP yang valid (minimal 5 angka).');
+  if(!nama) return err('Nama wajib diisi.');
+  if(!sat) return err(pes==='Internal'?'Satuan kerja wajib dipilih.':(pes==='Eksternal'?'Unit kerja wajib dipilih.':'Instansi/perusahaan wajib diisi.'));
+  if(!/^08\d{8,11}$/.test(wa)) return err('Nomor WhatsApp tidak valid (contoh: 0812xxxxxxxx).');
+  var se=frPad.check(); if(se) return err(se);
+  if(!LOG_API_URL) return err('Pencatatan belum aktif. Hubungi petugas registrasi.');
+  var b=$('frSend'); b.disabled=true; b.textContent='Memproses…';
+  postJSON(LOG_API_URL,{action:'walkin',peserta:pes,id:(pes==='Mitra'?'':id),nama:nama,sat:sat,wa:wa,ttd:frPad.data(),ua:navigator.userAgent.slice(0,120)},30000).then(function(d){
+    if(!d||!d.ok) throw new Error((d&&d.error)||'Gagal memproses registrasi.');
+    frShow(false);
+    if(d.status==='closed'){ applyEvent(d); renderReg(); return; }
+    var who='<b>'+esc(niceName(d.nama||nama))+'</b><br>'+esc(d.satker||sat);
+    var again=d.ke>1?'<div class="again">Verifikasi ke-'+d.ke+'</div>':'';
+    if(d.status==='already') again='<div class="again">Sudah registrasi'+(d.firstOk?' pukul '+esc(d.firstOk):'')+'</div>';
+    showResult(d.kategori==='Mitra'? {k:'ok',msg:'Anda terdaftar sebagai Mitra Kerja - silahkan masuk',note:who+again+kitBadge(d.kit,'Mitra')} : {k:'ok',msg:'Anda terdaftar offline - silahkan masuk',note:who+again+kitBadge(d.kit,d.kategori)});
+    // isi ulang kolom verifikasi dengan ID dari form: NIP (Internal & Eksternal) atau No. WhatsApp (Mitra)
+    $('vnip').value = pes==='Mitra' ? $('frWa').value.trim() : $('frId').value.trim();
+    ['frPes','frId','frNama','frSatSel','frSatKom','frSatTxt','frWa'].forEach(function(i){$(i).value=''}); frSyncSat(); frPad.clear();
+
+  }).catch(function(x){ err(x.message==='Tidak dapat terhubung'||x.message==='Waktu habis'?'Gagal terhubung. Periksa sinyal lalu coba lagi, atau hubungi petugas registrasi.':x.message); })
+  .finally(function(){ b.disabled=false; b.textContent='Proses Registrasi'; });
+});
+
+
+setTimeout(function(){$('vnip').focus()},100);
+load().catch(function(){});
+setInterval(function(){if(!document.hidden)load().catch(function(){})},REFRESH_SEC*1000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden && state.loadedAt && Date.now()-state.loadedAt>REFRESH_SEC*1000)load().catch(function(){})});
+})();
+</script>
+</body></html>
