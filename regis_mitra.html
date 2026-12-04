@@ -361,7 +361,7 @@ body.vmode #vpage{display:flex}
 </style>
 <style>.st{display:flex;justify-content:space-between;color:#1a73e8;font-weight:700;margin:14px 0 6px}.st small{color:#5b6678;font-weight:500}.track{background:#e8edf4;height:5px;border-radius:5px;margin-bottom:16px}.track i{display:block;background:#1a73e8;height:5px;border-radius:5px}.cat{background:#1976df;color:white;padding:12px;border-radius:10px;font-weight:700;margin:12px 0}.choice{display:flex;gap:8px;margin:12px 0}.choice a{flex:1;text-decoration:none;padding:15px;border-radius:12px;font-weight:700;color:white}.choice button{width:46px;border:1px solid #ddd;border-radius:10px;background:#eef3fd;font-weight:800;cursor:pointer}.help,.guidance{background:#eef5ff;padding:12px;border-radius:10px;margin:10px 0;color:#334155;font-size:13.5px}.backstep{display:block;text-align:center;margin:16px 0;color:#1a73e8;background:none;border:0;width:100%;cursor:pointer}.vcard .backstep{font-size:14px}.vcard #frView input[readonly]{background:#f4f6fa}.vcard .result .msg{font-size:18px}</style><style>.cat{background:#d32f2f;color:#fff}.guidance{background:#fff0f0;color:#783c3c}.vcard #vbtn,.vcard #sigReg,.vcard #frSend{background:#d32f2f;color:white}.result.info{background:#fff0f0}.result.info .ic{background:#d32f2f}.result.info .msg{color:#b71c1c}</style></head>
 <body class="vmode">
-<!-- LAST UPDATE: 05 Dec 2026 00:27:30 WIB - Evaluasi 37: Redesign Registrasi Mitra Kerja, verifikasi WhatsApp dan TTE wajib -->
+<!-- LAST UPDATE: 05 Dec 2026 00:49:09 WIB - Evaluasi 41: Jabatan wajib pada Form Registrasi Mitra -->
 <!-- HALAMAN VERIFIKASI (dibuka dari QR) -->
 <div id="vpage">
   <div class="vcard">
@@ -377,6 +377,7 @@ body.vmode #vpage{display:flex}
       <div class="frf" style="display:none"><label for="frPes">Peserta</label><select id="frPes"><option value="">— Pilih jenis peserta —</option><option value="Internal">DJID</option><option value="Eksternal">KOMDIGI</option><option value="Mitra">Mitra</option></select></div>
       <div class="frf" id="frIdBox"><label for="frId">NIP</label><input id="frId" readonly inputmode="numeric" placeholder="Masukkan NIP"></div>
       <div class="frf"><label for="frNama">Nama <span style="color:#c62828">* wajib</span></label><input id="frNama" maxlength="120" placeholder="Nama lengkap"></div>
+      <div class="frf"><label for="frJab">Jabatan <span style="color:#c62828">* wajib</span></label><input id="frJab" maxlength="200" placeholder="Jabatan" required></div>
       <div class="frf"><label for="frSatSel" id="frSatLbl">Satuan Kerja/Instansi/Perusahaan</label>
         <select id="frSatSel" class="hidden"></select>
         <select id="frSatKom" class="hidden"></select>
@@ -761,7 +762,7 @@ function updateFrReady(){
   var b=$('frSend'); if(b.textContent==='Memproses…')return;
   var p=frPad, x=p.box;
   var sig=!!(x&&p.len>=Math.max(120,p.w*0.35)&&x.x1-x.x0>=Math.max(60,p.w*0.18)&&x.y1-x.y0>=p.h*0.12);
-  b.disabled=!($('frNama').value.trim()&&$('frSatTxt').value.trim()&&/^08\d{8,11}$/.test(normWa($('frWa').value))&&sig);
+  b.disabled=!($('frNama').value.trim()&&$('frJab').value.trim()&&$('frSatTxt').value.trim()&&/^08\d{8,11}$/.test(normWa($('frWa').value))&&sig);
 }
 $('frView').addEventListener('input',function(){ $('frMsg').className='rmsg hidden'; updateFrReady(); });
 $('frView').addEventListener('change',updateFrReady);
@@ -771,19 +772,20 @@ updateFrReady();
 $('frView').addEventListener('submit',function(e){
   e.preventDefault();
   if(state.regOpen!==true){renderReg();return;}
-  var pes='Mitra', id='', nama=$('frNama').value.trim(), wa=normWa($('frWa').value);
+  var pes='Mitra', id='', nama=$('frNama').value.trim(), jabatan=$('frJab').value.trim(), wa=normWa($('frWa').value);
   var sat= pes==='Internal'? $('frSatSel').value : (pes==='Eksternal'? $('frSatKom').value : $('frSatTxt').value.trim());
   function err(t){var x=$('frMsg'); x.className='rmsg no'; x.textContent=t;}
   if(!pes) return err('Pilih jenis peserta.');
   if(pes!=='Mitra' && id.length<5) return err('Masukkan NIP yang valid (minimal 5 angka).');
   if(!nama) return err('Nama wajib diisi.');
+  if(!jabatan) return err('Jabatan wajib diisi.');
   if(!sat) return err(pes==='Internal'?'Satuan kerja wajib dipilih.':(pes==='Eksternal'?'Unit kerja wajib dipilih.':'Instansi/perusahaan wajib diisi.'));
   if(!wa) return err('Nomor WhatsApp wajib diisi.');
   if(!/^08\d{8,11}$/.test(wa)) return err('Nomor WhatsApp tidak valid (contoh: 0812xxxxxxxx).');
   var se=frPad.check(); if(se) return err(se);
   if(!LOG_API_URL) return err('Pencatatan belum aktif. Hubungi petugas registrasi.');
   var b=$('frSend'); b.disabled=true; b.textContent='Memproses…';
-  postJSON(LOG_API_URL,{action:'walkin',peserta:pes,id:(pes==='Mitra'?'':id),nama:nama,sat:sat,wa:wa,ttd:frPad.data(),ua:navigator.userAgent.slice(0,120)},30000).then(function(d){
+  postJSON(LOG_API_URL,{action:'walkin',peserta:pes,id:(pes==='Mitra'?'':id),nama:nama,jabatan:jabatan,sat:sat,wa:wa,ttd:frPad.data(),ua:navigator.userAgent.slice(0,120)},30000).then(function(d){
     if(!d||!d.ok) throw new Error((d&&d.error)||'Gagal memproses registrasi.');
     if(d.status==='closed'){ applyEvent(d); renderReg(); return; }
     if(d.status==='ok'||d.status==='already'){showDone(d,d.status==='already');return;} throw new Error('Registrasi belum berhasil.');
