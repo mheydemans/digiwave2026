@@ -1,5 +1,5 @@
 /**
- * LAST UPDATE: 04 Dec 2026 17:53:28 WIB - Evaluasi 08: Validasi PIN_HTML server-side
+ * LAST UPDATE: 04 Dec 2026 19:44:22 WIB - Evaluasi 15: validasi NIP
  * Perubahan terakhir: Fitur Seminar Kit di Dashboard (menggantikan modul Seminar Kit lama):
  *   - tab baru "Serah Kit" (Waktu Serah, NoSeminarKit, Nama, Satuan Kerja, Kategori, Petugas) di spreadsheet log;
  *   - GET action=kitauth (PIN petugas) & action=serah (cek ulang data terbaru lalu catat serah terima, anti-dobel);
@@ -39,7 +39,7 @@
  *  - POST register  : {nip, ttd, ua} → TTE wajib → dicatat "Disetujui" + No. Seminar Kit + tautan TTE.
  *  - POST walkin    : Form Registrasi + TTE wajib.
  *  - POST laporan   : {h, kat} → password LIHAT_PASSWORD → peserta sudah registrasi (unik) + gambar TTE.
- *  (lama) action=verify : input berupa NIP (pegawai, 18 digit) ATAU nomor WhatsApp (mitra, 08/+62).
+ *  (lama) action=verify : input berupa NIP (pegawai) ATAU nomor WhatsApp (mitra, 08/+62).
  *                     NIP dicek ke sheet Konfirmasi Kehadiran; nomor WA dicek ke sheet Mitra Kerja.
  *                     Hasil dicatat ke tab "Log Verifikasi" (nomor WA disimpan tersamar + kode hash).
  *  - action=summary : kirim daftar NIP yang sudah registrasi (Disetujui) untuk ditampilkan di dashboard.
@@ -214,7 +214,7 @@ function normWa_(s) {
 }
 function maskWa_(d) { return d.length >= 8 ? d.slice(0, 4) + new Array(d.length - 6).join('\u2022') + d.slice(-3) : d; }
 function waCode_(d) { return hash_(d).slice(0, 16); }
-function isWa_(raw) { const d = norm_(raw); return d.length !== 18 && /^(62|0)?8\d{7,11}$/.test(d); }
+function isWa_(raw) { const d = norm_(raw); return /^(62|0)?8\d{7,11}$/.test(d); }
 
 function mitraRows_(fresh) {
   const hit = fresh ? null : cGet_('mitra');       // SESUDAH: pakai cache bila ada (TTL 60 dtk)
@@ -738,9 +738,9 @@ function walkin_(p) {
   const idn = norm_(p.id), nama = String(p.nama || '').trim().slice(0, 120), sat = String(p.sat || '').trim().slice(0, 200);
   const wa = normWa_(p.wa);
   if (!kat) return { ok: false, error: 'Pilih jenis peserta.' };
-  // Mitra tidak memakai NIP/NIK (identitas = nomor WhatsApp)
-  if (kat !== 'Mitra' && (kat === 'Internal' ? idn.length !== 18 : (idn.length !== 16 && idn.length !== 18)))
-    return { ok: false, error: kat === 'Internal' ? 'NIP harus 18 digit.' : 'NIP/NIK harus 16 atau 18 digit.' };
+  // Mitra tidak memakai NIP (identitas = nomor WhatsApp)
+  if (kat !== 'Mitra' && idn.length < 5)
+    return { ok: false, error: 'Masukkan NIP yang valid (minimal 5 angka).' };
   if (!nama || !sat) return { ok: false, error: 'Data belum lengkap.' };
   if (!/^08\d{8,11}$/.test(wa)) return { ok: false, error: 'Nomor WhatsApp tidak valid.' };
   const blob = tteBlob_(p.ttd);

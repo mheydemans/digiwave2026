@@ -361,7 +361,7 @@ body.vmode #vpage{display:flex}
 </style>
 </head>
 <body class="vmode">
-<!-- LAST UPDATE: 04 Desember 2026 - Evaluasi 05: label DJID dan KOMDIGI -->
+<!-- LAST UPDATE: 04 Dec 2026 19:44:22 WIB - Evaluasi 15: validasi NIP -->
 <!-- HALAMAN VERIFIKASI (dibuka dari QR) -->
 <div id="vpage">
   <div class="vcard">
@@ -375,7 +375,7 @@ body.vmode #vpage{display:flex}
       <h1 style="font-size:19px">Form Registrasi</h1>
       <p class="s">Isi data Anda untuk registrasi di lokasi acara.</p>
       <div class="frf"><label for="frPes">Peserta</label><select id="frPes"><option value="">— Pilih jenis peserta —</option><option value="Internal">DJID</option><option value="Eksternal">KOMDIGI</option><option value="Mitra">Mitra</option></select></div>
-      <div class="frf" id="frIdBox"><label for="frId">NIP</label><input id="frId" inputmode="numeric" maxlength="24" placeholder="NIP 18 digit"></div>
+      <div class="frf" id="frIdBox"><label for="frId">NIP</label><input id="frId" inputmode="numeric" placeholder="Masukkan NIP"></div>
       <div class="frf"><label for="frNama">Nama</label><input id="frNama" maxlength="120" placeholder="Nama lengkap"></div>
       <div class="frf"><label for="frSatSel" id="frSatLbl">Satuan Kerja/Instansi/Perusahaan</label>
         <select id="frSatSel" class="hidden"></select>
@@ -601,7 +601,7 @@ function sha256Sync(s){
   return H.map(function(x){return ('00000000'+(x>>>0).toString(16)).slice(-8)}).join('');
 }
 function waCode(d){return d? sha256Sync(d).slice(0,16) : ''}
-function isWaInput(raw){var d=String(raw||'').replace(/\D/g,''); return d.length!==18 && /^(62|0)?8\d{7,11}$/.test(d)}
+function isWaInput(raw){var d=String(raw||'').replace(/\D/g,''); return /^(62|0)?8\d{7,11}$/.test(d)}
 function maskWa(d){return d.length>=8? d.slice(0,4)+'•'.repeat(d.length-7)+d.slice(-3) : (d||'—')}
 function buildMitra(a){
   if(!a||!a.length) {state.mitra=[];return}
@@ -622,7 +622,7 @@ function build(a){
     var nipRaw=clean(r[C.nip]), nip=normNip(nipRaw), hadir=clean(r[C.hadir]);
     hadir=/off/i.test(hadir)?'Offline':(/on/i.test(hadir)?'Online':hadir||'—');
     return {i:i+1, ts:parseTs(clean(r[C.ts])), tsRaw:clean(r[C.ts]), nama:niceName(clean(r[C.nama])), nipRaw:nipRaw, nip:nip,
-      nipValid:nip.length===18, satker:clean(r[C.satker])||'(tanpa satker)', jab:clean(r[C.jab]), hadir:hadir};
+      nipValid:nip.length>=5, satker:clean(r[C.satker])||'(tanpa satker)', jab:clean(r[C.jab]), hadir:hadir};
   }).filter(function(r){return r.nama||r.nipRaw});
   // kelompokkan per orang: NIP valid → NIP; selain itu → nama
   var map={}, people=[];
@@ -754,11 +754,11 @@ $('frSatKom').innerHTML='<option value="">— Pilih unit kerja —</option>'+UNI
 function frSyncSat(){
   var v=$('frPes').value, internal=v==='Internal', kom=v==='Eksternal';
   $('frView').classList.toggle('nopes',!v);
-  $('frIdBox').classList.toggle('hidden', v==='Mitra');   // Mitra tidak memakai NIP/NIK   // isian lain disembunyikan sampai jenis peserta dipilih
+  $('frIdBox').classList.toggle('hidden', v==='Mitra');   // Mitra tidak memakai NIP   // isian lain disembunyikan sampai jenis peserta dipilih
   $('frSatSel').classList.toggle('hidden',!internal); $('frSatKom').classList.toggle('hidden',!kom); $('frSatTxt').classList.toggle('hidden',internal||kom);
   $('frSatLbl').textContent= internal?'Satuan Kerja' : (kom?'Unit Kerja':(v==='Mitra'?'Instansi/Perusahaan':'Satuan Kerja/Instansi/Perusahaan'));
   $('frSatLbl').setAttribute('for',internal?'frSatSel':(kom?'frSatKom':'frSatTxt'));
-  $('frId').placeholder='NIP 18 digit';
+  $('frId').placeholder='Masukkan NIP';
 }
 $('frPes').addEventListener('change',frSyncSat); frSyncSat();
 function frShow(on){
@@ -778,7 +778,7 @@ $('frOpen').addEventListener('click',function(){
   if(pre.pes && $('frPes').value===pre.pes) $('frPes').value='';
   pre={};
   if(isWaInput(raw)){ pre.wa=$('frWa').value=normWa(raw); pre.pes=$('frPes').value='Mitra'; }   // nomor WA → otomatis Mitra
-  else if(d.length===16||d.length===18){ pre.id=$('frId').value=d; }                            // NIP/NIK valid (11111 tidak ikut)
+  else if(d.length>=5){ pre.id=$('frId').value=d; }                            // NIP yang telah dimasukkan
   state.frPre=pre;
   frSyncSat();
   frShow(true);
@@ -791,7 +791,7 @@ $('frView').addEventListener('submit',function(e){
   var sat= pes==='Internal'? $('frSatSel').value : (pes==='Eksternal'? $('frSatKom').value : $('frSatTxt').value.trim());
   function err(t){var x=$('frMsg'); x.className='rmsg no'; x.textContent=t;}
   if(!pes) return err('Pilih jenis peserta.');
-  if(pes!=='Mitra' && (pes==='Internal' ? id.length!==18 : (id.length!==16 && id.length!==18))) return err('NIP harus 18 digit.');
+  if(pes!=='Mitra' && id.length<5) return err('Masukkan NIP yang valid (minimal 5 angka).');
   if(!nama) return err('Nama wajib diisi.');
   if(!sat) return err(pes==='Internal'?'Satuan kerja wajib dipilih.':(pes==='Eksternal'?'Unit kerja wajib dipilih.':'Instansi/perusahaan wajib diisi.'));
   if(!/^08\d{8,11}$/.test(wa)) return err('Nomor WhatsApp tidak valid (contoh: 0812xxxxxxxx).');
@@ -806,7 +806,7 @@ $('frView').addEventListener('submit',function(e){
     var again=d.ke>1?'<div class="again">Verifikasi ke-'+d.ke+'</div>':'';
     if(d.status==='already') again='<div class="again">Sudah registrasi'+(d.firstOk?' pukul '+esc(d.firstOk):'')+'</div>';
     showResult(d.kategori==='Mitra'? {k:'ok',msg:'Anda terdaftar sebagai Mitra Kerja - silahkan masuk',note:who+again+kitBadge(d.kit,'Mitra')} : {k:'ok',msg:'Anda terdaftar offline - silahkan masuk',note:who+again+kitBadge(d.kit,d.kategori)});
-    // isi ulang kolom verifikasi dengan ID dari form: NIP/NIK (Internal & Eksternal) atau No. WhatsApp (Mitra)
+    // isi ulang kolom verifikasi dengan ID dari form: NIP (Internal & Eksternal) atau No. WhatsApp (Mitra)
     $('vnip').value = pes==='Mitra' ? $('frWa').value.trim() : $('frId').value.trim();
     ['frPes','frId','frNama','frSatSel','frSatKom','frSatTxt','frWa'].forEach(function(i){$(i).value=''}); frSyncSat(); frPad.clear();
 
