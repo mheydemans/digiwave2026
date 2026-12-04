@@ -1,5 +1,5 @@
 /**
- * LAST UPDATE: 05 Dec 2026 00:27:30 WIB - Evaluasi 37: Redesign Registrasi Mitra Kerja, verifikasi WhatsApp dan TTE wajib
+ * LAST UPDATE: 05 Dec 2026 00:49:09 WIB - Evaluasi 41: Jabatan wajib Mitra, penyimpanan privat dan kompatibilitas arsip
  * Perubahan terakhir: Fitur Seminar Kit di Dashboard (menggantikan modul Seminar Kit lama):
  *   - tab baru "Serah Kit" (Waktu Serah, NoSeminarKit, Nama, Satuan Kerja, Kategori, Petugas) di spreadsheet log;
  *   - GET action=kitauth (PIN petugas) & action=serah (cek ulang data terbaru lalu catat serah terima, anti-dobel);
@@ -160,6 +160,8 @@ function doPost(e) {
   try {
     const b = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     if (b.action === 'htmlauth') out = htmlAuth_(b);
+    else if (b.action === 'viewRegWa') out = viewRegWa_(b);
+    else if (b.action === 'viewKitWa') out = viewKitWa_(b);
     else if (b.action === 'register') out = register_(b);
     else if (b.action === 'walkin') out = walkin_(b);
     else if (b.action === 'walkinKomdigi') out = walkinKomdigi_(b);
@@ -686,6 +688,8 @@ function walkin_(p) {
   const kat = (peserta === 'Internal' || peserta === 'Eksternal' || peserta === 'Mitra') ? peserta : '';
   const idn = norm_(p.id), nama = String(p.nama || '').trim().slice(0, 120), sat = String(p.sat || '').trim().slice(0, 200);
   const wa = normWa_(p.wa);
+  const jabatan = String(p.jabatan || '').trim().slice(0,200);
+  if (kat === 'Mitra' && !jabatan) return {ok:false,error:'Jabatan wajib diisi.'};
   if (!kat) return { ok: false, error: 'Pilih jenis peserta.' };
   // Mitra tidak memakai NIP (identitas = nomor WhatsApp)
   if (kat !== 'Mitra' && idn.length < 5)
@@ -706,7 +710,14 @@ function walkin_(p) {
       ? regFind_(function (r) { return katN_(r.kat) === 'Mitra' && r.wa === wa; })
       : regFind_(function (r) { return r.id === idn; });
     if (!already) {
-      regData_().appendRow([new Date(), peserta, kat, kat === 'Mitra' ? '' : "'" + idn, nama, sat, "'" + wa]);
+      const rs = regData_();
+      if(kat==='Mitra'){
+        rbEnsure_(rs,1,8);
+        const hdr=rs.getRange(1,8).getValue();
+        if(hdr && hdr!=='Jabatan') return {ok:false,error:'Kolom H Registrasi privat sudah digunakan. Hubungi administrator.'};
+        if(!hdr){if(rs.getLastColumn()>=8) return {ok:false,error:'Kolom H Registrasi privat tidak kosong. Hubungi administrator.'};rs.getRange(1,8).setValue('Jabatan').setFontWeight('bold');}
+        rs.appendRow([new Date(), peserta, kat, '', nama, sat, "'" + wa, "'" + jabatan]);
+      }else rs.appendRow([new Date(), peserta, kat, "'" + idn, nama, sat, "'" + wa]);
       cDel_(['reg']);                                  // WRITE → cache sheet privat dibuang
       // Evaluasi 18: konfirmasi DJID/Mitra hanya dibaca; walk-in dicatat di sheet privat dan log.
     }
@@ -814,7 +825,11 @@ function rbValidate_(src,m) {
   // Arsip versi lama tetap dapat dipulihkan; referensi konfirmasi lama sengaja diabaikan.
   const a={}; ['log','kit','reg'].forEach(k=>{
     if(!m.refs[k]) throw new Error('Manifest arsip tidak lengkap.');
-    a[k]=rbCheck_(m.refs[k]); rbHeader_(rbRows_(src[k])[0],a[k].rows[0]);
+    a[k]=rbCheck_(m.refs[k]);
+    const activeHeader=rbRows_(src[k])[0], archivedHeader=a[k].rows[0];
+    if(k==='reg' && activeHeader.length===8 && activeHeader[7]==='Jabatan' && archivedHeader.length===7){
+      rbHeader_(activeHeader.slice(0,7),archivedHeader); a[k].legacyJabatan=true;
+    }else rbHeader_(activeHeader,archivedHeader);
     if(src[k].getParent().getId()!==m.refs[k].sourceBook || src[k].getSheetId()!==m.refs[k].sourceSheet) throw new Error('Spreadsheet/tab sumber berbeda.');
   }); return a;
 }
@@ -823,7 +838,8 @@ function rbClear_(sh) { const n=sh.getLastRow(); if(n>1) sh.getRange(2,1,n-1,sh.
 function rbRestoreCore_(sh,a) {
   rbClear_(sh); const n=a.rows.length-1,w=a.rows[0].length;
   if(n){rbEnsure_(sh,n+1,w);a.sh.getRange(2,1,n,w).copyTo(sh.getRange(2,1,n,w));}
-  SpreadsheetApp.flush(); if(rbHash_(rbRows_(sh))!==rbHash_(a.rows)) throw new Error('Verifikasi pemulihan gagal: '+sh.getName());
+  const expected=a.legacyJabatan?a.rows.map((r,i)=>r.concat(i===0?'Jabatan':'')):a.rows;
+  SpreadsheetApp.flush(); if(rbHash_(rbRows_(sh))!==rbHash_(expected)) throw new Error('Verifikasi pemulihan gagal: '+sh.getName());
 }
 function rbAudit_(data) { try{const p=PropertiesService.getScriptProperties();p.setProperty(RB_ACTION_PREFIX+Utilities.getUuid(),JSON.stringify(data));}catch(e){Logger.log('Rollback audit: '+JSON.stringify(data));} }
 function rbInvalidate_(){try{cDel_(['logidx','logresp','reg','peserta','mitra']);cache_().remove('regopen');}catch(e){Logger.log(String(e));}}
@@ -931,4 +947,29 @@ function htmlAuth_(b) {
   let diff = 0;
   for (let i=0;i<a.length;i++) diff |= a[i] ^ c[i];
   return {ok:diff===0,authenticated:diff===0};
+}
+
+// Evaluasi 38: hanya nomor satu peserta aktif; password diperiksa di server setiap permintaan.
+function viewRegWa_(b) {
+  const auth=checkPwd_(b.h,'LIHAT_PASSWORD'); if(!auth.ok)return auth;
+  return registeredWa_(b);
+}
+function viewKitWa_(b){
+  const auth=checkPin_(b.h); if(!auth.ok)return auth;
+  return registeredWa_(b);
+}
+function registeredWa_(b){
+  const kit=String(b.kit||''), kat=String(b.kat||''), identity=String(b.identity||'');
+  if(!/^\d{3,}$/.test(kit)||!['Hadir','Eksternal','Mitra'].includes(kat)||!identity)return {ok:false,error:'Identitas registrasi tidak valid.'};
+  const want=kat==='Hadir'?'Internal':kat;
+  const sh=logSheet_(), n=sh.getLastRow()-1;
+  const rows=n>0?sh.getRange(2,1,n,11).getDisplayValues():[];
+  const row=rows.find(r=>isOk_(r[4])&&katN_(r[7])===want&&norm_(r[9])===norm_(kit)&&(want==='Internal'?norm_(r[1])===identity:String(r[8])===identity));
+  if(!row)return {ok:false,error:'Registrasi aktif tidak ditemukan.'};
+  const mask=String(row[10]||'').trim();
+  const candidates=regRows_().filter(r=>katN_(r.kat)===want&&r.wa&&(want==='Internal'?r.id===identity:(waCode_(r.wa)===identity||(want==='Eksternal'&&r.id&&idCode_(r.id)===identity)))).map(r=>r.wa);
+  if(want==='Mitra')mitraRows_().forEach(r=>{if(r.wa&&waCode_(r.wa)===identity)candidates.push(r.wa);});
+  const wa=candidates.reverse().find(w=>/^08\d{8,11}$/.test(w)&&(!mask||maskWa_(w)===mask));
+  if(!wa)return {ok:false,error:'Nomor WhatsApp lengkap tidak tersedia pada sumber data.'};
+  return {ok:true,wa:wa};
 }
