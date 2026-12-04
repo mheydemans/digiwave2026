@@ -1,5 +1,5 @@
 /**
- * LAST UPDATE: 04 Dec 2026 23:30 WIB - Evaluasi 31: WhatsApp wajib pada Form Registrasi DJID
+ * LAST UPDATE: 05 Dec 2026 00:01:25 WIB - Evaluasi 33: Redesign Registrasi KOMDIGI tanpa NIP, identitas WhatsApp dan TTE wajib
  * Perubahan terakhir: Fitur Seminar Kit di Dashboard (menggantikan modul Seminar Kit lama):
  *   - tab baru "Serah Kit" (Waktu Serah, NoSeminarKit, Nama, Satuan Kerja, Kategori, Petugas) di spreadsheet log;
  *   - GET action=kitauth (PIN petugas) & action=serah (cek ulang data terbaru lalu catat serah terima, anti-dobel);
@@ -162,6 +162,7 @@ function doPost(e) {
     if (b.action === 'htmlauth') out = htmlAuth_(b);
     else if (b.action === 'register') out = register_(b);
     else if (b.action === 'walkin') out = walkin_(b);
+    else if (b.action === 'walkinKomdigi') out = walkinKomdigi_(b);
     else if (b.action === 'setreg') out = setReg_(b);
     else if (b.action === 'setevent') out = setEvent_(b);
     else if (b.action === 'laporan') out = laporan_(b);
@@ -298,7 +299,7 @@ function lookup_(raw, category) {
       const w = regFind_(function (r) { return r.wa === wa; });   // terdaftar lewat Form Registrasi
       if (w) {
         status = 'ok'; who = { nama: w.nama, sat: w.sat };
-        if (katN_(w.kat) === 'Eksternal') { kat = 'Eksternal'; kode = idCode_(w.id); id = maskId_(w.id); }
+        if (katN_(w.kat) === 'Eksternal') { kat = 'Eksternal'; kode = w.id ? idCode_(w.id) : waCode_(wa); id = w.id ? maskId_(w.id) : maskWa_(wa); }
         else if (katN_(w.kat) === 'Internal') { kat = 'Internal'; kode = ''; id = w.id; }
       }
     }
@@ -726,6 +727,35 @@ function walkin_(p) {
   } finally {
     lock.releaseLock();
   }
+}
+
+// Evaluasi 33: KOMDIGI tanpa NIP; identitas unik WA dalam kategori Eksternal.
+const KOMDIGI_UNITS = ["Menteri Komunikasi dan Digital", "Wakil Menteri Komunikasi dan Digital", "Staf Ahli dan Staf Khusus Menteri Komunikasi dan Digital", "Sekretariat Jenderal", "Inspektorat Jenderal", "Direktorat Jenderal Teknologi Pemerintah Digital", "Direktorat Jenderal Ekosistem Digital", "Direktorat Jenderal Pengawasan Ruang Digital", "Direktorat Jenderal Komunikasi Publik dan Media", "Badan Pengembangan Sumber Daya Manusia Komunikasi dan Digital", "Badan Aksesibilitas Telekomunikasi dan Informasi"];
+function walkinKomdigi_(p) {
+  const closed=closedEvent_(); if(closed) return closed;
+  const nama=String(p.nama||'').trim().slice(0,120), sat=String(p.sat||'').trim(), wa=normWa_(p.wa);
+  if(!nama || KOMDIGI_UNITS.indexOf(sat)<0) return {ok:false,error:'Nama dan satuan kerja wajib diisi dengan benar.'};
+  if(!/^08\d{8,11}$/.test(wa)) return {ok:false,error:'Nomor WhatsApp tidak valid.'};
+  const blob=tteBlob_(p.ttd); if(!blob) return {ok:false,error:'Tanda tangan elektronik (TTE) wajib diisi.'};
+  const lock=LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const closedNow=closedEvent_(); if(closedNow) return closedNow;
+    const kat='Eksternal', kode=waCode_(wa), sh=logSheet_(), idx=logIdx_(sh), all=idx.map(asRow_);
+    const old=regRows_().filter(r=>katN_(r.kat)===kat && r.wa===wa);
+    const codes=[kode].concat(old.filter(r=>r.id).map(r=>idCode_(r.id)));
+    const prev=all.filter(r=>katN_(r[7])===kat && codes.indexOf(r[8])>=0);
+    const a=already_(prev);
+    if(a){
+      const row=sh.getRange(2,1,sh.getLastRow()-1,10).getDisplayValues().find(r=>katN_(r[7])===kat && codes.indexOf(r[8])>=0 && isOk_(r[4]));
+      if(!row) return {ok:false,error:'Data registrasi sebelumnya tidak tersedia. Hubungi petugas.'};
+      return {ok:true,status:'already',kategori:kat,nama:row[2],satker:row[3],kit:a.kit,firstOk:a.t};
+    }
+    const url=tteSave_(blob,kat+'_'+nama);
+    if(!old.length){regData_().appendRow([new Date(),kat,kat,'',nama,sat,"'"+wa]);cDel_(['reg']);}
+    const kit=kitFor_(all,prev,kat), ke=prev.length+1;
+    logAppend_(sh,idx,[new Date(),"'"+maskWa_(wa),nama,sat,'Isi Form Registrasi',ke,REG_TAG+String(p.ua||'').slice(0,120),kat,kode,"'"+kit,"'"+maskWa_(wa),url]);
+    return {ok:true,status:'ok',kategori:kat,nama:nama,satker:sat,kit:kit,ke:ke};
+  } finally {lock.releaseLock();}
 }
 
 // ===== EVALUASI 07: ARSIP TERPADU DAN ROLLBACK =====
