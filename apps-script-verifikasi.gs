@@ -1,5 +1,5 @@
 /**
- * LAST UPDATE: 05 Dec 2026 00:01:25 WIB - Evaluasi 33: Redesign Registrasi KOMDIGI tanpa NIP, identitas WhatsApp dan TTE wajib
+ * LAST UPDATE: 05 Dec 2026 00:27:30 WIB - Evaluasi 37: Redesign Registrasi Mitra Kerja, verifikasi WhatsApp dan TTE wajib
  * Perubahan terakhir: Fitur Seminar Kit di Dashboard (menggantikan modul Seminar Kit lama):
  *   - tab baru "Serah Kit" (Waktu Serah, NoSeminarKit, Nama, Satuan Kerja, Kategori, Petugas) di spreadsheet log;
  *   - GET action=kitauth (PIN petugas) & action=serah (cek ulang data terbaru lalu catat serah terima, anti-dobel);
@@ -284,7 +284,7 @@ function logAppend_(sh, idx, row) {
 // Cari data seseorang dari NIP / No. WA (TIDAK menulis apa pun).
 // status: ok (boleh registrasi) / online / notfound
 function lookup_(raw, category) {
-  const mitra = category === 'Internal' ? false : isWa_(raw), nip = norm_(raw);
+  const mitra = category === 'Mitra' ? true : (category === 'Internal' ? false : isWa_(raw)), nip = norm_(raw);
   let status = 'notfound', who = null, id, kode = '', kat, waM = '';
   if (mitra) {
     // ---- MITRA: cocokkan nomor WhatsApp ----
@@ -296,7 +296,7 @@ function lookup_(raw, category) {
     if (!m.length) m = mitraRows_(true).filter(function (r) { return r.wa === wa; });
     if (m.length) { status = 'ok'; who = { nama: m[m.length - 1].nama, sat: m[m.length - 1].ins }; }
     else {
-      const w = regFind_(function (r) { return r.wa === wa; });   // terdaftar lewat Form Registrasi
+      const w = regFind_(function (r) { return r.wa === wa && (category !== 'Mitra' || katN_(r.kat) === 'Mitra'); });   // terdaftar lewat Form Registrasi
       if (w) {
         status = 'ok'; who = { nama: w.nama, sat: w.sat };
         if (katN_(w.kat) === 'Eksternal') { kat = 'Eksternal'; kode = w.id ? idCode_(w.id) : waCode_(wa); id = w.id ? maskId_(w.id) : maskWa_(wa); }
@@ -345,8 +345,9 @@ function verify_(p) {
   const closed=closedEvent_(); if(closed) return closed;
   const raw = String(p.nip || '');
   if (norm_(raw).length < 5) return { ok: false, error: 'NIP / nomor tidak valid' };
+  if(p.category==='Mitra' && !/^08\d{8,11}$/.test(normWa_(raw))) return {ok:false,error:'Nomor WhatsApp tidak valid.'};
   const L = lookup_(raw, p.category);
-  if(p.category==='Internal' && L.kat!=='Internal') return {ok:false,error:'Kategori peserta tidak sesuai.'};
+  if((p.category==='Internal' || p.category==='Mitra') && L.kat!==p.category) return {ok:false,error:'Kategori peserta tidak sesuai.'};
   const sh = logSheet_();
   if (L.status === 'ok') {
     const a = already_(prevOf_(logIdx_(sh).map(asRow_), L));
@@ -374,8 +375,9 @@ function register_(b) {
   if (norm_(raw).length < 5) return { ok: false, error: 'NIP / nomor tidak valid' };
   const blob = tteBlob_(b.ttd);
   if (!blob) return { ok: false, error: 'Tanda tangan elektronik (TTE) wajib diisi.' };
+  if(b.category==='Mitra' && !/^08\d{8,11}$/.test(normWa_(raw))) return {ok:false,error:'Nomor WhatsApp tidak valid.'};
   const L = lookup_(raw, b.category);
-  if(b.category==='Internal' && L.kat!=='Internal') return {ok:false,error:'Kategori peserta tidak sesuai.'};
+  if((b.category==='Internal' || b.category==='Mitra') && L.kat!==b.category) return {ok:false,error:'Kategori peserta tidak sesuai.'};
   if (L.status !== 'ok') return merge_({ ok: true, status: L.status }, whoOut_(L));   // data berubah sejak dicek
   const sh = logSheet_();
   const pre = already_(prevOf_(logIdx_(sh).map(asRow_), L));
@@ -719,7 +721,14 @@ function walkin_(p) {
       return kode ? (katN_(r[7]) === kat && r[8] === kode) : (katN_(r[7]) === 'Internal' && norm_(r[1]) === idn);
     });
     const a = already_(prev);                                       // sudah registrasi → tidak dicatat dua kali
-    if (a) return { ok: true, status: 'already', kategori: kat, nama: nama, satker: sat, kit: a.kit, firstOk: a.t };
+    if (a) {
+      if(kat==='Mitra') {
+        const row=sh.getRange(2,1,sh.getLastRow()-1,10).getDisplayValues().find(r=>katN_(r[7])==='Mitra' && r[8]===kode && isOk_(r[4]));
+        if(!row) return {ok:false,error:'Data registrasi sebelumnya tidak tersedia. Hubungi petugas.'};
+        return {ok:true,status:'already',kategori:kat,nama:row[2],satker:row[3],kit:a.kit,firstOk:a.t};
+      }
+      return { ok: true, status: 'already', kategori: kat, nama: nama, satker: sat, kit: a.kit, firstOk: a.t };
+    }
     const ke = prev.length + 1;
     const kit = kitFor_(all, prev, kat);
     logAppend_(sh, idx, [new Date(), "'" + id, nama, sat, 'Isi Form Registrasi', ke, REG_TAG + String(p.ua || '').slice(0, 120), kat, kode, kit ? "'" + kit : '', "'" + maskWa_(wa), url]);
