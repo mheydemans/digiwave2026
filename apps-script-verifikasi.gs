@@ -1,5 +1,5 @@
 /**
- * LAST UPDATE: 04 Dec 2026 20:51:11 WIB - Evaluasi 19: Delete Log
+ * LAST UPDATE: 04 Dec 2026 21:53:23 WIB - Evaluasi 26: Reset tanpa arsip opsional
  * Perubahan terakhir: Fitur Seminar Kit di Dashboard (menggantikan modul Seminar Kit lama):
  *   - tab baru "Serah Kit" (Waktu Serah, NoSeminarKit, Nama, Satuan Kerja, Kategori, Petugas) di spreadsheet log;
  *   - GET action=kitauth (PIN petugas) & action=serah (cek ulang data terbaru lalu catat serah terima, anti-dobel);
@@ -850,16 +850,22 @@ function rbRollback_(p) {
 }
 function rbReset_(p) {
   const auth=checkPwd_(p.h);if(!auth.ok)return auth;
-  const lock=LockService.getScriptLock();lock.waitLock(20000);let m=null,out;
+  if(p.skipArchive!==undefined && typeof p.skipArchive!=='boolean')return {ok:false,error:'Pilihan arsip tidak valid.'};
+  const skip=p.skipArchive===true;
+  if(skip && p.confirmNoArchive!==true)return {ok:false,error:'Konfirmasi reset tanpa arsip diperlukan.'};
+  const lock=LockService.getScriptLock();lock.waitLock(20000);let m=null,out,mutating=false;
   try {
-    const src=rbSources_();m=rbSnapshot_(src,'Reset Log');rbValidate_(src,m);rbClose_();
-    ['log','kit','reg'].forEach(k=>rbClear_(src[k]));SpreadsheetApp.flush();
-    if(['log','kit','reg'].some(k=>src[k].getLastRow()>1))throw new Error('Verifikasi reset gagal.');
-    rbAudit_({at:Date.now(),backup:m.id,status:'reset_ok'});
-    out={ok:true,archived:m.refs.log.count,sheet:m.refs.log.name,kit:m.refs.kit.count,reg:{ok:true,archived:m.refs.reg.count,removedPeserta:0,removedMitra:0},backup:m.label};
-  } catch(e){return {ok:false,error:String(e)+(m?' | Arsip pemulihan: '+m.label+'. Jangan ulang reset sebelum memeriksa data.':' | Reset tidak diterapkan.')};}
+    const src=rbSources_(), keys=['log','kit','reg'];
+    if(!skip){m=rbSnapshot_(src,'Reset Log');rbValidate_(src,m);}
+    else {keys.forEach(k=>{if(!src[k]||src[k].getLastRow()<1)throw new Error('Tab aktif tidak valid: '+k);});}
+    rbClose_();mutating=true;
+    keys.forEach(k=>rbClear_(src[k]));SpreadsheetApp.flush();
+    if(keys.some(k=>src[k].getLastRow()>1))throw new Error('Verifikasi reset gagal.');
+    rbAudit_({at:Date.now(),backup:m?m.id:null,status:skip?'reset_no_archive_ok':'reset_ok'});
+    out=skip?{ok:true,noArchive:true,archived:0,kit:0,reg:{ok:true,archived:0,removedPeserta:0,removedMitra:0},semkit:{ok:false,skipped:true}}:{ok:true,noArchive:false,archived:m.refs.log.count,sheet:m.refs.log.name,kit:m.refs.kit.count,reg:{ok:true,archived:m.refs.reg.count,removedPeserta:0,removedMitra:0},backup:m.label};
+  } catch(e){if(mutating)rbAudit_({at:Date.now(),backup:m?m.id:null,status:skip?'reset_no_archive_failed':'reset_failed',error:String(e)});return {ok:false,error:String(e)+(m?' | Arsip pemulihan: '+m.label+'. Jangan ulang reset sebelum memeriksa data.':mutating?' | Reset tanpa arsip mungkin baru selesai sebagian. Registrasi ditutup; periksa tab aktif sebelum melanjutkan.':' | Data aktif belum dikosongkan.')};}
   finally{rbInvalidate_();lock.releaseLock();}
-  out.semkit=resetSemkit_(p.h); return out;
+  if(!skip)out.semkit=resetSemkit_(p.h); return out;
 }
 
 // Evaluasi 08: PIN hanya dibaca dari Script Properties; tidak dikirim ke klien.
