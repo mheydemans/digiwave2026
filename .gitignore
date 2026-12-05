@@ -18,9 +18,8 @@ desktop.ini
 .vscode/
 .idea/
 
-# Auto Sync Installer
-INSTALL.bat
-INSTALL.ps1
-AUTO_SYNC.ps1
-UNINSTALL.bat
-OPEN_LOG.bat
+# Auto Sync
+autosync.bat
+autosync.ps1
+
+
