@@ -1,0 +1,26 @@
+# DIGIWAVE 2026 - GIT IGNORE
+
+# Backup Files
+*.bak
+*.tmp
+*.log
+index - copy*.html
+
+# Private Configuration
+.env
+.env.*
+
+# Windows System Files
+Thumbs.db
+desktop.ini
+
+# Editor Files
+.vscode/
+.idea/
+
+# Auto Sync Installer
+INSTALL.bat
+INSTALL.ps1
+AUTO_SYNC.ps1
+UNINSTALL.bat
+OPEN_LOG.bat
