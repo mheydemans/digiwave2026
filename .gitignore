@@ -22,4 +22,6 @@ desktop.ini
 autosync.bat
 autosync.ps1
 
+# Local Testing Folder
+/test/
 
