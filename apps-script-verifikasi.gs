@@ -1,5 +1,11 @@
 /**
- * LAST UPDATE: 05 Dec 2026 00:49:09 WIB - Evaluasi 41: Jabatan wajib Mitra, penyimpanan privat dan kompatibilitas arsip
+ * LAST UPDATE: 06 Dec 2026 20:44:03 WIB - Tuning 02.1: Diagnostic Trace Persistence (baseline Tuning 02)
+ * PERF_PERSIST=true + PERF_DEBUG=true + sesi editor aktif: trace terbatas untuk UA pengujian.
+ * Maksimum 50 request/sesi, 10 menit penerimaan; tidak ada perubahan API bisnis.
+ * BASELINE TUNING 02: 06 Dec 2026 19:28:27 WIB
+ * PERF_DEBUG=true: checkpoint Cloud Logging untuk GET verify; default off.
+ * Tidak mengubah response API, algoritma, cache TTL, lock atau struktur data.
+ * BASELINE LAST UPDATE: 05 Dec 2026 00:49:09 WIB - Evaluasi 41: Jabatan wajib Mitra, penyimpanan privat dan kompatibilitas arsip
  * Perubahan terakhir: Fitur Seminar Kit di Dashboard (menggantikan modul Seminar Kit lama):
  *   - tab baru "Serah Kit" (Waktu Serah, NoSeminarKit, Nama, Satuan Kerja, Kategori, Petugas) di spreadsheet log;
  *   - GET action=kitauth (PIN petugas) & action=serah (cek ulang data terbaru lalu catat serah terima, anti-dobel);
@@ -88,15 +94,17 @@ const CACHE_TTL = {           // detik
 function cache_() { return CacheService.getScriptCache(); }
 function cGet_(key) {
   try {
-    const c = cache_(), n = Number(c.get(key + ':n'));
-    if (!n) return null;
+    const c = perfStep_('CACHE_SERVICE', () => cache_()), n = Number(perfStep_('CACHE_'+key+'_COUNT', () => c.get(key + ':n')));
+    if (!n) { perfCacheResult_(key,'MISS'); return null; }
     const keys = [];
     for (let i = 0; i < n; i++) keys.push(key + ':' + i);
-    const got = c.getAll(keys);                     // satu panggilan untuk semua potongan
+    const got = perfStep_('CACHE_'+key+'_GETALL', () => c.getAll(keys));                     // satu panggilan untuk semua potongan
     let s = '';
-    for (let i = 0; i < n; i++) { if (got[keys[i]] == null) return null; s += got[keys[i]]; }
-    return JSON.parse(s);
-  } catch (e) { return null; }                      // cache rusak/hilang → baca ulang dari sheet
+    for (let i = 0; i < n; i++) { if (got[keys[i]] == null) { perfCacheResult_(key,'MISS_CHUNK'); return null; } s += got[keys[i]]; }
+    const result = perfStep_('CACHE_'+key+'_PARSE', () => JSON.parse(s));
+    perfCacheResult_(key,'HIT');
+    return result;
+  } catch (e) { perfCacheResult_(key,'ERROR_FALLBACK'); return null; }                      // cache rusak/hilang → baca ulang dari sheet
 }
 function cPut_(key, obj, ttl) {
   try {
@@ -104,7 +112,7 @@ function cPut_(key, obj, ttl) {
     let n = 0;
     for (let i = 0; i < s.length || n === 0; i += SZ) map[key + ':' + (n++)] = s.slice(i, i + SZ);
     map[key + ':n'] = String(n);
-    cache_().putAll(map, ttl);
+    perfStep_('CACHE_'+key+'_PUTALL', () => cache_().putAll(map, ttl));
   } catch (e) { /* cache gagal → aplikasi tetap jalan, hanya kembali lebih lambat */ }
 }
 function cDel_(keys) { try { cache_().removeAll(keys.map(function (k) { return k + ':n'; })); } catch (e) {} }
@@ -126,9 +134,146 @@ function setup() {
   Logger.log('Setup OK. Tab "' + LOG_SHEET + '" siap. Data konfirmasi terbaca: ' + n + ' baris.');
 }
 
+// ===== TUNING 02: PERFORMANCE INSTRUMENTATION =====
+// Context hanya untuk satu eksekusi Apps Script, tidak disimpan ke cache/sheet.
+let perfContext_ = null;
+function perfBegin_(p) {
+  const start = Date.now();
+  perfContext_ = null;
+  try {
+    if (PropertiesService.getScriptProperties().getProperty('PERF_DEBUG') !== 'true') return;
+    // ID acak internal; tidak berasal dari NIP, WA, atau parameter pengguna.
+    perfContext_ = {id: Utilities.getUuid(), start: start, seq: 0};
+    perfAdmit_(p);
+    perfMark_('VERIFY_START');
+  } catch (ignore) { perfContext_ = null; }
+}
+function perfMark_(stage) {
+  if (!perfContext_) return;
+  try {
+    const entry = {tag:'DIGIWAVE_PERF', rid:perfContext_.id,
+      seq:++perfContext_.seq, stage:stage, elapsedMs:Date.now()-perfContext_.start};
+    perfPersist_(entry);
+    try { console.log(JSON.stringify(entry)); } catch (ignore) {}
+  } catch (ignore) {} // diagnostik tidak boleh mengubah hasil bisnis
+}
+function perfStep_(stage, fn) {
+  if (!perfContext_) return fn();
+  perfMark_(stage+'_START');
+  try {
+    const result=fn();
+    perfMark_(stage+'_END');
+    return result;
+  } catch (err) {
+    perfMark_(stage+'_ERROR'); // jangan mencatat isi exception (mungkin sensitif)
+    throw err;
+  }
+}
+function perfCacheResult_(key, result) {
+  if (perfContext_) perfMark_('CACHE_'+key+'_'+result);
+}
+// ===== END TUNING 02 =====
+
+// ===== TUNING 02.1: DIAGNOSTIC TRACE PERSISTENCE =====
+// Editor-only administration. No doGet/doPost route. UA filter is NOT authentication.
+const PERF_TRACE_PREFIX = 'DW_PERF21_TRACE_';
+const PERF_SESSION_KEY = 'DW_PERF21_SESSION';
+const PERF_MAX_REQUESTS = 50;
+const PERF_SESSION_MS = 10 * 60 * 1000;
+const PERF_DRAIN_MS = 8 * 60 * 1000;
+const PERF_MAX_WRITES = 40; // per request, includes final checkpoint
+function perfAdmit_(p) {
+  let lock = null, acquired = false;
+  try {
+    if (!p || !['Digiwave-Tuning01','DIAGNOSTIC_TEST','DIGIWAVE_DIAGNOSTIC_TEST'].includes(p.ua)) return;
+    const props = PropertiesService.getScriptProperties();
+    if (props.getProperty('PERF_PERSIST') !== 'true') return;
+    // Brief admission only; never hold this lock during verification or trace writes.
+    lock = LockService.getScriptLock();
+    acquired = lock.tryLock(500);
+    if (!acquired) { console.warn('DIGIWAVE_PERF admission skipped: lock busy'); return; }
+    const session = JSON.parse(props.getProperty(PERF_SESSION_KEY) || 'null');
+    if (!session || Date.now() >= session.until || session.used >= PERF_MAX_REQUESTS) return;
+    session.used++;
+    props.setProperty(PERF_SESSION_KEY, JSON.stringify(session));
+    perfContext_.persist = {props:props, key:PERF_TRACE_PREFIX+perfContext_.id,
+      session:session.id, writes:0, history:[], writeMs:0, failures:0};
+  } catch (ignore) { /* fail open: no diagnostic admission */ }
+  finally { if (acquired) { try { lock.releaseLock(); } catch (ignore) {} } }
+}
+function perfPersist_(entry) {
+  const t = perfContext_ && perfContext_.persist;
+  if (!t) return;
+  // Fixed internal stage names only; never store parameters, response, identity or errors.
+  const stage = entry.stage;
+  const final = stage === 'VERIFY_END';
+  const important = /^(VERIFY_START|VERIFY_ERROR|VERIFY_END|EVENT_STATUS_(START|END)|SETTINGS_SELECT_SHEET_(START|END)|SETTINGS_READ_(START|END)|EVENT_(ENDED|NAME)_READ_START|LOOKUP_(START|END)|PESERTA_(OPEN|READ)_(START|END)|MITRA_(OPEN_SELECT|READ)_(START|END)|PRIVATE_(OPEN|READ)_(START|END)|LOG_(SELECT_SHEET|LAST_ROW|INDEX_READ|APPEND_ROW)_(START|END)|LOG_INDEX_END|LOCK_(WAIT|RELEASE)_(START|END)|CACHE_(peserta|mitra|reg|logidx)_(COUNT|GETALL|PUTALL)_START|CACHE_(peserta|mitra|reg|logidx)_(HIT|MISS|ERROR)|RESPONSE_BUILD_START)$/.test(stage) || /_ERROR$/.test(stage);
+  if (!important || (!final && t.writes >= PERF_MAX_WRITES-1) || t.writes >= PERF_MAX_WRITES) return;
+  t.writes++;
+  t.history.push([entry.seq,stage,entry.elapsedMs]);
+  // Keep first checkpoint + 19 most recent, with a bounded payload (< 4 KB).
+  if (t.history.length > 20) t.history.splice(1,1);
+  const record = {tag:'DIGIWAVE_PERF_TRACE',rid:entry.rid,session:t.session,
+    startedUtc:new Date(perfContext_.start).toISOString(),last:stage,elapsedMs:entry.elapsedMs,
+    state:final?'EXITED':'IN_PROGRESS',writes:t.writes,priorWriteMs:t.writeMs,
+    priorWriteFailures:t.failures,history:t.history};
+  const before=Date.now();
+  try { t.props.setProperty(t.key,JSON.stringify(record)); }
+  catch (ignore) { t.failures++; }
+  finally { t.writeMs+=Date.now()-before; }
+}
+// Run from editor only. Start after previous session is drained and traces exported/cleared.
+function startPerfTraces() {
+  const props=PropertiesService.getScriptProperties();
+  if (props.getProperty('PERF_DEBUG')!=='true' || props.getProperty('PERF_PERSIST')!=='true') throw new Error('Set PERF_DEBUG and PERF_PERSIST to true first.');
+  const lock=LockService.getScriptLock(); lock.waitLock(2000);
+  try {
+    const all=props.getProperties();
+    const old=JSON.parse(all[PERF_SESSION_KEY]||'null');
+    if (old && Date.now()<old.until+PERF_DRAIN_MS) throw new Error('Previous session still active or draining.');
+    if (Object.keys(all).some(k=>k.indexOf(PERF_TRACE_PREFIX)===0)) throw new Error('Export and clear old traces first.');
+    // Conservative headroom for existing archive manifests and bounded diagnostic records.
+    const bytes=Object.keys(all).reduce((n,k)=>n+4*(k.length+all[k].length),0);
+    if (bytes>220000) throw new Error('Insufficient conservative Script Properties headroom.');
+    const session={id:Utilities.getUuid(),until:Date.now()+PERF_SESSION_MS,used:0};
+    props.setProperty(PERF_SESSION_KEY,JSON.stringify(session));
+    console.log(JSON.stringify({tag:'DIGIWAVE_PERF_SESSION',id:session.id,untilUtc:new Date(session.until).toISOString(),maxRequests:PERF_MAX_REQUESTS}));
+  } finally {lock.releaseLock();}
+}
+function stopPerfTraces() {
+  const props=PropertiesService.getScriptProperties(), lock=LockService.getScriptLock(); lock.waitLock(2000);
+  try {
+    const s=JSON.parse(props.getProperty(PERF_SESSION_KEY)||'null');
+    if(s){s.until=Math.min(s.until,Date.now());props.setProperty(PERF_SESSION_KEY,JSON.stringify(s));}
+    console.log('DIGIWAVE_PERF session stopped; existing executions may still write traces.');
+  } finally {lock.releaseLock();}
+}
+function showPerfTraces() {
+  const all=PropertiesService.getScriptProperties().getProperties();
+  const keys=Object.keys(all).filter(k=>k.indexOf(PERF_TRACE_PREFIX)===0).sort();
+  const s=JSON.parse(all[PERF_SESSION_KEY]||'null');
+  console.log(JSON.stringify({tag:'DIGIWAVE_PERF_SUMMARY',admitted:s?s.used:0,records:keys.length}));
+  keys.forEach(k=>{try{console.log(JSON.stringify(JSON.parse(all[k])));}catch(ignore){console.warn('Invalid diagnostic record');}});
+}
+function clearPerfTraces() {
+  const props=PropertiesService.getScriptProperties(), lock=LockService.getScriptLock();lock.waitLock(2000);
+  try {
+    const all=props.getProperties(), s=JSON.parse(all[PERF_SESSION_KEY]||'null');
+    if(s && Date.now()<s.until+PERF_DRAIN_MS) throw new Error('Stop session and allow 8 minutes for in-flight executions before clearing.');
+    const keys=Object.keys(all).filter(k=>k.indexOf(PERF_TRACE_PREFIX)===0);
+    keys.forEach(k=>props.deleteProperty(k));
+    props.deleteProperty(PERF_SESSION_KEY);
+    console.log('DIGIWAVE_PERF cleared '+keys.length+' diagnostic records only.');
+  } finally {lock.releaseLock();}
+}
+// ===== END TUNING 02.1 =====
+
+
 function doGet(e) {
   const p = (e && e.parameter) || {};
   let out;
+  if (p.action === 'verify') perfBegin_(p);
+  try {
   try {
     if (p.action === 'verify') out = verify_(p);
     else if (p.action === 'summary') out = summary_();
@@ -143,14 +288,20 @@ function doGet(e) {
     else if (p.action === 'serah') out = serah_(p);
     else out = { ok: true, msg: 'API verifikasi Digiwave 2026 aktif' };
   } catch (err) {
+    perfMark_('VERIFY_ERROR');
     out = { ok: false, error: String(err) };
   }
-  const json = JSON.stringify(out);
+  const json = perfStep_('JSON_SERIALIZE', () => JSON.stringify(out));
+  perfMark_('RESPONSE_BUILD_START');
   if (p.callback && /^[\w$.]+$/.test(p.callback)) {
     return ContentService.createTextOutput(p.callback + '(' + json + ')')
       .setMimeType(ContentService.MimeType.JAVASCRIPT);
   }
   return ContentService.createTextOutput(json).setMimeType(ContentService.MimeType.JSON);
+  } finally {
+    perfMark_('VERIFY_END');
+    perfContext_ = null;
+  }
 }
 
 // POST (dipakai halaman verifikasi untuk mengirim TTE — terlalu besar untuk GET/JSONP).
@@ -199,9 +350,9 @@ function isOk_(h) { return h === 'Disetujui' || h === 'Isi Form Registrasi'; }
 function pesertaRows_(fresh) {
   const hit = fresh ? null : cGet_('peserta');     // SESUDAH: pakai cache bila ada (TTL 60 dtk)
   if (hit) return hit;
-  const ss = SpreadsheetApp.openById(PESERTA_ID);
-  const sh = ss.getSheets().find(function (s) { return s.getSheetId() === PESERTA_GID; }) || ss.getSheets()[0];
-  const v = sh.getDataRange().getDisplayValues();
+  const ss = perfStep_('PESERTA_OPEN', () => SpreadsheetApp.openById(PESERTA_ID));
+  const sh = perfStep_('PESERTA_SELECT_SHEET', () => ss.getSheets().find(function (s) { return s.getSheetId() === PESERTA_GID; }) || ss.getSheets()[0]);
+  const v = perfStep_('PESERTA_READ', () => sh.getDataRange().getDisplayValues());
   const h = v[0].map(function (x) { return String(x).toLowerCase(); });
   function ci(re, fb) { const i = h.findIndex(function (x) { return re.test(x); }); return i < 0 ? fb : i; }
   const C = { nama: ci(/nama/, 1), nip: ci(/nip/, 2), sat: ci(/satuan|satker|unit/, 3), hadir: ci(/kehadiran|konfirmasi/, 5) };
@@ -224,8 +375,8 @@ function isWa_(raw) { const d = norm_(raw); return /^(62|0)?8\d{7,11}$/.test(d);
 function mitraRows_(fresh) {
   const hit = fresh ? null : cGet_('mitra');       // SESUDAH: pakai cache bila ada (TTL 60 dtk)
   if (hit) return hit;
-  const sh = SpreadsheetApp.openById(MITRA_ID).getSheets()[0];
-  const v = sh.getDataRange().getDisplayValues();
+  const sh = perfStep_('MITRA_OPEN_SELECT', () => SpreadsheetApp.openById(MITRA_ID).getSheets()[0]);
+  const v = perfStep_('MITRA_READ', () => sh.getDataRange().getDisplayValues());
   const h = v[0].map(function (x) { return String(x).toLowerCase(); });
   function ci(re, fb) { const i = h.findIndex(function (x) { return re.test(x); }); return i < 0 ? fb : i; }
   const C = { nama: ci(/nama/, 1), ins: ci(/instansi|perusahaan|lembaga/, 3), wa: ci(/whatsapp|\bwa\b|telepon|ponsel|hp/, 4) };
@@ -237,8 +388,8 @@ function mitraRows_(fresh) {
 }
 
 function logSheet_() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  let sh = ss.getSheetByName(LOG_SHEET);
+  const ss = perfStep_('LOG_ACTIVE_BOOK', () => SpreadsheetApp.getActiveSpreadsheet());
+  let sh = perfStep_('LOG_SELECT_SHEET', () => ss.getSheetByName(LOG_SHEET));
   if (!sh) {
     sh = ss.insertSheet(LOG_SHEET);
     sh.appendRow(['Waktu', 'NIP', 'Nama', 'Satuan Kerja', 'Hasil', 'Verifikasi ke-', 'Perangkat', 'Kategori', 'Kode', 'NoSeminarKit', 'WhatsApp', 'TTE']);
@@ -249,13 +400,13 @@ function logSheet_() {
   }
   // tambahkan kolom Kategori & Kode pada sheet lama
   // SESUDAH: judul kolom cukup dicek sekali per 6 jam, bukan di setiap permintaan
-  if (cache_().get('hdr_ok')) return sh;
-  const h = sh.getRange(1, 8, 1, 5).getValues()[0];
+  if (perfStep_('LOG_HEADER_CACHE', () => cache_().get('hdr_ok'))) return sh;
+  const h = perfStep_('LOG_HEADER_READ', () => sh.getRange(1, 8, 1, 5).getValues()[0]);
   if (h[0] !== 'Kategori' || h[1] !== 'Kode' || h[2] !== 'NoSeminarKit' || h[3] !== 'WhatsApp' || h[4] !== 'TTE') {
     sh.getRange(1, 8, 1, 5).setValues([['Kategori', 'Kode', 'NoSeminarKit', 'WhatsApp', 'TTE']]);
     sh.getRange('J:K').setNumberFormat('@');
   }
-  cache_().put('hdr_ok', '1', CACHE_TTL.hdr);
+  perfStep_('LOG_HEADER_CACHE_PUT', () => cache_().put('hdr_ok', '1', CACHE_TTL.hdr));
   return sh;
 }
 
@@ -263,10 +414,10 @@ function logSheet_() {
 // Indeks ringkas tiap baris log: [waktu(ms), NIP/ID, Hasil, Kategori, Kode, NoSeminarKit].
 // Hanya kolom yang dipakai untuk "Verifikasi ke-N", "pertama disetujui" & nomor seminar kit.
 function logIdx_(sh) {
-  const n = Math.max(0, sh.getLastRow() - 1);      // getLastRow() murah: tidak membaca isi sel
+  const n = Math.max(0, perfStep_('LOG_LAST_ROW', () => sh.getLastRow()) - 1);      // getLastRow() murah: tidak membaca isi sel
   const hit = cGet_('logidx');
   if (hit && hit.length === n) return hit;          // jumlah baris sama → cache masih sesuai sheet
-  const idx = n ? sh.getRange(2, 1, n, 10).getValues().map(function (r) {   // sekali baca seluruh rentang
+  const idx = n ? perfStep_('LOG_INDEX_READ', () => sh.getRange(2, 1, n, 10).getValues()).map(function (r) {   // sekali baca seluruh rentang
     return [(r[0] instanceof Date) ? r[0].getTime() : null, String(r[1]), String(r[4]), String(r[7]), String(r[8]), String(r[9])];
   }) : [];
   cPut_('logidx', idx, CACHE_TTL.logidx);
@@ -276,11 +427,11 @@ function logIdx_(sh) {
 function asRow_(x) { return [x[0] ? new Date(x[0]) : '', x[1], '', '', x[2], '', '', x[3], x[4], x[5], '']; }
 // Tulis 1 baris log + perbarui cache di memori (cache di-refresh setelah WRITE, tanpa baca ulang sheet).
 function logAppend_(sh, idx, row) {
-  sh.appendRow(row);
+  perfStep_('LOG_APPEND_ROW', () => sh.appendRow(row));
   const unq = function (v) { return String(v).replace(/^'/, ''); };
   idx.push([row[0].getTime(), unq(row[1]), row[4], row[7], row[8], unq(row[9])]);
   cPut_('logidx', idx, CACHE_TTL.logidx);
-  cDel_(['logresp']);
+  perfStep_('LOG_CACHE_INVALIDATE', () => cDel_(['logresp']));
 }
 
 // Cari data seseorang dari NIP / No. WA (TIDAK menulis apa pun).
@@ -293,9 +444,9 @@ function lookup_(raw, category) {
     kat = 'Mitra';
     const wa = normWa_(raw);
     kode = waCode_(wa); id = maskWa_(wa); waM = maskWa_(wa);
-    let m = mitraRows_().filter(function (r) { return r.wa === wa; });
+    let m = perfStep_('MITRA_ROWS', () => mitraRows_()).filter(function (r) { return r.wa === wa; });
     // tidak ada di cache → baca ulang sekali (mungkin baru mengisi Google Form < 60 dtk lalu)
-    if (!m.length) m = mitraRows_(true).filter(function (r) { return r.wa === wa; });
+    if (!m.length) m = perfStep_('MITRA_ROWS_FRESH', () => mitraRows_(true)).filter(function (r) { return r.wa === wa; });
     if (m.length) { status = 'ok'; who = { nama: m[m.length - 1].nama, sat: m[m.length - 1].ins }; }
     else {
       const w = regFind_(function (r) { return r.wa === wa && (category !== 'Mitra' || katN_(r.kat) === 'Mitra'); });   // terdaftar lewat Form Registrasi
@@ -308,9 +459,9 @@ function lookup_(raw, category) {
   } else {
     // ---- PEGAWAI: cocokkan NIP ----
     kat = 'Internal'; id = nip;
-    let rows = pesertaRows_().filter(function (r) { return r.nip === nip; });
+    let rows = perfStep_('PESERTA_ROWS', () => pesertaRows_()).filter(function (r) { return r.nip === nip; });
     // belum ditemukan / belum Offline di cache → baca ulang sekali sebelum menolak
-    if (!rows.some(function (r) { return /off/i.test(r.hadir); })) rows = pesertaRows_(true).filter(function (r) { return r.nip === nip; });
+    if (!rows.some(function (r) { return /off/i.test(r.hadir); })) rows = perfStep_('PESERTA_ROWS_FRESH', () => pesertaRows_(true)).filter(function (r) { return r.nip === nip; });
     who = rows[0] || null;
     if (rows.length) {
       const off = rows.find(function (r) { return /off/i.test(r.hadir); });
@@ -344,29 +495,31 @@ function merge_(a, b) { Object.keys(b).forEach(function (k) { a[k] = b[k]; }); r
 
 // GET action=verify: hanya MEMERIKSA. Ditemukan → belum dicatat (menunggu TTE + Registrasi).
 function verify_(p) {
-  const closed=closedEvent_(); if(closed) return closed;
+  const closed=perfStep_('EVENT_STATUS', () => closedEvent_()); if(closed) return closed;
   const raw = String(p.nip || '');
   if (norm_(raw).length < 5) return { ok: false, error: 'NIP / nomor tidak valid' };
   if(p.category==='Mitra' && !/^08\d{8,11}$/.test(normWa_(raw))) return {ok:false,error:'Nomor WhatsApp tidak valid.'};
-  const L = lookup_(raw, p.category);
+  const L = perfStep_('LOOKUP', () => lookup_(raw, p.category));
+  perfMark_(L.status === 'ok' ? 'LOOKUP_OK' : L.status === 'online' ? 'LOOKUP_ONLINE' : 'LOOKUP_NOTFOUND');
   if((p.category==='Internal' || p.category==='Mitra') && L.kat!==p.category) return {ok:false,error:'Kategori peserta tidak sesuai.'};
-  const sh = logSheet_();
+  const sh = perfStep_('LOG_SHEET', () => logSheet_());
   if (L.status === 'ok') {
-    const a = already_(prevOf_(logIdx_(sh).map(asRow_), L));
+    const rows = perfStep_('LOG_INDEX', () => logIdx_(sh));
+    const a = perfStep_('CHECK_ALREADY', () => already_(prevOf_(rows.map(asRow_), L)));
     if (a) return merge_({ ok: true, status: 'already', kit: a.kit, firstOk: a.t }, whoOut_(L));
     return merge_({ ok: true, status: 'found' }, whoOut_(L));      // ← TIDAK dicatat
   }
   // ditolak (online / belum konfirmasi) → tetap dicatat seperti sebelumnya (tanpa TTE)
-  const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
+  const lock = perfStep_('LOCK_GET', () => LockService.getScriptLock());
+  perfStep_('LOCK_WAIT', () => lock.waitLock(20000));
   try {
-    const closedNow=closedEvent_(); if(closedNow) return closedNow;
-    const idx = logIdx_(sh), prev = prevOf_(idx.map(asRow_), L), ke = prev.length + 1;
+    const closedNow=perfStep_('EVENT_STATUS', () => closedEvent_()); if(closedNow) return closedNow;
+    const idx = perfStep_('LOG_INDEX', () => logIdx_(sh)), prev = prevOf_(idx.map(asRow_), L), ke = prev.length + 1;
     const label = { online: 'Ditolak - terdaftar online', notfound: 'Ditolak - belum konfirmasi' }[L.status];
     logAppend_(sh, idx, [new Date(), "'" + L.id, L.who ? L.who.nama : '', L.who ? L.who.sat : '', label, ke, String(p.ua || '').slice(0, 150), L.kat, L.kode, '', '', '']);
     return merge_({ ok: true, status: L.status, ke: ke }, whoOut_(L));
   } finally {
-    lock.releaseLock();
+    perfStep_('LOCK_RELEASE', () => lock.releaseLock());
   }
 }
 
@@ -608,8 +761,8 @@ function serah_(p) {
 
 // ---------- BUKA / TUTUP REGISTRASI ----------
 function setSheet_() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  let sh = ss.getSheetByName(SET_SHEET);
+  const ss = perfStep_('SETTINGS_ACTIVE_BOOK', () => SpreadsheetApp.getActiveSpreadsheet());
+  let sh = perfStep_('SETTINGS_SELECT_SHEET', () => ss.getSheetByName(SET_SHEET));
   if (!sh) {
     sh = ss.insertSheet(SET_SHEET);
     sh.getRange(1, 1, 2, 2).setValues([['Registrasi', 'Diubah'], ['Tutup', new Date()]]);
@@ -620,10 +773,10 @@ function setSheet_() {
 
 const EVENT_DEFAULT = 'Acara Puncak Digiwave 2026';
 function eventStatus_() {
-  const row = setSheet_().getRange(2, 1, 1, 2).getValues()[0];
-  const cfg = PropertiesService.getScriptProperties();
-  const ended = cfg.getProperty('EVENT_ENDED') === '1';
-  return {ok:true, open:!ended && String(row[0]).trim().toLowerCase()==='buka', ended:ended, eventName:cfg.getProperty('EVENT_NAME') || EVENT_DEFAULT, changedAt:row[1] instanceof Date ? row[1].getTime() : null};
+  const row = perfStep_('SETTINGS_READ', () => setSheet_().getRange(2, 1, 1, 2).getValues()[0]);
+  const cfg = perfStep_('EVENT_PROPERTIES', () => PropertiesService.getScriptProperties());
+  const ended = perfStep_('EVENT_ENDED_READ', () => cfg.getProperty('EVENT_ENDED')) === '1';
+  return {ok:true, open:!ended && String(row[0]).trim().toLowerCase()==='buka', ended:ended, eventName:perfStep_('EVENT_NAME_READ', () => cfg.getProperty('EVENT_NAME')) || EVENT_DEFAULT, changedAt:row[1] instanceof Date ? row[1].getTime() : null};
 }
 function regOpen_() { return eventStatus_().open; }
 function closedEvent_() { const s=eventStatus_(); return s.open ? null : {ok:true,status:'closed',open:false,ended:s.ended,eventName:s.eventName,changedAt:s.changedAt}; }
@@ -655,9 +808,9 @@ function idCode_(d) { return hash_('id:' + d).slice(0, 16); }
 
 // Sheet PRIVAT berisi data lengkap Form Registrasi (NIP/NIK & WhatsApp tidak masuk ke log publik)
 function regData_() {
-  const props = PropertiesService.getScriptProperties();
+  const props = perfStep_('PRIVATE_PROPERTIES', () => PropertiesService.getScriptProperties());
   let id = props.getProperty('REG_DATA_ID'), ss = null;
-  if (id) { try { ss = SpreadsheetApp.openById(id); } catch (e) { ss = null; } }
+  if (id) { try { ss = perfStep_('PRIVATE_OPEN', () => SpreadsheetApp.openById(id)); } catch (e) { ss = null; } }
   if (!ss) {
     ss = SpreadsheetApp.create('Registrasi Langsung Digiwave 2026');
     props.setProperty('REG_DATA_ID', ss.getId());
@@ -673,8 +826,8 @@ function regData_() {
 function regRows_() {
   const hit = cGet_('reg');                        // SESUDAH: cache 10 menit, dihapus setiap walkin menulis
   if (hit) return hit;
-  const sh = regData_(), last = sh.getLastRow();
-  const rows = last < 2 ? [] : sh.getRange(2, 1, last - 1, 7).getValues().map(function (r) {
+  const sh = perfStep_('PRIVATE_SHEET', () => regData_()), last = perfStep_('PRIVATE_LAST_ROW', () => sh.getLastRow());
+  const rows = last < 2 ? [] : perfStep_('PRIVATE_READ', () => sh.getRange(2, 1, last - 1, 7).getValues()).map(function (r) {
     return { kat: String(r[2]), id: norm_(r[3]), nama: String(r[4]), sat: String(r[5]), wa: normWa_(r[6]) };
   });
   cPut_('reg', rows, CACHE_TTL.reg);
