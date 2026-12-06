@@ -1,5 +1,5 @@
 /**
- * LAST UPDATE: 06 Dec 2026 20:44:03 WIB - Tuning 02.1: Diagnostic Trace Persistence (baseline Tuning 02)
+ * LAST UPDATE: 07 Dec 2026 06:36:29 WIB - Tuning 04A.2: Registration Session Optimization; baseline 06 Dec 2026 20:44:03 WIB - Tuning 02.1: Diagnostic Trace Persistence (baseline Tuning 02)
  * PERF_PERSIST=true + PERF_DEBUG=true + sesi editor aktif: trace terbatas untuk UA pengujian.
  * Maksimum 50 request/sesi, 10 menit penerimaan; tidak ada perubahan API bisnis.
  * BASELINE TUNING 02: 06 Dec 2026 19:28:27 WIB
@@ -59,7 +59,7 @@
  *                     modul Seminar Kit mengarsipkan data penerimanya (password yang sama), serta membersihkan
  *                     data Form Registrasi (Sheet privat + baris tambahan di Sheet Form Konfirmasi).
  *  - action=status  : status registrasi (Buka/Tutup) dari tab "Pengaturan".
- *  - action=setreg  : buka / tutup registrasi (butuh password). Saat Tutup, verifikasi ditolak & tidak dicatat.
+ *  - action=setreg  : buka / tutup registrasi (butuh password). Saat Tutup, sesi baru ditolak; sesi sah yang sudah diterbitkan dapat selesai.
  *
  * PASSWORD RESET disimpan di Project Settings → Script Properties dengan nama RESET_PASSWORD
  * (tidak ditulis di kode ini).
@@ -282,7 +282,7 @@ function doGet(e) {
     else if (p.action === 'authview') out = checkPwd_(p.h, 'LIHAT_PASSWORD');
     else if (p.action === 'reset') out = {ok:false,error:'Perbarui dashboard: Reset Log sekarang memakai POST.'};
     else if (p.action === 'walkin') out = { ok: false, error: 'Halaman perlu diperbarui (TTE wajib). Muat ulang halaman lalu coba lagi.' };
-    else if (p.action === 'status') out = eventStatus_();
+    else if (p.action === 'status') out = p.admit ? admissionStatus_(p.admit) : eventStatus_();
     else if (p.action === 'setreg') out = setReg_(p);
     else if (p.action === 'kitauth') out = checkPin_(p.h);
     else if (p.action === 'serah') out = serah_(p);
@@ -495,7 +495,7 @@ function merge_(a, b) { Object.keys(b).forEach(function (k) { a[k] = b[k]; }); r
 
 // GET action=verify: hanya MEMERIKSA. Ditemukan → belum dicatat (menunggu TTE + Registrasi).
 function verify_(p) {
-  const closed=perfStep_('EVENT_STATUS', () => closedEvent_()); if(closed) return closed;
+  const closed=perfStep_(Object.prototype.hasOwnProperty.call(p,'regSession')?'REG_SESSION':'EVENT_STATUS', () => registrationGate_(p,p.category)); if(closed) return closed;
   const raw = String(p.nip || '');
   if (norm_(raw).length < 5) return { ok: false, error: 'NIP / nomor tidak valid' };
   if(p.category==='Mitra' && !/^08\d{8,11}$/.test(normWa_(raw))) return {ok:false,error:'Nomor WhatsApp tidak valid.'};
@@ -513,7 +513,7 @@ function verify_(p) {
   const lock = perfStep_('LOCK_GET', () => LockService.getScriptLock());
   perfStep_('LOCK_WAIT', () => lock.waitLock(20000));
   try {
-    const closedNow=perfStep_('EVENT_STATUS', () => closedEvent_()); if(closedNow) return closedNow;
+    const closedNow=perfStep_(Object.prototype.hasOwnProperty.call(p,'regSession')?'REG_SESSION':'EVENT_STATUS', () => registrationGate_(p,p.category)); if(closedNow) return closedNow;
     const idx = perfStep_('LOG_INDEX', () => logIdx_(sh)), prev = prevOf_(idx.map(asRow_), L), ke = prev.length + 1;
     const label = { online: 'Ditolak - terdaftar online', notfound: 'Ditolak - belum konfirmasi' }[L.status];
     logAppend_(sh, idx, [new Date(), "'" + L.id, L.who ? L.who.nama : '', L.who ? L.who.sat : '', label, ke, String(p.ua || '').slice(0, 150), L.kat, L.kode, '', '', '']);
@@ -525,7 +525,7 @@ function verify_(p) {
 
 // POST action=register: TTE wajib → catat "Disetujui" + No. Seminar Kit + tautan TTE.
 function register_(b) {
-  const closed=closedEvent_(); if(closed) return closed;
+  const closed=registrationGate_(b,b.category); if(closed) return closed;
   const raw = String(b.nip || '');
   if (norm_(raw).length < 5) return { ok: false, error: 'NIP / nomor tidak valid' };
   const blob = tteBlob_(b.ttd);
@@ -541,7 +541,7 @@ function register_(b) {
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
-    const closedNow=closedEvent_(); if(closedNow) return closedNow;
+    const closedNow=registrationGate_(b,b.category); if(closedNow) return closedNow;
     const idx = logIdx_(sh), all = idx.map(asRow_), prev = prevOf_(all, L);
     const a = already_(prev);                                       // cek ulang (tekan dua kali / HP lain)
     if (a) return merge_({ ok: true, status: 'already', kit: a.kit, firstOk: a.t }, whoOut_(L));
@@ -778,6 +778,51 @@ function eventStatus_() {
   const ended = perfStep_('EVENT_ENDED_READ', () => cfg.getProperty('EVENT_ENDED')) === '1';
   return {ok:true, open:!ended && String(row[0]).trim().toLowerCase()==='buka', ended:ended, eventName:perfStep_('EVENT_NAME_READ', () => cfg.getProperty('EVENT_NAME')) || EVENT_DEFAULT, changedAt:row[1] instanceof Date ? row[1].getTime() : null};
 }
+// ===== TUNING 04A.2: SESSION REGISTRASI (30 menit, server-signed) =====
+// Hanya Step 1 meminta admission; token tidak mengandung NIP/WA/nama.
+// Token bearer dibatasi kategori, masa berlaku dan generasi data aktif.
+const REG_SESSION_SECRET = 'DW_REG_SESSION_SECRET';
+const REG_SESSION_MS = 30 * 60 * 1000;
+function rotateRegSession_() {
+  PropertiesService.getScriptProperties().setProperty(REG_SESSION_SECRET, Utilities.getUuid()+Utilities.getUuid());
+}
+function regSessionSignature_(body, secret) {
+  return Utilities.computeHmacSha256Signature(body,secret,Utilities.Charset.UTF_8)
+    .map(b=>('0'+(b&255).toString(16)).slice(-2)).join('');
+}
+function admissionStatus_(category) {
+  if(!['Internal','Eksternal','Mitra'].includes(category)) return {ok:false,error:'Kategori peserta tidak valid.'};
+  // Sinkron dengan penutupan/reset; tidak ada lock baru pada alur verify/register.
+  const lock=LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const s=eventStatus_(); if(!s.open) return s;
+    const props=PropertiesService.getScriptProperties();
+    let secret=props.getProperty(REG_SESSION_SECRET);
+    if(!secret){rotateRegSession_();secret=props.getProperty(REG_SESSION_SECRET);}
+    const body=[String(Date.now()+REG_SESSION_MS),category,Utilities.getUuid()].join('.');
+    s.regSession=body+'.'+regSessionSignature_(body,secret);
+    s.sessionTtlMs=REG_SESSION_MS;
+    return s;
+  } finally {lock.releaseLock();}
+}
+function registrationGate_(p, category) {
+  // Kompatibilitas klien lama/PowerShell: tanpa token tetap menggunakan status aktual.
+  // Token yang dikirim tetapi tidak valid TIDAK boleh fallback ke status buka.
+  if(!Object.prototype.hasOwnProperty.call(p,'regSession')) return closedEvent_();
+  const denied={ok:false,status:'session_expired',error:'Sesi registrasi tidak valid atau sudah berakhir. Kembali ke pilihan kepesertaan.'};
+  const t=typeof p.regSession==='string'?p.regSession:'';
+  const parts=t.split('.');
+  if(t.length>160 || parts.length!==4 || !/^\d{13}$/.test(parts[0]) || parts[1]!==category ||
+     !['Internal','Eksternal','Mitra'].includes(category) || !/^[a-f0-9-]{36}$/i.test(parts[2]) ||
+     !/^[a-f0-9]{64}$/.test(parts[3]) || Number(parts[0])<=Date.now()) return denied;
+  const secret=PropertiesService.getScriptProperties().getProperty(REG_SESSION_SECRET);
+  if(!secret) return denied;
+  const sig=regSessionSignature_(parts.slice(0,3).join('.'),secret);
+  let diff=0; for(let i=0;i<64;i++) diff|=sig.charCodeAt(i)^parts[3].charCodeAt(i);
+  return diff===0?null:denied;
+}
+// ===== END TUNING 04A.2 =====
+
 function regOpen_() { return eventStatus_().open; }
 function closedEvent_() { const s=eventStatus_(); return s.open ? null : {ok:true,status:'closed',open:false,ended:s.ended,eventName:s.eventName,changedAt:s.changedAt}; }
 function setReg_(p) {
@@ -796,7 +841,7 @@ function setEvent_(p) {
   const name=String(p.eventName||'').trim();
   if(!name || name.length>120 || /[\x00-\x1f]/.test(name)) return {ok:false,error:'Nama acara harus 1–120 karakter tanpa baris baru.'};
   const lock=LockService.getScriptLock(); lock.waitLock(20000);
-  try {PropertiesService.getScriptProperties().setProperty('EVENT_NAME',name);return eventStatus_();}
+  try {const props=PropertiesService.getScriptProperties();if((props.getProperty('EVENT_NAME')||EVENT_DEFAULT)!==name)rotateRegSession_();props.setProperty('EVENT_NAME',name);return eventStatus_();}
   finally {lock.releaseLock();}
 }
 
@@ -836,7 +881,7 @@ function regRows_() {
 function regFind_(fn) { const rows = regRows_().filter(fn); return rows.length ? rows[rows.length - 1] : null; }
 
 function walkin_(p) {
-  const closed=closedEvent_(); if(closed) return closed;
+  const closed=registrationGate_(p,p.peserta); if(closed) return closed;
   const peserta = String(p.peserta || '');
   const kat = (peserta === 'Internal' || peserta === 'Eksternal' || peserta === 'Mitra') ? peserta : '';
   const idn = norm_(p.id), nama = String(p.nama || '').trim().slice(0, 120), sat = String(p.sat || '').trim().slice(0, 200);
@@ -857,7 +902,7 @@ function walkin_(p) {
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
-    const closedNow=closedEvent_(); if(closedNow) return closedNow;
+    const closedNow=registrationGate_(p,p.peserta); if(closedNow) return closedNow;
     // 1) simpan data lengkap ke sheet privat (sekali per orang)
     const already = kat === 'Mitra'
       ? regFind_(function (r) { return katN_(r.kat) === 'Mitra' && r.wa === wa; })
@@ -905,14 +950,14 @@ function walkin_(p) {
 // Evaluasi 33: KOMDIGI tanpa NIP; identitas unik WA dalam kategori Eksternal.
 const KOMDIGI_UNITS = ["Menteri Komunikasi dan Digital", "Wakil Menteri Komunikasi dan Digital", "Staf Ahli dan Staf Khusus Menteri Komunikasi dan Digital", "Sekretariat Jenderal", "Inspektorat Jenderal", "Direktorat Jenderal Teknologi Pemerintah Digital", "Direktorat Jenderal Ekosistem Digital", "Direktorat Jenderal Pengawasan Ruang Digital", "Direktorat Jenderal Komunikasi Publik dan Media", "Badan Pengembangan Sumber Daya Manusia Komunikasi dan Digital", "Badan Aksesibilitas Telekomunikasi dan Informasi"];
 function walkinKomdigi_(p) {
-  const closed=closedEvent_(); if(closed) return closed;
+  const closed=registrationGate_(p,'Eksternal'); if(closed) return closed;
   const nama=String(p.nama||'').trim().slice(0,120), sat=String(p.sat||'').trim(), wa=normWa_(p.wa);
   if(!nama || KOMDIGI_UNITS.indexOf(sat)<0) return {ok:false,error:'Nama dan satuan kerja wajib diisi dengan benar.'};
   if(!/^08\d{8,11}$/.test(wa)) return {ok:false,error:'Nomor WhatsApp tidak valid.'};
   const blob=tteBlob_(p.ttd); if(!blob) return {ok:false,error:'Tanda tangan elektronik (TTE) wajib diisi.'};
   const lock=LockService.getScriptLock(); lock.waitLock(20000);
   try {
-    const closedNow=closedEvent_(); if(closedNow) return closedNow;
+    const closedNow=registrationGate_(p,'Eksternal'); if(closedNow) return closedNow;
     const kat='Eksternal', kode=waCode_(wa), sh=logSheet_(), idx=logIdx_(sh), all=idx.map(asRow_);
     const old=regRows_().filter(r=>katN_(r.kat)===kat && r.wa===wa);
     const codes=[kode].concat(old.filter(r=>r.id).map(r=>idCode_(r.id)));
@@ -986,7 +1031,7 @@ function rbValidate_(src,m) {
     if(src[k].getParent().getId()!==m.refs[k].sourceBook || src[k].getSheetId()!==m.refs[k].sourceSheet) throw new Error('Spreadsheet/tab sumber berbeda.');
   }); return a;
 }
-function rbClose_() { setSheet_().getRange(2,1,1,2).setValues([['Tutup',new Date()]]); SpreadsheetApp.flush(); }
+function rbClose_() { rotateRegSession_(); setSheet_().getRange(2,1,1,2).setValues([['Tutup',new Date()]]); SpreadsheetApp.flush(); }
 function rbClear_(sh) { const n=sh.getLastRow(); if(n>1) sh.getRange(2,1,n-1,sh.getLastColumn()).clearContent(); }
 function rbRestoreCore_(sh,a) {
   rbClear_(sh); const n=a.rows.length-1,w=a.rows[0].length;

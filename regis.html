@@ -37,7 +37,7 @@ body.vmode #vpage{display:flex}
 .st{display:flex;justify-content:space-between;color:#1a73e8;font-weight:700;margin:14px 0 6px}.st small{color:#5b6678;font-weight:500}.track{background:#e8edf4;height:5px;border-radius:5px;margin-bottom:16px}.track i{display:block;background:#1a73e8;height:5px;border-radius:5px}.cat{background:#1976df;color:white;padding:12px;border-radius:10px;font-weight:700;margin:12px 0}.choice{display:flex;gap:8px;margin:12px 0}.choice a{flex:1;text-decoration:none;padding:15px;border-radius:12px;font-weight:700;color:white}.choice button{width:46px;border:1px solid #ddd;border-radius:10px;background:#eef3fd;font-weight:800;cursor:pointer}.help,.guidance{background:#eef5ff;padding:12px;border-radius:10px;margin:10px 0;color:#334155;font-size:13.5px}
 #choose.waiting .choice a{opacity:.55;pointer-events:none} .closed-input{width:100%;border:2px solid var(--line);border-radius:12px;padding:14px;font-size:20px;letter-spacing:.06em;text-align:center;font-family:ui-monospace,Menlo,Consolas,monospace;opacity:.5}.closed-button{opacity:.6;pointer-events:none}.vfoot[role=status]{min-height:18px}.statusdot{display:inline-block;background:#0f8a4b;width:7px;height:7px;border-radius:50%;margin-right:5px}
 </style></head><body class="vmode">
-<!-- LAST UPDATE: 05 Dec 2026 01:13:10 WIB - Evaluasi 43: cek status sebelum Step 1; hentikan polling saat acara selesai -->
+<!-- LAST UPDATE: 07 Dec 2026 06:36:29 WIB - Tuning 04A.2: Registration Session Optimization; baseline 05 Dec 2026 01:13:10 WIB - Evaluasi 43: cek status sebelum Step 1; hentikan polling saat acara selesai -->
 <div id="vpage"><div class="vcard"><h1>Registrasi Kehadiran</h1><p class="s" id="choiceEvent" hidden>Acara Puncak Digiwave 2026</p>
 <div id="choose" class="waiting hidden"><div class="st">STEP 1 <small>Jenis Kepesertaan</small></div><div class="track"><i style="width:25%"></i></div><h2 style="font-size:18px">Pilih jenis kepesertaan Anda</h2><div class="choice"><a href="regis_djid.html" style="background:#1976df;color:white">DJID <span style="float:right">›</span></a><button type="button" aria-label="Informasi DJID" aria-expanded="false" data-help="h0">?</button></div><div class="help hidden" id="h0">Pegawai Komdigi di lingkungan Direktorat Jenderal Infrastruktur Digital (DJID), Pusat, BP2Komdigi, UPT baik Balmon maupun Loka.</div><div class="choice"><a href="regis_komdigi.html" style="background:#fbc02d;color:#654400">KOMDIGI <span style="float:right">›</span></a><button type="button" aria-label="Informasi KOMDIGI" aria-expanded="false" data-help="h1">?</button></div><div class="help hidden" id="h1">Pegawai Komdigi unit kerja selain DJID, termasuk Menteri, Wamen, Staf Ahli dan Staf Khusus.</div><div class="choice"><a href="regis_mitra.html" style="background:#d32f2f;color:white">Mitra Kerja <span style="float:right">›</span></a><button type="button" aria-label="Informasi Mitra Kerja" aria-expanded="false" data-help="h2">?</button></div><div class="help hidden" id="h2">Kementerian / Lembaga Pemerintahan di luar KOMDIGI, BUMN dan Pihak Swasta.</div></div>
 <div id="closedView" class="hidden"><div class="closed-input">Belum dibuka</div><div class="btn closed-button">Verifikasi</div></div>
@@ -61,7 +61,21 @@ function jsonpGet(url,timeoutMs){
 
 var links=document.querySelectorAll('#choose a');
 function enable(on){open=on;$('choose').classList.toggle('waiting',!on);links.forEach(function(a){a.setAttribute('aria-disabled',String(!on));a.tabIndex=on?0:-1;});}
-links.forEach(function(a){a.addEventListener('click',function(e){if(!open)e.preventDefault();});});
+var sessionKey='digiwaveRegSession', admitting=false;
+function clearAdmission(){try{sessionStorage.removeItem(sessionKey);}catch(e){}}
+clearAdmission();
+links.forEach(function(a){a.addEventListener('click',function(e){
+  e.preventDefault(); if(!open||admitting)return;
+  var href=a.getAttribute('href'), category={'regis_djid.html':'Internal','regis_komdigi.html':'Eksternal','regis_mitra.html':'Mitra'}[href];
+  if(!category)return;
+  admitting=true;enable(false);clearAdmission();$('vfoot').textContent='Memeriksa status registrasi…';
+  jsonpGet(LOG_API_URL+'?action=status&admit='+encodeURIComponent(category)).then(function(d){
+    if(!d||!d.ok||!d.open||d.ended){render(d);return;}
+    if(typeof d.regSession!=='string'||!d.regSession||!Number.isFinite(d.sessionTtlMs)||d.sessionTtlMs<=0)throw Error('Sesi registrasi belum tersedia');
+    sessionStorage.setItem(sessionKey,JSON.stringify({token:d.regSession,category:category,eventName:d.eventName||eventName,expiresAt:Date.now()+d.sessionTtlMs}));
+    location.href=href;
+  }).catch(function(){clearAdmission();fail();}).finally(function(){admitting=false;last=Date.now();});
+});});
 enable(false);
 function render(d){
  if(!d||!d.ok||typeof d.open!=='boolean')throw new Error('Status acara tidak tersedia');
@@ -78,8 +92,8 @@ function render(d){
  if(ended){terminal=true;clearInterval(poll);document.removeEventListener('visibilitychange',onVisible);$('vfoot').classList.add('hidden');$('vfoot').textContent='';}else{$('vfoot').classList.remove('hidden');$('vfoot').innerHTML='<span class="statusdot"></span>Data terhubung';}
 }
 function fail(){enable(false);$('choose').classList.add('hidden');$('choiceEvent').hidden=false;$('choiceEvent').classList.remove('hidden');$('choiceEvent').textContent=eventName;$('closedView').classList.add('hidden');$('vres').className='result show closed';$('vic').textContent='✕';$('vmsg').textContent='Status registrasi belum tersedia';$('vwho').textContent='Periksa koneksi dan muat ulang halaman.';$('vfoot').textContent='Status acara belum terhubung. Periksa koneksi.';}
-function load(){if(terminal||busy)return;busy=true;jsonpGet(LOG_API_URL+'?action=status').then(render).catch(fail).finally(function(){busy=false;last=Date.now();});}
+function load(){if(terminal||busy||admitting)return;busy=true;jsonpGet(LOG_API_URL+'?action=status').then(function(d){if(!admitting)render(d);}).catch(function(){if(!admitting)fail();}).finally(function(){busy=false;last=Date.now();});}
 document.querySelectorAll('[data-help]').forEach(function(b){b.addEventListener('click',function(){var h=$(b.dataset.help), show=h.classList.contains('hidden');document.querySelectorAll('#choose .help').forEach(function(x){x.classList.add('hidden');});document.querySelectorAll('[data-help]').forEach(function(x){x.setAttribute('aria-expanded','false');});h.classList.toggle('hidden',!show);b.setAttribute('aria-expanded',String(show));});});
 function onVisible(){if(!terminal&&!document.hidden&&Date.now()-last>60000)load();}
-poll=setInterval(function(){if(!terminal&&!document.hidden)load();},60000);document.addEventListener('visibilitychange',onVisible);window.addEventListener('pageshow',function(e){if(e.persisted&&!terminal){enable(false);$('choose').classList.add('hidden');$('closedView').classList.add('hidden');$('vres').className='result';$('vfoot').textContent='Memeriksa status registrasi…';load();}});load();
+poll=setInterval(function(){if(!terminal&&!document.hidden)load();},60000);document.addEventListener('visibilitychange',onVisible);window.addEventListener('pageshow',function(e){if(e.persisted&&!terminal){clearAdmission();enable(false);$('choose').classList.add('hidden');$('closedView').classList.add('hidden');$('vres').className='result';$('vfoot').textContent='Memeriksa status registrasi…';load();}});load();
 })();</script></body></html>

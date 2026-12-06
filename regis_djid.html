@@ -361,7 +361,7 @@ body.vmode #vpage{display:flex}
 </style>
 <style>.st{display:flex;justify-content:space-between;color:#1a73e8;font-weight:700;margin:14px 0 6px}.st small{color:#5b6678;font-weight:500}.track{background:#e8edf4;height:5px;border-radius:5px;margin-bottom:16px}.track i{display:block;background:#1a73e8;height:5px;border-radius:5px}.cat{background:#1976df;color:white;padding:12px;border-radius:10px;font-weight:700;margin:12px 0}.choice{display:flex;gap:8px;margin:12px 0}.choice a{flex:1;text-decoration:none;padding:15px;border-radius:12px;font-weight:700;color:white}.choice button{width:46px;border:1px solid #ddd;border-radius:10px;background:#eef3fd;font-weight:800;cursor:pointer}.help,.guidance{background:#eef5ff;padding:12px;border-radius:10px;margin:10px 0;color:#334155;font-size:13.5px}.backstep{display:block;text-align:center;margin:16px 0;color:#1a73e8;background:none;border:0;width:100%;cursor:pointer}.vcard .backstep{font-size:14px}.vcard #frView input[readonly]{background:#f4f6fa}.vcard .result .msg{font-size:18px}</style></head>
 <body class="vmode">
-<!-- LAST UPDATE: 04 Dec 2026 23:30 WIB - Evaluasi 31: WhatsApp wajib pada Form Registrasi DJID -->
+<!-- LAST UPDATE: 07 Dec 2026 06:36:29 WIB - Tuning 04A.2: Registration Session Optimization; baseline 04 Dec 2026 23:30 WIB - Evaluasi 31: WhatsApp wajib pada Form Registrasi DJID -->
 <!-- HALAMAN VERIFIKASI (dibuka dari QR) -->
 <div id="vpage">
   <div class="vcard">
@@ -401,6 +401,11 @@ body.vmode #vpage{display:flex}
 <script>
 (function(){
 'use strict';
+var admission=null;
+try { admission=JSON.parse(sessionStorage.getItem('digiwaveRegSession')||'null'); } catch(e) {}
+if(!admission||admission.category!=='Internal'||typeof admission.token!=='string'||!admission.token||!Number.isFinite(admission.expiresAt)||admission.expiresAt<=Date.now()){
+  location.replace('regis.html');return;
+}
 // ===== KONFIGURASI =====
 var SHEET_ID = '11uyg53RsbUQqK-bgdVyq8e8flY898r07yi82ooB-HsY';
 var GID = '285352326';
@@ -546,17 +551,14 @@ function jsonpGet(url,timeoutMs){
     document.head.appendChild(s);
   });
 }
-state.regOpen=null; state.regAt=null; state.eventEnded=false; state.eventName='Acara Puncak Digiwave 2026';
+state.regOpen=true; state.regAt=null; state.eventEnded=false; state.eventName=admission.eventName||'Acara Puncak Digiwave 2026';
 function applyEvent(d){
   if(!d || !d.ok || typeof d.open!=='boolean') throw new Error('Status acara tidak tersedia');
   state.eventEnded=d.open===false&&d.ended===true; state.regOpen=d.open&&!state.eventEnded;
   if(typeof d.eventName==='string' && d.eventName.trim()) state.eventName=d.eventName;
   state.regAt=d.changedAt||null;
 }
-function loadReg(){
-  if(!LOG_API_URL) return Promise.resolve();
-  return jsonpGet(LOG_API_URL+'?action=status').then(applyEvent).catch(function(){state.regOpen=null;state.eventEnded=false;});
-}
+
 function renderReg(){
   var known=state.regOpen!==null, open=state.regOpen===true, ctl=!!LOG_API_URL;
   // halaman verifikasi
@@ -648,7 +650,7 @@ function build(a){
 
 function load(full){
   var pp=full?fetchData(SHEET_ID,GID).then(build):Promise.resolve();
-  return Promise.all([pp.catch(function(){}),loadReg()]).then(function(){
+  return Promise.all([pp.catch(function(){})]).then(function(){
     state.loadedAt=new Date(); renderReg();
     $('vfoot').textContent=state.regOpen===null?'Status acara belum terhubung. Periksa koneksi.':'Data terhubung · diperbarui '+state.loadedAt.toLocaleTimeString('id-ID');
   }).catch(function(e){ $('vfoot').textContent='Belum terhubung ke data. Periksa koneksi internet.'; throw e; });
@@ -695,7 +697,7 @@ $('vform').addEventListener('submit',function(e){
     });
   }
   if(!LOG_API_URL){ local().finally(done); return; }
-  jsonpGet(LOG_API_URL+'?action=verify&nip='+encodeURIComponent(normNip(v))+'&category=Internal&ua='+encodeURIComponent(navigator.userAgent.slice(0,150)),15000).then(function(d){
+  jsonpGet(LOG_API_URL+'?action=verify&nip='+encodeURIComponent(normNip(v))+'&category=Internal&regSession='+encodeURIComponent(admission.token)+'&ua='+encodeURIComponent(navigator.userAgent.slice(0,150)),15000).then(function(d){
     if(!d||!d.ok) throw new Error((d&&d.error)||'gagal');
     if(d.nama) d.nama=niceName(d.nama);
     var who='<b>'+esc(d.nama||'')+'</b><br>'+esc(d.satker||'');
@@ -710,8 +712,8 @@ $('vform').addEventListener('submit',function(e){
          : {k:'warn',msg:'Anda belum melakukan konfirmasi kehadiran pada tautan berikut:',note:'<a class="flink" href="'+FORM_URL+'" target="_blank" rel="noopener">'+FORM_URL+'</a>'+again};
     if(r.k==='ok') r.note+=kitBadge(d.kit,d.kategori);
     showResult(r);
-  }).catch(function(){
-    return loadReg().then(function(){renderReg();if(state.regOpen===true)showResult({k:'no',msg:'Gagal memeriksa',note:'Koneksi ke server bermasalah. Silakan coba lagi.'});});
+  }).catch(function(err){
+    showResult({k:'no',msg:'Gagal memeriksa',note:esc(err.message||'Koneksi ke server bermasalah. Silakan coba lagi.')});
   }).finally(done);
 });
 $('vnip').addEventListener('input',function(){$('vres').className='result'; state.lastNF=false; $('frOpen').classList.add('hidden'); hideSig();});
@@ -728,13 +730,13 @@ function showFound(d,key){
   setTimeout(function(){ sigPad.resize(); $('sigBox').scrollIntoView({behavior:'smooth',block:'nearest'}); },30);
 }
 function okMsg(kat){ return kat==='Mitra'?'Anda terdaftar sebagai Mitra Kerja - silahkan masuk':'Anda terdaftar offline - silahkan masuk'; }
-function showDone(d,before){ if(!d.kit || d.kategori!=='Internal') throw new Error('Hasil registrasi tidak lengkap. Hubungi petugas.'); sessionStorage.setItem('djidFinal',JSON.stringify({nama:d.nama,satker:d.satker,kit:d.kit,eventName:state.eventName})); location.replace('regis_djid_fin.html'); }
+function showDone(d,before){ if(!d.kit || d.kategori!=='Internal') throw new Error('Hasil registrasi tidak lengkap. Hubungi petugas.'); sessionStorage.setItem('djidFinal',JSON.stringify({nama:d.nama,satker:d.satker,kit:d.kit,eventName:state.eventName})); sessionStorage.removeItem('digiwaveRegSession'); location.replace('regis_djid_fin.html'); }
 $('sigReg').addEventListener('click',function(){
   if(!state.pending) return;
   if(state.regOpen!==true){ renderReg(); return; }
   var e=sigPad.check(); if(e){ sigMsg('no',e); return; }
   var b=this; b.disabled=true; b.textContent='Memproses…'; sigMsg('');
-  postJSON(LOG_API_URL,{action:'register',category:'Internal',nip:state.pending.nip,ttd:sigPad.data(),ua:navigator.userAgent.slice(0,150)},30000).then(function(d){
+  postJSON(LOG_API_URL,{action:'register',regSession:admission.token,category:'Internal',nip:state.pending.nip,ttd:sigPad.data(),ua:navigator.userAgent.slice(0,150)},30000).then(function(d){
     if(!d||!d.ok) throw new Error((d&&d.error)||'Registrasi gagal.');
     if(d.nama) d.nama=niceName(d.nama);
     if(d.status==='closed'){ hideSig(); applyEvent(d); renderReg(); return; }
@@ -788,7 +790,7 @@ $('frView').addEventListener('submit',function(e){
   var se=frPad.check(); if(se) return err(se);
   if(!LOG_API_URL) return err('Pencatatan belum aktif. Hubungi petugas registrasi.');
   var b=$('frSend'); b.disabled=true; b.textContent='Memproses…';
-  postJSON(LOG_API_URL,{action:'walkin',peserta:pes,id:(pes==='Mitra'?'':id),nama:nama,sat:sat,wa:wa,ttd:frPad.data(),ua:navigator.userAgent.slice(0,120)},30000).then(function(d){
+  postJSON(LOG_API_URL,{action:'walkin',regSession:admission.token,peserta:pes,id:(pes==='Mitra'?'':id),nama:nama,sat:sat,wa:wa,ttd:frPad.data(),ua:navigator.userAgent.slice(0,120)},30000).then(function(d){
     if(!d||!d.ok) throw new Error((d&&d.error)||'Gagal memproses registrasi.');
     if(d.status==='closed'){ applyEvent(d); renderReg(); return; }
     if(d.status==='ok'||d.status==='already'){showDone(d,d.status==='already');return;} throw new Error('Registrasi belum berhasil.');
@@ -799,12 +801,11 @@ $('frView').addEventListener('submit',function(e){
 
 var step=2;
 function setStep(n,label){step=n; $('stepNum').textContent='STEP '+n; $('stepLabel').textContent=label; $('stepBar').style.width=(n===2?50:n===3?75:90)+'%'; $('vform').classList.toggle('hidden',n!==2); $('stepBack').textContent=n===2?'← Kembali ke pilihan kepesertaan':n===4?'← Kembali':'← Kembali ke Verifikasi Identitas';}
-function backStep(){if($('sigReg').disabled||$('frSend').textContent==='Memproses…'||$('vbtn').textContent==='Memeriksa…')return;if(step===2){location.href='regis.html';return;} if(step===4){frShow(false);setStep(3,'Isi Form Registrasi');showResult({k:'warn',msg:NF_MSG,note:'Data konfirmasi kehadiran Anda tidak ditemukan. Silakan mengisi formulir registrasi dengan menekan tombol di bawah ini.'});state.lastNF=true;$('frOpen').classList.remove('hidden');return;} frShow(false);hideSig();$('frOpen').classList.add('hidden');$('vres').className='result';setStep(2,'Verifikasi Identitas');}
+function backStep(){if($('sigReg').disabled||$('frSend').textContent==='Memproses…'||$('vbtn').textContent==='Memeriksa…')return;if(step===2){sessionStorage.removeItem('digiwaveRegSession');location.href='regis.html';return;} if(step===4){frShow(false);setStep(3,'Isi Form Registrasi');showResult({k:'warn',msg:NF_MSG,note:'Data konfirmasi kehadiran Anda tidak ditemukan. Silakan mengisi formulir registrasi dengan menekan tombol di bawah ini.'});state.lastNF=true;$('frOpen').classList.remove('hidden');return;} frShow(false);hideSig();$('frOpen').classList.add('hidden');$('vres').className='result';setStep(2,'Verifikasi Identitas');}
 $('stepBack').addEventListener('click',backStep);
 setTimeout(function(){if(state.regOpen===true)$('vnip').focus()},100);
 load().catch(function(){});
-setInterval(function(){if(!document.hidden)load().catch(function(){})},REFRESH_SEC*1000);
-document.addEventListener('visibilitychange',function(){if(!document.hidden && state.loadedAt && Date.now()-state.loadedAt>REFRESH_SEC*1000)load().catch(function(){})});
+// Tuning 04A.2: tidak ada polling status di halaman kategori.
 })();
 </script>
 </body></html>
