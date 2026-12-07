@@ -1,5 +1,7 @@
 /**
- * LAST UPDATE: 07 Dec 2026 06:36:29 WIB - Tuning 04A.2: Registration Session Optimization; baseline 06 Dec 2026 20:44:03 WIB - Tuning 02.1: Diagnostic Trace Persistence (baseline Tuning 02)
+ * LAST UPDATE: 07 Dec 2026 10:39:57 WIB - Tuning 02.2: Lightweight Diagnostic Persistence; baseline Tuning 04A.2 (Version 32), 07 Dec 2026 06:36:29 WIB
+ * Trace 02.2 terpisah dari arsip diagnostik 02.1; maksimum 8 snapshot/request + 1 admission write.
+ * Timing tahap disimpan di memori; tidak menulis trace selama lock bisnis dipegang.
  * PERF_PERSIST=true + PERF_DEBUG=true + sesi editor aktif: trace terbatas untuk UA pengujian.
  * Maksimum 50 request/sesi, 10 menit penerimaan; tidak ada perubahan API bisnis.
  * BASELINE TUNING 02: 06 Dec 2026 19:28:27 WIB
@@ -143,8 +145,12 @@ function perfBegin_(p) {
   try {
     if (PropertiesService.getScriptProperties().getProperty('PERF_DEBUG') !== 'true') return;
     // ID acak internal; tidak berasal dari NIP, WA, atau parameter pengguna.
-    perfContext_ = {id: Utilities.getUuid(), start: start, seq: 0};
+    perfContext_ = {id: Utilities.getUuid(), start: start, seq: 0, timings:{}, cacheResults:{}, recent:[], inBusinessLock:false, lockHeldMs:null, admissionMs:0};
+    // Only accept a random-format correlation ID, never copy arbitrary input.
+    if (p && /^[a-f0-9]{32}$/i.test(String(p.traceId || ''))) perfContext_.clientRid=String(p.traceId).toLowerCase();
+    const admitStart=Date.now();
     perfAdmit_(p);
+    perfContext_.admissionMs=Date.now()-admitStart;
     perfMark_('VERIFY_START');
   } catch (ignore) { perfContext_ = null; }
 }
@@ -153,35 +159,50 @@ function perfMark_(stage) {
   try {
     const entry = {tag:'DIGIWAVE_PERF', rid:perfContext_.id,
       seq:++perfContext_.seq, stage:stage, elapsedMs:Date.now()-perfContext_.start};
+    if (perfContext_.clientRid) entry.clientRid=perfContext_.clientRid;
+    const c=perfContext_;
+    c.recent.push([entry.seq,stage,entry.elapsedMs]);
+    if(c.recent.length>12)c.recent.shift();
     perfPersist_(entry);
-    try { console.log(JSON.stringify(entry)); } catch (ignore) {}
+    // Cloud log remains available; defer console output inside business lock.
+    if (!c.inBusinessLock) { try { console.log(JSON.stringify(entry)); } catch (ignore) {} }
   } catch (ignore) {} // diagnostik tidak boleh mengubah hasil bisnis
 }
 function perfStep_(stage, fn) {
   if (!perfContext_) return fn();
   perfMark_(stage+'_START');
-  try {
-    const result=fn();
-    perfMark_(stage+'_END');
-    return result;
-  } catch (err) {
-    perfMark_(stage+'_ERROR'); // jangan mencatat isi exception (mungkin sensitif)
-    throw err;
+  const c=perfContext_, before=Date.now();
+  let failed=false;
+  try { return fn(); }
+  catch(err){failed=true;throw err;}
+  finally {
+    const dt=Date.now()-before;
+    try {
+      const a=c.timings[stage]||(c.timings[stage]=[0,0,0,0]);
+      a[0]++;a[1]+=dt;a[2]=Math.max(a[2],dt);if(failed)a[3]++;
+      // Lock is held immediately after successful wait; no persistent write here.
+      if(stage==='LOCK_WAIT'&&!failed){c.inBusinessLock=true;c.lockAcquiredAt=Date.now();}
+      if(stage==='LOCK_RELEASE'&&!failed){c.lockHeldMs=Date.now()-c.lockAcquiredAt;c.inBusinessLock=false;}
+      perfMark_(stage+(failed?'_ERROR':'_END'));
+    }catch(ignore){}
   }
 }
 function perfCacheResult_(key, result) {
-  if (perfContext_) perfMark_('CACHE_'+key+'_'+result);
+  if (perfContext_) {
+    try {const k=key+'_'+result;perfContext_.cacheResults[k]=(perfContext_.cacheResults[k]||0)+1;}catch(ignore){}
+    perfMark_('CACHE_'+key+'_'+result);
+  }
 }
 // ===== END TUNING 02 =====
 
 // ===== TUNING 02.1: DIAGNOSTIC TRACE PERSISTENCE =====
 // Editor-only administration. No doGet/doPost route. UA filter is NOT authentication.
-const PERF_TRACE_PREFIX = 'DW_PERF21_TRACE_';
-const PERF_SESSION_KEY = 'DW_PERF21_SESSION';
+const PERF_TRACE_PREFIX = 'DW_PERF22_TRACE_';
+const PERF_SESSION_KEY = 'DW_PERF22_SESSION';
 const PERF_MAX_REQUESTS = 50;
 const PERF_SESSION_MS = 10 * 60 * 1000;
 const PERF_DRAIN_MS = 8 * 60 * 1000;
-const PERF_MAX_WRITES = 40; // per request, includes final checkpoint
+const PERF_MAX_WRITES = 8; // snapshot writes, includes final; admission write separate
 function perfAdmit_(p) {
   let lock = null, acquired = false;
   try {
@@ -197,30 +218,34 @@ function perfAdmit_(p) {
     session.used++;
     props.setProperty(PERF_SESSION_KEY, JSON.stringify(session));
     perfContext_.persist = {props:props, key:PERF_TRACE_PREFIX+perfContext_.id,
-      session:session.id, writes:0, history:[], writeMs:0, failures:0};
+      session:session.id, writes:0, seen:{}, writeMs:0, failures:0};
   } catch (ignore) { /* fail open: no diagnostic admission */ }
   finally { if (acquired) { try { lock.releaseLock(); } catch (ignore) {} } }
 }
 function perfPersist_(entry) {
-  const t = perfContext_ && perfContext_.persist;
-  if (!t) return;
-  // Fixed internal stage names only; never store parameters, response, identity or errors.
-  const stage = entry.stage;
-  const final = stage === 'VERIFY_END';
-  const important = /^(VERIFY_START|VERIFY_ERROR|VERIFY_END|EVENT_STATUS_(START|END)|SETTINGS_SELECT_SHEET_(START|END)|SETTINGS_READ_(START|END)|EVENT_(ENDED|NAME)_READ_START|LOOKUP_(START|END)|PESERTA_(OPEN|READ)_(START|END)|MITRA_(OPEN_SELECT|READ)_(START|END)|PRIVATE_(OPEN|READ)_(START|END)|LOG_(SELECT_SHEET|LAST_ROW|INDEX_READ|APPEND_ROW)_(START|END)|LOG_INDEX_END|LOCK_(WAIT|RELEASE)_(START|END)|CACHE_(peserta|mitra|reg|logidx)_(COUNT|GETALL|PUTALL)_START|CACHE_(peserta|mitra|reg|logidx)_(HIT|MISS|ERROR)|RESPONSE_BUILD_START)$/.test(stage) || /_ERROR$/.test(stage);
-  if (!important || (!final && t.writes >= PERF_MAX_WRITES-1) || t.writes >= PERF_MAX_WRITES) return;
-  t.writes++;
-  t.history.push([entry.seq,stage,entry.elapsedMs]);
-  // Keep first checkpoint + 19 most recent, with a bounded payload (< 4 KB).
-  if (t.history.length > 20) t.history.splice(1,1);
-  const record = {tag:'DIGIWAVE_PERF_TRACE',rid:entry.rid,session:t.session,
-    startedUtc:new Date(perfContext_.start).toISOString(),last:stage,elapsedMs:entry.elapsedMs,
-    state:final?'EXITED':'IN_PROGRESS',writes:t.writes,priorWriteMs:t.writeMs,
-    priorWriteFailures:t.failures,history:t.history};
+  const c=perfContext_, t=c&&c.persist;
+  if(!t)return;
+  const stage=entry.stage, final=stage==='VERIFY_END';
+  // Only one snapshot per milestone; preserve final slot. No property writes inside business lock.
+  if(c.inBusinessLock)return;
+  if(!final && !/^(VERIFY_START|EVENT_STATUS_START|REG_SESSION_START|LOOKUP_START|PESERTA_ROWS_FRESH_START|MITRA_ROWS_FRESH_START|LOG_INDEX_START|LOCK_WAIT_START|LOCK_RELEASE_END|VERIFY_ERROR)$/.test(stage))return;
+  if(!final && (t.seen[stage] || t.writes>=PERF_MAX_WRITES-1))return;
+  if(t.writes>=PERF_MAX_WRITES)return;
+  t.seen[stage]=true;t.writes++;
+  const record={tag:'DIGIWAVE_PERF_TRACE',version:'02.2',rid:entry.rid,clientRid:c.clientRid||null,session:t.session,
+    startedUtc:new Date(c.start).toISOString(),last:stage,elapsedMs:entry.elapsedMs,
+    state:final?'EXITED':'IN_PROGRESS',writes:t.writes,priorWriteMs:t.writeMs,priorWriteFailures:t.failures,
+    admissionMs:c.admissionMs,lockHeldMs:c.lockHeldMs,lockStillHeld:c.inBusinessLock,
+    timingFormat:['count','totalMs','maxMs','errors'],timings:c.timings,cacheResults:c.cacheResults,history:c.recent};
   const before=Date.now();
-  try { t.props.setProperty(t.key,JSON.stringify(record)); }
-  catch (ignore) { t.failures++; }
-  finally { t.writeMs+=Date.now()-before; }
+  try {
+    let body=JSON.stringify(record);
+    if(body.length>5000){record.history=[];body=JSON.stringify(record);}
+    if(body.length>5000){record.timings={};record.timingsTruncated=true;body=JSON.stringify(record);}
+    if(body.length>5000)throw new Error('Trace size limit');
+    t.props.setProperty(t.key,body);
+  }catch(ignore){t.failures++;}
+  finally{t.writeMs+=Date.now()-before;}
 }
 // Run from editor only. Start after previous session is drained and traces exported/cleared.
 function startPerfTraces() {
@@ -300,6 +325,7 @@ function doGet(e) {
   return ContentService.createTextOutput(json).setMimeType(ContentService.MimeType.JSON);
   } finally {
     perfMark_('VERIFY_END');
+    if(perfContext_){try{console.log(JSON.stringify({tag:'DIGIWAVE_PERF_TIMINGS',rid:perfContext_.id,clientRid:perfContext_.clientRid||null,timings:perfContext_.timings,cacheResults:perfContext_.cacheResults,lockHeldMs:perfContext_.lockHeldMs}));}catch(ignore){}}
     perfContext_ = null;
   }
 }
@@ -1170,4 +1196,42 @@ function registeredWa_(b){
   const wa=candidates.reverse().find(w=>/^08\d{8,11}$/.test(w)&&(!mask||maskWa_(w)===mask));
   if(!wa)return {ok:false,error:'Nomor WhatsApp lengkap tidak tersedia pada sumber data.'};
   return {ok:true,wa:wa};
+}
+
+// ==================================================
+// PERFORMANCE DIAGNOSTIC CONFIGURATION
+// ==================================================
+
+// Mengaktifkan diagnostik
+function enablePerfDebug() {
+  const props = PropertiesService.getScriptProperties();
+
+  props.setProperties({
+    PERF_DEBUG: 'true',
+    PERF_PERSIST: 'true'
+  }, false);
+
+  console.log('Performance diagnostic ENABLED');
+  showPerfConfig();
+}
+
+// Menonaktifkan diagnostik
+function disablePerfDebug() {
+  const props = PropertiesService.getScriptProperties();
+
+  props.setProperties({
+    PERF_DEBUG: 'false',
+    PERF_PERSIST: 'false'
+  }, false);
+
+  console.log('Performance diagnostic DISABLED');
+  showPerfConfig();
+}
+
+// Menampilkan konfigurasi diagnostik
+function showPerfConfig() {
+  const props = PropertiesService.getScriptProperties();
+
+  console.log('PERF_DEBUG = ' + props.getProperty('PERF_DEBUG'));
+  console.log('PERF_PERSIST = ' + props.getProperty('PERF_PERSIST'));
 }
