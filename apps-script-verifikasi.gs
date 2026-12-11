@@ -1,5 +1,7 @@
 /**
- * LAST UPDATE: 07 Dec 2026 10:39:57 WIB - Tuning 02.2: Lightweight Diagnostic Persistence; baseline Tuning 04A.2 (Version 32), 07 Dec 2026 06:36:29 WIB
+ * LAST UPDATE: 07 Dec 2026 15:21:44 WIB - Tuning 04B.1: Lookup Optimization; hindari pembacaan ulang setelah baca langsung; pertahankan refresh setelah cache HIT.
+ * Fungsi editor enablePerfDebug, disablePerfDebug, showPerfConfig dipertahankan.
+ * BASELINE LAST UPDATE: 07 Dec 2026 10:39:57 WIB - Tuning 02.2: Lightweight Diagnostic Persistence; baseline Tuning 04A.2 (Version 32), 07 Dec 2026 06:36:29 WIB
  * Trace 02.2 terpisah dari arsip diagnostik 02.1; maksimum 8 snapshot/request + 1 admission write.
  * Timing tahap disimpan di memori; tidak menulis trace selama lock bisnis dipegang.
  * PERF_PERSIST=true + PERF_DEBUG=true + sesi editor aktif: trace terbatas untuk UA pengujian.
@@ -373,8 +375,10 @@ function kitFor_(all, prev, kat) {
 }
 function isOk_(h) { return h === 'Disetujui' || h === 'Isi Form Registrasi'; }
 
-function pesertaRows_(fresh) {
+function pesertaRows_(fresh, source) {
   const hit = fresh ? null : cGet_('peserta');     // SESUDAH: pakai cache bila ada (TTL 60 dtk)
+  // Metadata opsional per pemanggilan; kontrak return array tetap sama.
+  if (source) source.fromCache = !!hit;
   if (hit) return hit;
   const ss = perfStep_('PESERTA_OPEN', () => SpreadsheetApp.openById(PESERTA_ID));
   const sh = perfStep_('PESERTA_SELECT_SHEET', () => ss.getSheets().find(function (s) { return s.getSheetId() === PESERTA_GID; }) || ss.getSheets()[0]);
@@ -398,8 +402,10 @@ function maskWa_(d) { return d.length >= 8 ? d.slice(0, 4) + new Array(d.length 
 function waCode_(d) { return hash_(d).slice(0, 16); }
 function isWa_(raw) { const d = norm_(raw); return /^(62|0)?8\d{7,11}$/.test(d); }
 
-function mitraRows_(fresh) {
+function mitraRows_(fresh, source) {
   const hit = fresh ? null : cGet_('mitra');       // SESUDAH: pakai cache bila ada (TTL 60 dtk)
+  // Metadata opsional per pemanggilan; kontrak return array tetap sama.
+  if (source) source.fromCache = !!hit;
   if (hit) return hit;
   const sh = perfStep_('MITRA_OPEN_SELECT', () => SpreadsheetApp.openById(MITRA_ID).getSheets()[0]);
   const v = perfStep_('MITRA_READ', () => sh.getDataRange().getDisplayValues());
@@ -470,9 +476,10 @@ function lookup_(raw, category) {
     kat = 'Mitra';
     const wa = normWa_(raw);
     kode = waCode_(wa); id = maskWa_(wa); waM = maskWa_(wa);
-    let m = perfStep_('MITRA_ROWS', () => mitraRows_()).filter(function (r) { return r.wa === wa; });
-    // tidak ada di cache → baca ulang sekali (mungkin baru mengisi Google Form < 60 dtk lalu)
-    if (!m.length) m = perfStep_('MITRA_ROWS_FRESH', () => mitraRows_(true)).filter(function (r) { return r.wa === wa; });
+    const source = {};
+    let m = perfStep_('MITRA_ROWS', () => mitraRows_(false, source)).filter(function (r) { return r.wa === wa; });
+    // Refresh hanya bila hasil awal berasal dari cache, bukan pembacaan langsung.
+    if (source.fromCache && !m.length) m = perfStep_('MITRA_ROWS_FRESH', () => mitraRows_(true)).filter(function (r) { return r.wa === wa; });
     if (m.length) { status = 'ok'; who = { nama: m[m.length - 1].nama, sat: m[m.length - 1].ins }; }
     else {
       const w = regFind_(function (r) { return r.wa === wa && (category !== 'Mitra' || katN_(r.kat) === 'Mitra'); });   // terdaftar lewat Form Registrasi
@@ -485,9 +492,10 @@ function lookup_(raw, category) {
   } else {
     // ---- PEGAWAI: cocokkan NIP ----
     kat = 'Internal'; id = nip;
-    let rows = perfStep_('PESERTA_ROWS', () => pesertaRows_()).filter(function (r) { return r.nip === nip; });
-    // belum ditemukan / belum Offline di cache → baca ulang sekali sebelum menolak
-    if (!rows.some(function (r) { return /off/i.test(r.hadir); })) rows = perfStep_('PESERTA_ROWS_FRESH', () => pesertaRows_(true)).filter(function (r) { return r.nip === nip; });
+    const source = {};
+    let rows = perfStep_('PESERTA_ROWS', () => pesertaRows_(false, source)).filter(function (r) { return r.nip === nip; });
+    // Refresh bila cache HIT tetapi belum ditemukan / belum Offline.
+    if (source.fromCache && !rows.some(function (r) { return /off/i.test(r.hadir); })) rows = perfStep_('PESERTA_ROWS_FRESH', () => pesertaRows_(true)).filter(function (r) { return r.nip === nip; });
     who = rows[0] || null;
     if (rows.length) {
       const off = rows.find(function (r) { return /off/i.test(r.hadir); });
