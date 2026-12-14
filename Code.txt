@@ -1,5 +1,6 @@
 /**
- * LAST UPDATE: 07 Dec 2026 15:21:44 WIB - Tuning 04B.1: Lookup Optimization; hindari pembacaan ulang setelah baca langsung; pertahankan refresh setelah cache HIT.
+ * LAST UPDATE: 14 Dec 2026 07:32:06 WIB - Tuning 04B.2: Single-flight cache konfirmasi peserta/mitra; lease pendek, fallback langsung, publikasi aman setelah invalidasi; status sesi diagnostik.
+ * BASELINE LAST UPDATE: 07 Dec 2026 15:21:44 WIB - Tuning 04B.1: Lookup Optimization; hindari pembacaan ulang setelah baca langsung; pertahankan refresh setelah cache HIT.
  * Fungsi editor enablePerfDebug, disablePerfDebug, showPerfConfig dipertahankan.
  * BASELINE LAST UPDATE: 07 Dec 2026 10:39:57 WIB - Tuning 02.2: Lightweight Diagnostic Persistence; baseline Tuning 04A.2 (Version 32), 07 Dec 2026 06:36:29 WIB
  * Trace 02.2 terpisah dari arsip diagnostik 02.1; maksimum 8 snapshot/request + 1 admission write.
@@ -96,12 +97,13 @@ const CACHE_TTL = {           // detik
   hdr:     21600              // tanda "judul kolom log sudah benar"
 };
 function cache_() { return CacheService.getScriptCache(); }
-function cGet_(key) {
+function cGet_(key, storageKey) {
+  storageKey = storageKey || key;
   try {
-    const c = perfStep_('CACHE_SERVICE', () => cache_()), n = Number(perfStep_('CACHE_'+key+'_COUNT', () => c.get(key + ':n')));
+    const c = perfStep_('CACHE_SERVICE', () => cache_()), n = Number(perfStep_('CACHE_'+key+'_COUNT', () => c.get(storageKey + ':n')));
     if (!n) { perfCacheResult_(key,'MISS'); return null; }
     const keys = [];
-    for (let i = 0; i < n; i++) keys.push(key + ':' + i);
+    for (let i = 0; i < n; i++) keys.push(storageKey + ':' + i);
     const got = perfStep_('CACHE_'+key+'_GETALL', () => c.getAll(keys));                     // satu panggilan untuk semua potongan
     let s = '';
     for (let i = 0; i < n; i++) { if (got[keys[i]] == null) { perfCacheResult_(key,'MISS_CHUNK'); return null; } s += got[keys[i]]; }
@@ -110,16 +112,95 @@ function cGet_(key) {
     return result;
   } catch (e) { perfCacheResult_(key,'ERROR_FALLBACK'); return null; }                      // cache rusak/hilang → baca ulang dari sheet
 }
-function cPut_(key, obj, ttl) {
+function cPut_(key, obj, ttl, storageKey) {
+  storageKey = storageKey || key;
   try {
     const s = JSON.stringify(obj), SZ = 30000, map = {};   // 30.000 karakter ≤ 100 KB walau ada huruf non-ASCII
     let n = 0;
-    for (let i = 0; i < s.length || n === 0; i += SZ) map[key + ':' + (n++)] = s.slice(i, i + SZ);
-    map[key + ':n'] = String(n);
+    for (let i = 0; i < s.length || n === 0; i += SZ) map[storageKey + ':' + (n++)] = s.slice(i, i + SZ);
+    map[storageKey + ':n'] = String(n);
     perfStep_('CACHE_'+key+'_PUTALL', () => cache_().putAll(map, ttl));
-  } catch (e) { /* cache gagal → aplikasi tetap jalan, hanya kembali lebih lambat */ }
+    return true;
+  } catch (e) { return false; /* cache gagal → aplikasi tetap jalan, hanya kembali lebih lambat */ }
 }
-function cDel_(keys) { try { cache_().removeAll(keys.map(function (k) { return k + ':n'; })); } catch (e) {} }
+// Invalidation peserta/mitra harus dipanggil di bawah ScriptLock (setup dan rbInvalidate_).
+function cDel_(keys) {
+  try {
+    const names=[];
+    keys.forEach(k=>{names.push(k+':n');if(k==='peserta'||k==='mitra')names.push(k+':sf:pub',k+':sf:lease');});
+    cache_().removeAll(names);
+  } catch(e) {}
+}
+
+// ===== TUNING 04B.2: SINGLE-FLIGHT CACHE KONFIRMASI =====
+// Lock hanya untuk claim/publikasi pointer; baca Sheet, tulis chunk dan sleep DI LUAR lock.
+// Lease hilang/kedaluwarsa/invalidasi => builder lama tidak boleh mempublikasikan pointer.
+// Chunk unik per token: pembaca tidak akan menggabungkan chunk dari builder berbeda.
+const CONF_CACHE_LEASE_SEC=15, CONF_CACHE_WAIT_MS=1000, CONF_CACHE_POLL_MS=125, CONF_CACHE_LOCK_MS=100;
+function confCacheGet_(key) {
+  let token;
+  try {token=perfStep_('SF_'+key+'_POINTER_GET',()=>cache_().get(key+':sf:pub'));}
+  catch(e){perfCacheResult_(key,'ERROR_FALLBACK');return null;}
+  if(!token){perfCacheResult_(key,'MISS');return null;}
+  return cGet_(key,key+':sf:data:'+token);
+}
+function confCacheClaim_(key) {
+  let lock, held=false;
+  try {
+    lock=LockService.getScriptLock();held=lock.tryLock(CONF_CACHE_LOCK_MS);
+    if(!held)return null;
+    const c=cache_();
+    if(c.get(key+':sf:lease'))return null;
+    const token=Utilities.getUuid();c.put(key+':sf:lease',token,CONF_CACHE_LEASE_SEC);return token;
+  }catch(e){return null;}
+  finally{if(held)try{lock.releaseLock();}catch(e){}}
+}
+function confCacheFinish_(key,token,publish) {
+  let lock,held=false;
+  try {
+    lock=LockService.getScriptLock();held=lock.tryLock(CONF_CACHE_LOCK_MS);
+    if(!held)return false;
+    const c=cache_();if(c.get(key+':sf:lease')!==token)return false;
+    if(publish)c.put(key+':sf:pub',token,CACHE_TTL[key]);
+    c.remove(key+':sf:lease');return publish;
+  }catch(e){return false;}
+  finally{if(held)try{lock.releaseLock();}catch(e){}}
+}
+function confCacheRows_(key,fresh,source,readRows) {
+  if(source)source.fromCache=false;
+  if(!fresh){const hit=confCacheGet_(key);if(hit){if(source)source.fromCache=true;return hit;}}
+  let token=perfStep_('SF_'+key+'_CLAIM',()=>confCacheClaim_(key));
+  // Recheck setelah claim: builder sebelumnya mungkin sudah selesai antara MISS dan claim.
+  if(token&&!fresh){
+    const hit=confCacheGet_(key);
+    if(hit){confCacheFinish_(key,token,false);if(source)source.fromCache=true;return hit;}
+  }
+  // Fresh lookup tetap baca langsung, tidak memakai cache yang sedang dibangun.
+  if(!token&&!fresh){
+    const until=Date.now()+CONF_CACHE_WAIT_MS;
+    perfMark_('SF_'+key+'_FOLLOWER');
+    const hit=perfStep_('SF_'+key+'_WAIT',()=>{
+      while(Date.now()<until){
+        const remaining=until-Date.now();if(remaining<=0)break;
+        Utilities.sleep(Math.min(CONF_CACHE_POLL_MS,remaining));
+        const found=confCacheGet_(key);if(found)return found;
+      }
+      return null;
+    });
+    if(hit){if(source)source.fromCache=true;return hit;}
+  }
+  if(!token){perfMark_('SF_'+key+'_DIRECT_FALLBACK');return readRows();}
+  perfMark_('SF_'+key+'_BUILDER');
+  let published=false;
+  try {
+    const rows=readRows();
+    const stored=cPut_(key,rows,CACHE_TTL[key],key+':sf:data:'+token);
+    published=perfStep_('SF_'+key+'_PUBLISH',()=>confCacheFinish_(key,token,stored));
+    perfMark_('SF_'+key+(published?'_PUBLISHED':'_NOT_PUBLISHED'));
+    return rows;
+  }finally{if(!published)confCacheFinish_(key,token,false);}
+}
+// ===== END TUNING 04B.2 =====
 
 /**
  * Jalankan SEKALI dari editor (pilih "setup" di dropdown → Run) untuk:
@@ -128,7 +209,9 @@ function cDel_(keys) { try { cache_().removeAll(keys.map(function (k) { return k
  *  - memastikan sheet Konfirmasi Kehadiran bisa dibaca.
  */
 function setup() {
-  cDel_(['peserta', 'mitra', 'reg', 'logidx', 'logresp']); cache_().removeAll(['regopen', 'hdr_ok']);
+  const cacheLock=LockService.getScriptLock();cacheLock.waitLock(2000);
+  try{cDel_(['peserta', 'mitra', 'reg', 'logidx', 'logresp']); cache_().removeAll(['regopen', 'hdr_ok']);}
+  finally{cacheLock.releaseLock();}
   logSheet_();
   kitSheet_();
   Logger.log('Folder TTE: ' + tteFolder_().getUrl());   // sekaligus meminta izin Google Drive
@@ -262,7 +345,8 @@ function startPerfTraces() {
     // Conservative headroom for existing archive manifests and bounded diagnostic records.
     const bytes=Object.keys(all).reduce((n,k)=>n+4*(k.length+all[k].length),0);
     if (bytes>220000) throw new Error('Insufficient conservative Script Properties headroom.');
-    const session={id:Utilities.getUuid(),until:Date.now()+PERF_SESSION_MS,used:0};
+    const startedAt=Date.now();
+    const session={id:Utilities.getUuid(),startedAt:startedAt,until:startedAt+PERF_SESSION_MS,used:0};
     props.setProperty(PERF_SESSION_KEY,JSON.stringify(session));
     console.log(JSON.stringify({tag:'DIGIWAVE_PERF_SESSION',id:session.id,untilUtc:new Date(session.until).toISOString(),maxRequests:PERF_MAX_REQUESTS}));
   } finally {lock.releaseLock();}
@@ -376,21 +460,18 @@ function kitFor_(all, prev, kat) {
 function isOk_(h) { return h === 'Disetujui' || h === 'Isi Form Registrasi'; }
 
 function pesertaRows_(fresh, source) {
-  const hit = fresh ? null : cGet_('peserta');     // SESUDAH: pakai cache bila ada (TTL 60 dtk)
-  // Metadata opsional per pemanggilan; kontrak return array tetap sama.
-  if (source) source.fromCache = !!hit;
-  if (hit) return hit;
-  const ss = perfStep_('PESERTA_OPEN', () => SpreadsheetApp.openById(PESERTA_ID));
-  const sh = perfStep_('PESERTA_SELECT_SHEET', () => ss.getSheets().find(function (s) { return s.getSheetId() === PESERTA_GID; }) || ss.getSheets()[0]);
-  const v = perfStep_('PESERTA_READ', () => sh.getDataRange().getDisplayValues());
-  const h = v[0].map(function (x) { return String(x).toLowerCase(); });
-  function ci(re, fb) { const i = h.findIndex(function (x) { return re.test(x); }); return i < 0 ? fb : i; }
-  const C = { nama: ci(/nama/, 1), nip: ci(/nip/, 2), sat: ci(/satuan|satker|unit/, 3), hadir: ci(/kehadiran|konfirmasi/, 5) };
-  const rows = v.slice(1).map(function (r) {
-    return { nama: String(r[C.nama]).trim(), nip: norm_(r[C.nip]), sat: String(r[C.sat]).trim(), hadir: String(r[C.hadir]) };
+  return confCacheRows_('peserta',fresh,source,()=>{
+    const ss = perfStep_('PESERTA_OPEN', () => SpreadsheetApp.openById(PESERTA_ID));
+    const sh = perfStep_('PESERTA_SELECT_SHEET', () => ss.getSheets().find(function (s) { return s.getSheetId() === PESERTA_GID; }) || ss.getSheets()[0]);
+    const v = perfStep_('PESERTA_READ', () => sh.getDataRange().getDisplayValues());
+    const h = v[0].map(function (x) { return String(x).toLowerCase(); });
+    function ci(re, fb) { const i = h.findIndex(function (x) { return re.test(x); }); return i < 0 ? fb : i; }
+    const C = { nama: ci(/nama/, 1), nip: ci(/nip/, 2), sat: ci(/satuan|satker|unit/, 3), hadir: ci(/kehadiran|konfirmasi/, 5) };
+    const rows = v.slice(1).map(function (r) {
+      return { nama: String(r[C.nama]).trim(), nip: norm_(r[C.nip]), sat: String(r[C.sat]).trim(), hadir: String(r[C.hadir]) };
+    });
+    return rows;
   });
-  cPut_('peserta', rows, CACHE_TTL.peserta);
-  return rows;
 }
 
 function normWa_(s) {
@@ -403,20 +484,17 @@ function waCode_(d) { return hash_(d).slice(0, 16); }
 function isWa_(raw) { const d = norm_(raw); return /^(62|0)?8\d{7,11}$/.test(d); }
 
 function mitraRows_(fresh, source) {
-  const hit = fresh ? null : cGet_('mitra');       // SESUDAH: pakai cache bila ada (TTL 60 dtk)
-  // Metadata opsional per pemanggilan; kontrak return array tetap sama.
-  if (source) source.fromCache = !!hit;
-  if (hit) return hit;
-  const sh = perfStep_('MITRA_OPEN_SELECT', () => SpreadsheetApp.openById(MITRA_ID).getSheets()[0]);
-  const v = perfStep_('MITRA_READ', () => sh.getDataRange().getDisplayValues());
-  const h = v[0].map(function (x) { return String(x).toLowerCase(); });
-  function ci(re, fb) { const i = h.findIndex(function (x) { return re.test(x); }); return i < 0 ? fb : i; }
-  const C = { nama: ci(/nama/, 1), ins: ci(/instansi|perusahaan|lembaga/, 3), wa: ci(/whatsapp|\bwa\b|telepon|ponsel|hp/, 4) };
-  const rows = v.slice(1).map(function (r) {
-    return { nama: String(r[C.nama]).trim(), ins: String(r[C.ins]).trim(), wa: normWa_(r[C.wa]) };
+  return confCacheRows_('mitra',fresh,source,()=>{
+    const sh = perfStep_('MITRA_OPEN_SELECT', () => SpreadsheetApp.openById(MITRA_ID).getSheets()[0]);
+    const v = perfStep_('MITRA_READ', () => sh.getDataRange().getDisplayValues());
+    const h = v[0].map(function (x) { return String(x).toLowerCase(); });
+    function ci(re, fb) { const i = h.findIndex(function (x) { return re.test(x); }); return i < 0 ? fb : i; }
+    const C = { nama: ci(/nama/, 1), ins: ci(/instansi|perusahaan|lembaga/, 3), wa: ci(/whatsapp|\bwa\b|telepon|ponsel|hp/, 4) };
+    const rows = v.slice(1).map(function (r) {
+      return { nama: String(r[C.nama]).trim(), ins: String(r[C.ins]).trim(), wa: normWa_(r[C.wa]) };
+    });
+    return rows;
   });
-  cPut_('mitra', rows, CACHE_TTL.mitra);
-  return rows;
 }
 
 function logSheet_() {
@@ -1242,4 +1320,19 @@ function showPerfConfig() {
 
   console.log('PERF_DEBUG = ' + props.getProperty('PERF_DEBUG'));
   console.log('PERF_PERSIST = ' + props.getProperty('PERF_PERSIST'));
+  const all=props.getProperties(), now=Date.now();
+  const count=Object.keys(all).filter(k=>k.indexOf(PERF_TRACE_PREFIX)===0).length;
+  try {
+    const session=JSON.parse(all[PERF_SESSION_KEY]||'null');
+    const fmt=ms=>Utilities.formatDate(new Date(ms),TZ,'dd/MM/yyyy HH:mm:ss')+' WIB';
+    if(session&&!Number.isFinite(session.until))throw new Error('Invalid session');
+    const status=!session?'NONE':now<session.until?'ACTIVE':now<session.until+PERF_DRAIN_MS?'DRAINING':'DRAINED';
+    console.log('Session status = '+status);
+    console.log('Session started = '+(session&&Number.isFinite(session.startedAt)?fmt(session.startedAt):'-'));
+    console.log('Session ends = '+(session?fmt(session.until):'-'));
+    console.log('Drain ends = '+(session?fmt(session.until+PERF_DRAIN_MS):'-'));
+    console.log('Clear allowed = '+(!session||now>=session.until+PERF_DRAIN_MS?'YES':'NO'));
+    console.log('Trace records = '+count);
+    console.log('Admitted = '+(session?session.used:0)+' / '+PERF_MAX_REQUESTS);
+  }catch(e){console.log('Session status = UNKNOWN; Clear allowed = UNKNOWN; Trace records = '+count);}
 }
